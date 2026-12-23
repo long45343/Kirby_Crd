@@ -1,0 +1,447 @@
+diff --git a/Android.bp b/Android.bp
+index 227beaee63d169d585938e281b38d499f6751f28..9cb0587bcd539cb9c82fff63d19fc5299e91329e 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -2930,6 +2930,32 @@ cc_prebuilt_library_shared {
+     soc_specific: true,
+ }
+ 
++cc_prebuilt_library_shared {
++    name: "libllvm-qcom",
++    owner: "lenovo",
++    strip: {
++        none: true,
++    },
++    target: {
++        android_arm64: {
++            srcs: [
++                "proprietary/vendor/lib64/libllvm-qcom.so",
++            ],
++            shared_libs: [
++                "libgsl",
++                "liblog",
++                "libc++",
++                "libc",
++                "libm",
++                "libdl",
++            ],
++        },
++    },
++    compile_multilib: "64",
++    prefer: true,
++    soc_specific: true,
++}
++
+ cc_prebuilt_library_shared {
+     name: "libminkdescriptor",
+     owner: "lenovo",
+@@ -4479,6 +4505,38 @@ cc_prebuilt_binary {
+     soc_specific: true,
+ }
+ 
++cc_prebuilt_library_shared {
++    name: "vendor.qti.hardware.vibrator.impl",
++    owner: "lenovo",
++    strip: {
++        none: true,
++    },
++    target: {
++        android_arm64: {
++            srcs: [
++                "proprietary/vendor/lib64/vendor.qti.hardware.vibrator.impl.so",
++            ],
++            shared_libs: [
++                "libcutils",
++                "libutils",
++                "liblog",
++                "libqtivibratoreffect",
++                "libqtivibratoreffectoffload",
++                "libsoc_helper",
++                "libbinder_ndk",
++                "android.hardware.vibrator-V2-ndk",
++                "libc++",
++                "libc",
++                "libm",
++                "libdl",
++            ],
++        },
++    },
++    compile_multilib: "64",
++    prefer: true,
++    soc_specific: true,
++}
++
+ cc_prebuilt_binary {
+     name: "vendor.qti.hardware.vibrator.service",
+     owner: "lenovo",
+@@ -4509,6 +4567,8 @@ cc_prebuilt_binary {
+         none: true,
+     },
+     prefer: true,
++    init_rc: ["proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc"],
++    vintf_fragments: ["proprietary/vendor/etc/vintf/manifest/vendor.qti.hardware.vibrator.service.xml"],
+     relative_install_path: "hw",
+     soc_specific: true,
+ }
+diff --git a/kirby-vendor.mk b/kirby-vendor.mk
+index 360382f0c1d40a060550c9bdb9f046bd10e220d2..9929cc0f89c957ea3a0e03faf35a70aac936f998 100644
+--- a/kirby-vendor.mk
++++ b/kirby-vendor.mk
+@@ -150,6 +150,7 @@ PRODUCT_PACKAGES += \
+     libCB \
+     libllvm-glnext \
+     libllvm-qgl \
++    libllvm-qcom \
+     libminkdescriptor \
+     libminksocket_vendor \
+     libops \
+@@ -207,6 +208,7 @@ PRODUCT_PACKAGES += \
+     vendor.qti.hardware.capabilityconfigstore@1.0-service \
+     vendor.qti.hardware.lights.service \
+     vendor.qti.hardware.memtrack-service \
++    vendor.qti.hardware.vibrator.impl \
+     vendor.qti.hardware.vibrator.service \
+     qseecomd \
+     system_dlkm_modprobe \
+@@ -388,3 +390,54 @@ PRODUCT_PACKAGES += \
+     libspcom
+ 
+ PRODUCT_COPY_FILES += \
++
++# F v9 dual-motor RichTap binary/configuration payload.
++PRODUCT_COPY_FILES += \
++    vendor/lenovo/kirby/proprietary/vendor/etc/aac_richtap_l.config:$(TARGET_COPY_OUT_VENDOR)/etc/aac_richtap_l.config \
++    vendor/lenovo/kirby/proprietary/vendor/etc/aac_richtap_r.config:$(TARGET_COPY_OUT_VENDOR)/etc/aac_richtap_r.config \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/100_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/100_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/101_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/101_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/102_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/102_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/103_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/103_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/104_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/104_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/105_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/105_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/106_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/106_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/107_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/107_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/108_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/108_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/109_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/109_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/110_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/110_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/111_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/111_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/112_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/112_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/113_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/113_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/114_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/114_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/115_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/115_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/116_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/116_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/117_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/117_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/118_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/118_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/119_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/119_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/144_Haptic_Left_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/144_Haptic_Left_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/144_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/144_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/145_Haptic_Left_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/145_Haptic_Left_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/145_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/145_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/146_Haptic_Left_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/146_Haptic_Left_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/146_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/146_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/147_Haptic_Left_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/147_Haptic_Left_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/147_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/147_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/148_Haptic_Left_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/148_Haptic_Left_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/148_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/148_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/149_Haptic_Left_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/149_Haptic_Left_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/149_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/149_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/150_Haptic_Left_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/150_Haptic_Left_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/150_Haptic_Right_RTP.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/150_Haptic_Right_RTP.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/aw8697_haptic.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/aw8697_haptic.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/aw8697_rtp.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/aw8697_rtp.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/haptic_ram.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/haptic_ram.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/haptic_rtp.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/haptic_rtp.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/haptic_rtp_auto_sin.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/haptic_rtp_auto_sin.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/haptic_rtp_dual_test.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/haptic_rtp_dual_test.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/haptic_rtp_lighthouse.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/haptic_rtp_lighthouse.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/haptic_rtp_osc_24K_5s.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/haptic_rtp_osc_24K_5s.bin \
++    vendor/lenovo/kirby/proprietary/vendor/firmware/haptic_rtp_silk.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/haptic_rtp_silk.bin
++
++# Qualcomm Android-to-genoff/RTC writeback; sign for this ROM's platform seinfo.
++PRODUCT_PACKAGES += TimeService
+diff --git a/proprietary/vendor/bin/init.kernel.post_boot-pineapple_default_2_3_2_1.sh b/proprietary/vendor/bin/init.kernel.post_boot-pineapple_default_2_3_2_1.sh
+index 8fb15f2b5fa56041f2773bb66788bbcfe3e755af..e8cae9db5530696ee9af0656d23999285d07526d 100755
+--- a/proprietary/vendor/bin/init.kernel.post_boot-pineapple_default_2_3_2_1.sh
++++ b/proprietary/vendor/bin/init.kernel.post_boot-pineapple_default_2_3_2_1.sh
+@@ -74,7 +74,7 @@ if [ -d /proc/sys/walt ]; then
+ 	echo 30 > /sys/devices/system/cpu/cpu5/core_ctl/busy_down_thres
+ 	echo 100 > /sys/devices/system/cpu/cpu5/core_ctl/offline_delay_ms
+ 	echo 2 > /sys/devices/system/cpu/cpu5/core_ctl/task_thres
+-	echo 1 1 > /sys/devices/system/cpu/cpu5/core_ctl/not_preferred
++	echo 0 0 > /sys/devices/system/cpu/cpu5/core_ctl/not_preferred
+ 	echo 0xE0 > /sys/devices/system/cpu/cpu5/core_ctl/nrrun_cpu_mask
+ 	echo 0x00 > /sys/devices/system/cpu/cpu5/core_ctl/nrrun_cpu_misfit_mask
+ 	echo 0x1C > /sys/devices/system/cpu/cpu5/core_ctl/assist_cpu_mask
+@@ -102,8 +102,8 @@ if [ -d /proc/sys/walt ]; then
+ 	echo 0x60 > /proc/sys/walt/sched_sbt_pause_cpus
+ 
+ 	# Setting b.L scheduler parameters
+-	echo 95 95 95 > /proc/sys/walt/sched_upmigrate
+-	echo 85 85 85 > /proc/sys/walt/sched_downmigrate
++	echo 85 85 85 > /proc/sys/walt/sched_upmigrate
++	echo 70 70 70 > /proc/sys/walt/sched_downmigrate
+ 	echo 80 > /proc/sys/walt/sched_group_downmigrate
+ 	echo 90 > /proc/sys/walt/sched_group_upmigrate
+ 	echo 1 > /proc/sys/walt/sched_walt_rotate_big_tasks
+@@ -148,9 +148,9 @@ if [ -d /proc/sys/walt ]; then
+ 
+ 	# configure input boost settings
+ 	if [ $rev == "1.0" ] || [ $rev == "1.1" ]; then
+-		echo 1440000 0 0 0 0 0 0 0 > /proc/sys/walt/input_boost/input_boost_freq
++		echo 1440000 1440000 1497600 1497600 1497600 0 0 0 > /proc/sys/walt/input_boost/input_boost_freq
+ 	else
+-		echo 1248000 0 0 0 0 0 0 0 > /proc/sys/walt/input_boost/input_boost_freq
++		echo 1248000 1248000 1497600 1497600 1497600 0 0 0 > /proc/sys/walt/input_boost/input_boost_freq
+ 	fi
+ 	echo 100 > /proc/sys/walt/input_boost/input_boost_ms
+ 
+diff --git a/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc b/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc
+index f7007edb8415d89458bb5a0d7edffe12b48b94b6..74f1e3c41c7187c8d35cc135405de33ce9344501 100644
+--- a/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc
++++ b/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc
+@@ -27,7 +27,7 @@ service vendor.qti.vibrator /vendor/bin/hw/vendor.qti.hardware.vibrator.service
+     group system input
+ 
+     setenv RICHTAP_DEVICE_PATH  /dev/aw8697_haptic_r;/dev/aw8697_haptic_l
+-    setenv ENV_RICHTAP_CONFIG_PATH /odm/etc/aac_richtap_r.config;/odm/etc/aac_richtap_l.config
++    setenv ENV_RICHTAP_CONFIG_PATH /vendor/etc/aac_richtap_r.config;/vendor/etc/aac_richtap_l.config
+ 
+ on property:sys.boot_completed=1
+     setprop vendor.haptic.calibrate.done 1
+diff --git a/proprietary/vendor/etc/perf/perfboostsconfig.xml b/proprietary/vendor/etc/perf/perfboostsconfig.xml
+index e6c3e61cd6347fc29cc0c509168a52a194c88f66..e3925c5a63ce7abbe4b16c9bf3bc7ed3e27ef21a 100644
+--- a/proprietary/vendor/etc/perf/perfboostsconfig.xml
++++ b/proprietary/vendor/etc/perf/perfboostsconfig.xml
+@@ -381,7 +381,7 @@
+                        0x40CE0200, 0x0023000A, 0x40808000, 600000, 0x40808100, 1000000, 0x40808200, 800000,
+                        0x40808300, 600000" />
+         <Config
+-            Id="0x00001080" Type="1" Enable="true" Target="pineapple" Fps="144"
++            Id="0x00001080" Type="1" Enable="true" Target="pineapple" Fps="144, 165"
+             Resources="0x4303C000, 0xA6428, 0x4080C000, 1300000, 0x4080C100, 1200000, 0x4080C200, 1300000,
+                        0x4080C300, 1300000, 0x40C00000, 0x2, 0x43458000, 0x114900, 0x40C74000, 0xFF,
+                        0x40408000, 0x63, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0, 0x41000200, 1,
+@@ -401,6 +401,13 @@
+                        0x40408000, 0x63, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0, 0x41000200, 1,
+                        0x40CE0200, 0x0023000A, 0x40808000, 600000, 0x40808100, 1100000, 0x40808200, 800000,
+                        0x40808300, 600000" />
++        <Config
++            Id="0x00001080" Type="1" Enable="true" Target="pineapple"
++            Resources="0x4303C000, 0xA6428, 0x4080C000, 1000000, 0x4080C100, 1100000, 0x4080C200, 1000000,
++                       0x4080C300, 1000000, 0x40C00000, 0x2, 0x43458000, 0xD2F00, 0x40C74000, 0xFF,
++                       0x40408000, 0x63, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0, 0x41000200, 1,
++                       0x40CE0200, 0x0023000A, 0x40808000, 600000, 0x40808100, 1000000, 0x40808200, 800000,
++                       0x40808300, 600000" />
+ 
+         <!-- CPUBW_MIN_FREQ resource opcode, value-->
+         <!-- CPUBOOST_MIN_FREQ BIG CORE resource opcode, value -->
+@@ -509,7 +516,7 @@
+                        0x40CE0200, 0x0023000A, 0x40808000, 600000, 0x40808100, 1000000, 0x40808200, 800000,
+                        0x40808300, 600000" />
+         <Config
+-            Id="0x00001080" Type="4" Enable="true" Timeout="80" Target="pineapple" Fps="144"
++            Id="0x00001080" Type="4" Enable="true" Timeout="80" Target="pineapple" Fps="144, 165"
+             Resources="0x4303C000, 0xA6428, 0x4080C000, 1300000, 0x4080C100, 1200000, 0x4080C200, 1300000,
+                        0x4080C300, 1300000, 0x40C00000, 0x2, 0x43458000, 0x114900, 0x40C74000, 0xFF,
+                        0x40408000, 0x63, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0, 0x41000200, 1,
+@@ -681,7 +688,7 @@
+                        0x40CE0200, 0x0023000A, 0x40808000, 600000, 0x40808100, 1000000, 0x40808200, 800000,
+                        0x40808300, 600000" />
+         <Config
+-            Id="0x00001087" Type="1" Enable="true" Timeout="0" Target="pineapple" Fps="144"
++            Id="0x00001087" Type="1" Enable="true" Timeout="0" Target="pineapple" Fps="144, 165"
+             Resources="0x4080C000, 1300000, 0x4080C100, 1200000, 0x4080C200, 1300000,
+                        0x4080C300, 1300000, 0x40C00000, 0x2, 0x43458000, 0x114900, 0x40C74000, 0xFF,
+                        0x40408000, 0x63, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0, 0x41000200, 1,
+@@ -1073,7 +1080,7 @@
+                 Id="0x00001098" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="120"
+                 Resources="0x4281C000, 13, 0x41C0C000, 0" />
+         <Config
+-                Id="0x00001098" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="144"
++                Id="0x00001098" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="144, 165"
+                 Resources="0x4281C000, 11, 0x41C0C000, 0" />
+         <Config
+                 Id="0x00001098" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="180"
+@@ -1105,7 +1112,7 @@
+                 Id="0x00001099" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="120"
+                 Resources="0x4281C000, 13" />
+         <Config
+-                Id="0x00001099" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="144"
++                Id="0x00001099" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="144, 165"
+                 Resources="0x4281C000, 11" />
+         <Config
+                 Id="0x00001099" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="180"
+@@ -1136,7 +1143,7 @@
+                 Id="0x0000109A" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="120"
+                 Resources="0x41C0C000, 0" />
+         <Config
+-                Id="0x0000109A" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="144"
++                Id="0x0000109A" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="144, 165"
+                 Resources="0x41C0C000, 0" />
+         <Config
+                 Id="0x0000109A" Type="0" Enable="true" Target="pineapple" Timeout="2000" Fps="180"
+@@ -1170,7 +1177,7 @@
+                 Resources="0x40800000, 1500, 0x4280C000, 680" />
+ 
+         <Config
+-                Id="0x00001097" Type="0" Enable="true" Timeout="5000" Target="pineapple" Fps="144"
++                Id="0x00001097" Type="0" Enable="true" Timeout="5000" Target="pineapple" Fps="144, 165"
+                 Resources="0x40800000, 1500, 0x4280C000, 680" />
+ 
+         <Config
+@@ -1196,7 +1203,7 @@
+                 Resources="0x40800000, 500, 0x42C20000, 1" />
+ 
+         <Config
+-                Id="0x000010A8" Type="0" Enable="true" Timeout="5000" Target="pineapple" Fps="120, 144, 180, 240"
++                Id="0x000010A8" Type="0" Enable="true" Timeout="5000" Target="pineapple" Fps="120, 144, 165, 180, 240"
+                 Resources="0x40800000, 1500, 0x42C20000, 1" />
+ 
+         <!-- MIN_FREQ_CLUSTER_BIG resource opcode, value -->
+@@ -1235,7 +1242,7 @@
+                        0x40808000, 600000, 0x40808200, 800000, 0x40808300, 600000,
+                        0x41000200, 1"/>
+         <Config
+-            Id="0x00001080" Type="5" Enable="true" Target="pineapple" Fps="120, 144, 180, 240"
++            Id="0x00001080" Type="5" Enable="true" Target="pineapple" Fps="120, 144, 165, 180, 240"
+             Resources="0x40C00000, 0x2, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0,
+                        0x4080C000, 1000000, 0x4080C200, 1000000, 0x4080C300, 1000000,
+                        0x40808000, 600000, 0x40808200, 800000, 0x40808300, 600000,
+@@ -1279,7 +1286,7 @@
+                        0x40808000, 600000, 0x40808200, 800000, 0x40808300, 600000,
+                        0x41000200, 1" />
+         <Config
+-            Id="0x00001080" Type="6" Enable="true" Target="pineapple" Fps="120, 144, 180, 240"
++            Id="0x00001080" Type="6" Enable="true" Target="pineapple" Fps="120, 144, 165, 180, 240"
+             Resources="0x40C00000, 0x2, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0,
+                        0x4080C000, 1000000, 0x4080C200, 1000000, 0x4080C300, 1000000,
+                        0x40808000, 600000, 0x40808200, 800000, 0x40808300, 600000,
+@@ -1335,7 +1342,7 @@
+                        0x41000200, 1, 0x4303C000, 0xA6428, 0x43458000, 0xD2F00, 0x40C74000,
+                        0xFF, 0x40408000, 0x63, 0x40CE0200, 0x0023000A" />
+         <Config
+-            Id="0x00001080" Type="7" Enable="true" Target="pineapple" Fps="120, 144, 180, 240"
++            Id="0x00001080" Type="7" Enable="true" Target="pineapple" Fps="120, 144, 165, 180, 240"
+             Resources="0x40C00000, 0x2, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0,
+                        0x4080C000, 1300000, 0x4080C200, 1300000, 0x4080C300, 1300000,
+                        0x40808000, 600000, 0x40808200, 800000, 0x40808300, 600000,
+@@ -1439,7 +1446,7 @@
+ 
+         <!-- Type 5 Light pre-fling : Horizontal and Vertical 90+ FPS -->
+         <Config
+-            Id="0x000010A6" Type="5" Enable="true" Timeout="100" Target="pineapple" Fps="90, 120, 144, 180, 240"
++            Id="0x000010A6" Type="5" Enable="true" Timeout="100" Target="pineapple" Fps="90, 120, 144, 165, 180, 240"
+             Resources="0x40C00000, 0x2, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0,
+                        0x4080C000, 1000000, 0x4080C200, 1000000, 0x4080C300, 1000000,
+                        0x40808000, 600000, 0x40808200, 800000, 0x40808300, 600000,
+@@ -1478,7 +1485,7 @@
+ 
+         <!-- Type 6 Medium pre-fling : Horizontal and Vertical 90+ FPS -->
+         <Config
+-            Id="0x000010A6" Type="6" Enable="true" Timeout="100" Target="pineapple" Fps="90, 120, 144, 180, 240"
++            Id="0x000010A6" Type="6" Enable="true" Timeout="100" Target="pineapple" Fps="90, 120, 144, 165, 180, 240"
+             Resources="0x40C00000, 0x2, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0,
+                        0x4080C000, 1000000, 0x4080C200, 1000000, 0x4080C300, 1000000,
+                        0x40808000, 600000, 0x40808200, 800000, 0x40808300, 600000,
+@@ -1527,7 +1534,7 @@
+ 
+         <!-- Type 7 Heavy pre-fling : Horizontal and Vertical 90+ FPS -->
+         <Config
+-            Id="0x000010A6" Type="7" Enable="true" Timeout="100" Target="pineapple" Fps="90, 120, 144, 180, 240"
++            Id="0x000010A6" Type="7" Enable="true" Timeout="100" Target="pineapple" Fps="90, 120, 144, 165, 180, 240"
+             Resources="0x40C00000, 0x2, 0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0,
+                        0x4080C000, 1300000, 0x4080C200, 1300000, 0x4080C300, 1300000,
+                        0x40808000, 600000, 0x40808200, 800000, 0x40808300, 600000,
+@@ -1643,7 +1650,7 @@
+         <!-- MPCTLV3_MIN_ONLINE_CPU_CLUSTER_BIG, value -->
+         <!-- Type 5 Light Drags: 120 and higher FPS -->
+         <Config
+-            Id="0x00001087" Type="5" Enable="true" Timeout="0" Target="pineapple" Fps="120,144,180,240"
++            Id="0x00001087" Type="5" Enable="true" Timeout="0" Target="pineapple" Fps="120,144,165,180,240"
+             Resources="0x40C78000, 0, 0x40C7C000, 0, 0x40C00000, 2, 0x41000000, 3" />
+ 
+         <!-- MPCTLV3_WALT_ADAPTIVE_HIGH_FREQ_BIG, value -->
+@@ -1706,7 +1713,7 @@
+         <!-- MPCTLV3_WALT_ADAPTIVE_LOW_FREQ_TITANIUM, value -->
+         <!-- Type 6 Medium Drags, 144 and higher FPS -->
+         <Config
+-            Id="0x00001087" Type="6" Enable="true" Timeout="0" Target="pineapple" Fps="144,180,240"
++            Id="0x00001087" Type="6" Enable="true" Timeout="0" Target="pineapple" Fps="144,165,180,240"
+             Resources="0x4080C000, 1000000, 0x4080C100, 1100000, 0x4080C200, 1000000,
+                        0x4080C300, 1000000, 0x40C00000, 2, 0x43458000, 864000, 0x40C74000, 0xFF, 0x40408000, 0x63,
+                        0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0, 0x41000200, 1, 0x40CE0200, 0x0023000A,
+@@ -1778,7 +1785,7 @@
+         <!-- MPCTLV3_WALT_ADAPTIVE_LOW_FREQ_TITANIUM resource opcode, value -->
+         <!-- Type=7 Heavy Drags, 144 and higher FPS -->
+         <Config
+-            Id="0x00001087" Type="7" Enable="true" Timeout="0" Target="pineapple" Fps="144,180,240"
++            Id="0x00001087" Type="7" Enable="true" Timeout="0" Target="pineapple" Fps="144,165,180,240"
+             Resources="0x4080C000, 1300000, 0x4080C100, 1200000, 0x4080C200, 1300000,
+                        0x4080C300, 1300000, 0x40C00000, 0x2, 0x43458000, 0x114900, 0x40C74000, 0xFF, 0x40408000, 0x63,
+                        0x41000000, 3, 0x40C78000, 0, 0x40C7C000, 0, 0x41000200, 1, 0x40CE0200, 0x0023000A,
+@@ -1844,5 +1851,16 @@
+                         0x40808000, 1497000, 0x40808100, 1017000, 0x40808200, 633000, 0x40C00000, 2,
+                         0x4303C000, 0xA6428, 0x43480000, 0x114900, 0x41848000, 0xE3C88"/>
+ 
++
++        <!-- ADPF PowerHintSession CPU boost & SurfaceFlinger expensive rendering hints -->
++        <Config
++            Id="0x0000104E" Type="0" Enable="true" Timeout="200" Target="pineapple"
++            Resources="0x40C00000, 0x2, 0x4080C000, 1300000, 0x4080C200, 1300000, 0x4080C300, 1300000,
++                       0x40808000, 600000, 0x40808200, 800000, 0x40808300, 600000, 0x40C74000, 0xFF" />
++        <Config
++            Id="0x000010A5" Type="0" Enable="true" Timeout="2000" Target="pineapple"
++            Resources="0x40C00000, 0x2, 0x4080C000, 1300000, 0x4080C200, 1300000,
++                       0x4303C000, 0xA6428, 0x43458000, 0x114900" />
++
+     </PerfBoost>
+ </BoostConfigs>
+diff --git a/proprietary/vendor/etc/perf/perfconfigstore.xml b/proprietary/vendor/etc/perf/perfconfigstore.xml
+index cc71e537b3b2a87cf8322453f873a3c202748c59..b5e48cd61b23f9d53ba06a8d279dd62a9a19a483 100644
+--- a/proprietary/vendor/etc/perf/perfconfigstore.xml
++++ b/proprietary/vendor/etc/perf/perfconfigstore.xml
+@@ -84,7 +84,7 @@ ________________________________________________________________________________
+                 <Prop Name="vendor.appcompact.compact_throttle_persistent" Value="600000" />
+                 <Prop Name="vendor.appcompact.rss_throttle_kb" Value="12000" />
+                 <Prop Name="vendor.appcompact.delta_rss_throttle_kb" Value="8000" />
+-                <Prop Name="vendor.perf.topAppRenderThreadBoost.enable" Value="false" Target="pineapple,cliffs" />
++                <Prop Name="vendor.perf.topAppRenderThreadBoost.enable" Value="true" Target="pineapple,cliffs" />
+                 <Prop Name="vendor.perf.phr.enable" Value="1" Target="pineapple"/>
+                 <Prop Name="vendor.perf.phr.enable" Value="1" Target="cliffs"/>
+                 <Prop Name="vendor.perf.phr.hr_min_rate" Value="0.5" Target="pineapple,cliffs"/>
+@@ -111,7 +111,7 @@ ________________________________________________________________________________
+                 <Prop Name="ro.vendor.qti.sys.fw.bservice_limit"               Value="5"      Ram="3"        Target="cliffs"/>
+                 <Prop Name="ro.vendor.qti.sys.fw.bservice_limit"               Value="5"      Ram="4"        Target="cliffs"/>
+                 <Prop Name="ro.vendor.qti.sys.fw.bservice_enable"              Value="true"                  Target="cliffs"/>
+-                <Prop Name="vendor.perf.dolphin.debug" Value="1" />
++                <Prop Name="vendor.perf.dolphin.debug" Value="0" />
+ 
+     </PerfConfigs>
+ </PerfConfigsStore>
+diff --git a/proprietary/vendor/etc/wifi/kiwi_v2/WCNSS_qcom_cfg.ini b/proprietary/vendor/etc/wifi/kiwi_v2/WCNSS_qcom_cfg.ini
+index 85faf09e509c94efaca9e0b7622727e86cae3c2a..4f1b24bc417106d3cc1cc06d3c393cdeb5dfcfec 100644
+--- a/proprietary/vendor/etc/wifi/kiwi_v2/WCNSS_qcom_cfg.ini
++++ b/proprietary/vendor/etc/wifi/kiwi_v2/WCNSS_qcom_cfg.ini
+@@ -119,6 +119,9 @@ gEdcaBkAifs=7
+ btm_offload_config=0x1c0
+ enable_vhtmcs_10_11_support=1
+ 
++# Allow single-link 802.11be (Wi-Fi 7) on WPA2-PSK (with/without PMF)
++oem_eht_mlo_crypto_bitmap=0x5
++
+ END
+ 
+ # Note: Configuration parser would not read anything past the END marker
+diff --git a/proprietary/vendor/firmware/wlan/qca_cld/kiwi_v2/WCNSS_qcom_cfg.ini b/proprietary/vendor/firmware/wlan/qca_cld/kiwi_v2/WCNSS_qcom_cfg.ini
+index 85faf09e509c94efaca9e0b7622727e86cae3c2a..4f1b24bc417106d3cc1cc06d3c393cdeb5dfcfec 100644
+--- a/proprietary/vendor/firmware/wlan/qca_cld/kiwi_v2/WCNSS_qcom_cfg.ini
++++ b/proprietary/vendor/firmware/wlan/qca_cld/kiwi_v2/WCNSS_qcom_cfg.ini
+@@ -119,6 +119,9 @@ gEdcaBkAifs=7
+ btm_offload_config=0x1c0
+ enable_vhtmcs_10_11_support=1
+ 
++# Allow single-link 802.11be (Wi-Fi 7) on WPA2-PSK (with/without PMF)
++oem_eht_mlo_crypto_bitmap=0x5
++
+ END
+ 
+ # Note: Configuration parser would not read anything past the END marker

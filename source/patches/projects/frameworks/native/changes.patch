@@ -1,0 +1,270 @@
+diff --git a/cmds/servicemanager/ServiceManager.cpp b/cmds/servicemanager/ServiceManager.cpp
+index 8e53615346d75d333e3c6f15ae21da3ea02a0156..dd2e25db1e13680af71f9a0ce8c791604e7d7348 100644
+--- a/cmds/servicemanager/ServiceManager.cpp
++++ b/cmds/servicemanager/ServiceManager.cpp
+@@ -449,7 +449,9 @@ os::Service ServiceManager::tryGetService(const std::string& name, bool startIfN
+ static bool isRomService(const std::string& name) {
+     return name.compare(0, 7, "lineage") == 0
+         || name.compare(0, 15, "vendor.lineage.") == 0
+-        || name == "profile";
++        || name == "profile"
++        || name == "ax_sandbox"
++        || name == "lmo_freeform";
+ }
+ 
+ static bool isUntrustedCaller(const Access::CallingContext& ctx) {
+diff --git a/libs/gui/IGraphicBufferProducer.cpp b/libs/gui/IGraphicBufferProducer.cpp
+index 786a2aed2d5107eb5b72b43f770812240fa0f76f..3534df5bc4f16526299a963759285b1bc03ed460 100644
+--- a/libs/gui/IGraphicBufferProducer.cpp
++++ b/libs/gui/IGraphicBufferProducer.cpp
+@@ -957,7 +957,9 @@ public:
+         return mBase->setDequeueTimeout(timeout);
+     }
+ 
++#if COM_ANDROID_GRAPHICS_LIBGUI_FLAGS(WB_UNLIMITED_SLOTS)
+     status_t extendSlotCount(int size) override { return mBase->extendSlotCount(size); }
++#endif
+ 
+     status_t setLegacyBufferDrop(bool drop) override {
+         return mBase->setLegacyBufferDrop(drop);
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h
+index 3fd53d6b7fa25d8d08cbd82a2d242e66044ddf15..66ab63178102717e61ec1b8805e311604fdbcce2 100644
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h
+@@ -110,6 +110,7 @@ private:
+ 
+     DisplayIdVariant mIdVariant;
+     bool mIsDisconnected = false;
++    bool mColorTransformApplied = false;
+     adpf::PowerAdvisor* mPowerAdvisor = nullptr;
+     int32_t mMaxLayerPictureProfiles = 0;
+ };
+diff --git a/services/surfaceflinger/CompositionEngine/src/Display.cpp b/services/surfaceflinger/CompositionEngine/src/Display.cpp
+index 5144c967ed9dc266a9af8ae4aadd8868c4106eb5..226f97e9a8e349efce9ab5800eb59f1823ae4828 100644
+--- a/services/surfaceflinger/CompositionEngine/src/Display.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/Display.cpp
+@@ -104,6 +104,7 @@ void Display::disconnect() {
+     }
+ 
+     mIsDisconnected = true;
++    mColorTransformApplied = false;
+ 
+     if (const auto id = getDisplayIdVariant().and_then(asHalDisplayId<DisplayIdVariant>)) {
+         getCompositionEngine().getHwComposer().disconnectDisplay(*id);
+@@ -111,11 +112,17 @@ void Display::disconnect() {
+ }
+ 
+ void Display::setColorTransform(const compositionengine::CompositionRefreshArgs& args) {
++    const bool changed = args.colorTransformMatrix &&
++            getState().colorTransformMatrix != *args.colorTransformMatrix;
+     Output::setColorTransform(args);
+     const auto halDisplayId = getDisplayIdVariant().and_then(asHalDisplayId<DisplayIdVariant>);
+     if (mIsDisconnected || !halDisplayId || CC_LIKELY(!args.colorTransformMatrix)) {
+         return;
+     }
++    if (mColorTransformApplied && !changed) {
++        return;
++    }
++    mColorTransformApplied = true;
+ 
+     auto& hwc = getCompositionEngine().getHwComposer();
+     status_t result = hwc.setColorTransform(*halDisplayId, *args.colorTransformMatrix);
+diff --git a/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp b/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp
+index 4424a0454161068c0904165648453b8514f89e4c..6c1a6ce500eeec37edd55e330103a74750a0e725 100644
+--- a/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp
+@@ -348,7 +348,7 @@ void DisplayColorProfile::getBestColorMode(Dataspace dataspace, RenderIntent int
+         *outMode = iter->second.colorMode;
+         *outIntent = iter->second.renderIntent;
+     } else {
+-        ALOGI("map unknown (%s)/(%s) to default color mode",
++        ALOGV("map unknown (%s)/(%s) to default color mode",
+               dataspaceDetails(static_cast<android_dataspace_t>(dataspace)).c_str(),
+               decodeRenderIntent(intent).c_str());
+         *outDataspace = Dataspace::UNKNOWN;
+diff --git a/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp b/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
+index d6028bf4cf910f2256ce3a9501510fa47ca12de0..2674e428e7dde8f90127248eb97c7f14304bdb27 100644
+--- a/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
+@@ -16,6 +16,7 @@
+ 
+ #define ATRACE_TAG ATRACE_TAG_GRAPHICS
+ 
++#include <android-base/properties.h>
+ #include <android-base/stringprintf.h>
+ #include <android/native_window.h>
+ #include <common/trace.h>
+@@ -34,6 +35,8 @@
+ #include <ui/GraphicBuffer.h>
+ #include <ui/Rect.h>
+ 
++#include <inttypes.h>
++
+ // TODO(b/129481165): remove the #pragma below and fix conversion issues
+ #pragma clang diagnostic push
+ #pragma clang diagnostic ignored "-Wconversion"
+@@ -51,6 +54,14 @@ namespace impl {
+ 
+ constexpr auto DEFAULT_USAGE = GRALLOC_USAGE_HW_RENDER | GRALLOC_USAGE_HW_TEXTURE;
+ 
++uint64_t getClientTargetProducerUsage() {
++    uint64_t usage = DEFAULT_USAGE;
++    if (base::GetBoolProperty("debug.sf.force_linear_client_target", false)) {
++        usage |= GRALLOC_USAGE_SW_READ_OFTEN | GRALLOC_USAGE_SW_WRITE_OFTEN;
++    }
++    return usage;
++}
++
+ std::unique_ptr<compositionengine::RenderSurface> createRenderSurface(
+         const compositionengine::CompositionEngine& compositionEngine,
+         compositionengine::Display& display,
+@@ -85,7 +96,8 @@ void RenderSurface::initialize() {
+     ALOGE_IF(status != NO_ERROR, "Unable to connect BQ producer: %d", status);
+     status = native_window_set_buffers_format(window, HAL_PIXEL_FORMAT_RGBA_8888);
+     ALOGE_IF(status != NO_ERROR, "Unable to set BQ format to RGBA888: %d", status);
+-    status = native_window_set_usage(window, DEFAULT_USAGE);
++    const uint64_t usage = getClientTargetProducerUsage();
++    status = native_window_set_usage(window, usage);
+     ALOGE_IF(status != NO_ERROR, "Unable to set BQ usage bits for GPU rendering: %d", status);
+ }
+ 
+@@ -112,9 +124,12 @@ void RenderSurface::setBufferPixelFormat(ui::PixelFormat pixelFormat) {
+ }
+ 
+ void RenderSurface::setProtected(bool useProtected) {
+-    uint64_t usageFlags = DEFAULT_USAGE;
++    uint64_t usageFlags = getClientTargetProducerUsage();
+     if (useProtected) {
+         usageFlags |= GRALLOC_USAGE_PROTECTED;
++        if (base::GetBoolProperty("debug.sf.tb321fu_secure_client_target_display_heap", false)) {
++            usageFlags |= GRALLOC_USAGE_PRIVATE_3;
++        }
+     }
+     const int status = native_window_set_usage(mNativeWindow.get(), usageFlags);
+     ALOGE_IF(status != NO_ERROR, "Unable to set BQ usage bits for protected content: %d", status);
+diff --git a/services/surfaceflinger/DisplayHardware/AidlComposerHal.cpp b/services/surfaceflinger/DisplayHardware/AidlComposerHal.cpp
+index 0ab9a4c59765d8f93a8ab26689ea8080592b5ddc..44c942f0d17bc2602223d59eb93e0d01733d6e70 100644
+--- a/services/surfaceflinger/DisplayHardware/AidlComposerHal.cpp
++++ b/services/surfaceflinger/DisplayHardware/AidlComposerHal.cpp
+@@ -1203,8 +1203,14 @@ Error AidlComposer::execute(Display display) {
+         }
+ 
+         const auto& command = commands[index];
+-        if (command.validateDisplay || command.presentDisplay || command.presentOrValidateDisplay) {
+-            error = translate<Error>(cmdErr.errorCode);
++        const auto cmdError = translate<Error>(cmdErr.errorCode);
++        if (command.colorTransformMatrix.has_value() && cmdError == Error::UNSUPPORTED &&
++            (command.validateDisplay || command.presentOrValidateDisplay) &&
++            !command.presentDisplay) {
++            ALOGW("ignoring UNSUPPORTED from bundled colorTransformMatrix on command %zu", index);
++        } else if (command.validateDisplay || command.presentDisplay ||
++                   command.presentOrValidateDisplay) {
++            error = cmdError;
+         } else {
+             ALOGW("command '%s' generated error %" PRId32, command.toString().c_str(),
+                   cmdErr.errorCode);
+diff --git a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
+index 709dd9b7d01cc50cffefbb3526fa7989ba9c5a2a..a8ba854939bb3288bb1890bf64d03e4a86ab9eb3 100644
+--- a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
++++ b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
+@@ -21,7 +21,10 @@
+ 
+ // #define LOG_NDEBUG 0
+ 
++#include <android-base/properties.h>
++
+ #include <errno.h>
++#include <inttypes.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -70,9 +73,15 @@ FramebufferSurface::FramebufferSurface(HWComposer& hwc, PhysicalDisplayId displa
+ void FramebufferSurface::initializeConsumer() {
+     mName = "FramebufferSurface";
+     mConsumer->setConsumerName(mName);
+-    mConsumer->setConsumerUsageBits(GRALLOC_USAGE_HW_FB |
+-                                       GRALLOC_USAGE_HW_RENDER |
+-                                       GRALLOC_USAGE_HW_COMPOSER);
++    uint64_t consumerUsage = GRALLOC_USAGE_HW_FB |
++            GRALLOC_USAGE_HW_RENDER |
++            GRALLOC_USAGE_HW_COMPOSER;
++    const bool forceLinearClientTarget =
++            base::GetBoolProperty("debug.sf.force_linear_client_target", false);
++    if (forceLinearClientTarget) {
++        consumerUsage |= GRALLOC_USAGE_SW_READ_OFTEN | GRALLOC_USAGE_SW_WRITE_OFTEN;
++    }
++    mConsumer->setConsumerUsageBits(consumerUsage);
+     mConsumer->setDefaultBufferSize(mLimitedSize.width, mLimitedSize.height);
+     mConsumer->setMaxAcquiredBufferCount(
+             SurfaceFlinger::maxFrameBufferAcquiredBuffers - 1);
+@@ -129,9 +138,15 @@ status_t FramebufferSurface::advanceFrame(float hdrSdrRatio) {
+     mCurrentFence = item.mFence;
+     mDataspace = static_cast<Dataspace>(item.mDataSpace);
+ 
++    // Some vendor composer3 implementations do not tolerate null client target
++    // handles on reused slots after validate/acceptChanges.
++    const bool alwaysSendClientTarget =
++            base::GetBoolProperty("debug.sf.always_send_client_target_buffer", false);
++    const bool bufferIdChanged = mCurrentBuffer->getId() != mHwcBufferIds[mCurrentBufferSlot];
++
+     // assume HWC has previously seen the buffer in this slot
+     sp<GraphicBuffer> hwcBuffer = sp<GraphicBuffer>(nullptr);
+-    if (mCurrentBuffer->getId() != mHwcBufferIds[mCurrentBufferSlot]) {
++    if (alwaysSendClientTarget || bufferIdChanged) {
+         mHwcBufferIds[mCurrentBufferSlot] = mCurrentBuffer->getId();
+         hwcBuffer = mCurrentBuffer; // HWC hasn't previously seen this buffer in this slot
+     }
+diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
+index c3a2693834115d704ecb746a4ccc1a4b28130aec..92cfe78ade962f87e342daa6920bdfe224fafdd0 100644
+--- a/services/surfaceflinger/SurfaceFlinger.cpp
++++ b/services/surfaceflinger/SurfaceFlinger.cpp
+@@ -2982,7 +2982,8 @@ bool SurfaceFlinger::commit(PhysicalDisplayId pacesetterId,
+                                   pacesetterFrameTarget.lastSignaledFrameTime());
+         }
+         if (transactionFlushNeeded()) {
+-            setTransactionFlags(eTransactionFlushNeeded);
++            setTransactionFlags(eTransactionFlushNeeded, TransactionSchedule::Late,
++                                FrameHint::kNone);
+         }
+ 
+         // This has to be called after latchBuffers because we want to include the layers that have
+@@ -5490,10 +5491,18 @@ status_t SurfaceFlinger::setTransactionState(TransactionState&& transactionState
+ 
+     std::vector<ResolvedComposerState> resolvedStates;
+     resolvedStates.reserve(states.size());
++    bool onlyStatusBarLayers = !states.empty() && transactionState.mDisplayStates.empty();
+     for (auto& state : states) {
+         resolvedStates.emplace_back(std::move(state));
+         auto& resolvedState = resolvedStates.back();
+         resolvedState.layerId = LayerHandle::getLayerId(resolvedState.state.surface);
++        if (onlyStatusBarLayers) {
++            sp<Layer> statusBarLayer = LayerHandle::getLayer(resolvedState.state.surface);
++            const char* debugName = statusBarLayer ? statusBarLayer->getDebugName() : nullptr;
++            if (!debugName || strncmp(debugName, "StatusBar#", 10) != 0) {
++                onlyStatusBarLayers = false;
++            }
++        }
+         if (resolvedState.state.hasBufferChanges() && resolvedState.state.hasValidBuffer() &&
+             resolvedState.state.surface) {
+             sp<Layer> layer = LayerHandle::getLayer(resolvedState.state.surface);
+@@ -5559,7 +5568,8 @@ status_t SurfaceFlinger::setTransactionState(TransactionState&& transactionState
+         return TransactionSchedule::Late;
+     }(state.flags);
+ 
+-    const auto frameHint = state.isFrameActive() ? FrameHint::kActive : FrameHint::kNone;
++    const auto frameHint =
++            (!onlyStatusBarLayers && state.isFrameActive()) ? FrameHint::kActive : FrameHint::kNone;
+     // Copy fields of |state| needed after it is moved into queueTransaction
+     {
+         // Transactions are added via a lockless queue and does not need to be added from the main
+diff --git a/services/surfaceflinger/surfaceflinger.rc b/services/surfaceflinger/surfaceflinger.rc
+index dfdd4aa38ccaef26da440fcfbf0342a26d20e615..067df293dd118ee481dd0e528122258c4fa6627f 100644
+--- a/services/surfaceflinger/surfaceflinger.rc
++++ b/services/surfaceflinger/surfaceflinger.rc
+@@ -1,5 +1,6 @@
+ service surfaceflinger /system/bin/surfaceflinger
+     class core animation
++    interface aidl SurfaceFlingerAIDL
+     user system
+     group graphics drmrpc readproc
+     capabilities SYS_NICE

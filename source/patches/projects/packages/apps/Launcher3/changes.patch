@@ -1,0 +1,1644 @@
+diff --git a/quickstep/res/layout/overview_actions_container.xml b/quickstep/res/layout/overview_actions_container.xml
+index bef0e9d538a020d4e9530926ebf06d6c84427afb..8c45783c8b0de9551e4594434e0f4839563dd160 100644
+--- a/quickstep/res/layout/overview_actions_container.xml
++++ b/quickstep/res/layout/overview_actions_container.xml
+@@ -47,6 +47,15 @@
+             android:text="@string/action_split"
+             android:visibility="gone" />
+ 
++        <Button
++            android:id="@+id/action_freeform"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="6dp"
++            android:drawableStart="@drawable/picture_in_picture_mobile_24px"
++            android:text="@string/recent_task_option_freeform"
++            android:visibility="visible" />
++
+         <Button
+             android:id="@+id/action_lens"
+             android:layout_width="wrap_content"
+diff --git a/quickstep/res/values-zh-rCN/strings.xml b/quickstep/res/values-zh-rCN/strings.xml
+index 8139c51b729cf9d6a124fe4256e273121e1dad70..6300719bab72dbf55f9d35ee9b4c6830b0cd98a9 100644
+--- a/quickstep/res/values-zh-rCN/strings.xml
++++ b/quickstep/res/values-zh-rCN/strings.xml
+@@ -175,4 +175,6 @@
+     <string name="nudge_a11y_title" msgid="2126529303123687912">"智能推送"</string>
+     <string name="nudge_a11y_close" msgid="4513937143817625570">"关闭"</string>
+     <string name="nudge_a11y_image" msgid="117910310515857252">"智能推送图片"</string>
++    <string name="swipe_up_freeform_keep_hint">继续上滑进入小窗</string>
++    <string name="swipe_up_freeform_hint">松手进入小窗</string>
+ </resources>
+diff --git a/quickstep/res/values/strings.xml b/quickstep/res/values/strings.xml
+index 9dc892b0dc3086fb0d2483f7d0d910d77bf5540b..93dcfa825839175d549b2d0a55394f720c9fa27b 100644
+--- a/quickstep/res/values/strings.xml
++++ b/quickstep/res/values/strings.xml
+@@ -408,4 +408,6 @@
+     <!-- Accessibility announcement for closing the nudge window. [CHAR_LIMIT=16] -->
+     <string name="nudge_a11y_close">Close</string>
+     <string name="nudge_a11y_image">Nudge image</string>
++    <string name="swipe_up_freeform_keep_hint">Keep swiping up for floating window</string>
++    <string name="swipe_up_freeform_hint">Release for floating window</string>
+ </resources>
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java b/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
+index e5fc37640a28495d1ded8b3fdb8b3f29324d6e0d..5febf4b445c76b30b154264dc671506453d84bec 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
+@@ -182,7 +182,7 @@ public class OverviewState extends LauncherState {
+ 
+     @Override
+     public boolean displayOverviewTasksAsGrid(DeviceProfile deviceProfile) {
+-        return deviceProfile.getDeviceProperties().isTablet();
++        return deviceProfile.isTabletOverviewGridEnabled();
+     }
+ 
+     @Override
+diff --git a/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java b/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
+index 29fcd001f080377b8a6a6256846f792c3d3a813a..b584d0ca3b3277b8eb03caa541e2b861de68f3fa 100644
+--- a/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
++++ b/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
+@@ -73,6 +73,35 @@ import android.animation.AnimatorListenerAdapter;
+ import android.animation.AnimatorSet;
+ import android.animation.ValueAnimator;
+ import android.app.ActivityManager;
++import android.content.ComponentName;
++import android.animation.ArgbEvaluator;
++import android.graphics.Bitmap;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Outline;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.Typeface;
++import java.lang.ref.WeakReference;
++import android.graphics.drawable.Drawable;
++import android.graphics.drawable.GradientDrawable;
++import android.os.Bundle;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.ResultReceiver;
++import android.os.VibrationEffect;
++import android.view.ViewOutlineProvider;
++import android.util.TypedValue;
++import android.view.Gravity;
++import android.view.WindowInsets;
++import android.view.animation.PathInterpolator;
++import android.graphics.PixelFormat;
++import android.view.WindowManager;
++import android.widget.FrameLayout;
++import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++import com.android.systemui.shared.recents.model.Task;
+ import android.app.TaskInfo;
+ import android.app.WindowConfiguration;
+ import android.content.Context;
+@@ -356,6 +385,50 @@ public abstract class AbsSwipeUpHandler<
+ 
+     @Nullable private SwipePipToHomeAnimator mSwipePipToHomeAnimator;
+     protected boolean mIsSwipingPipToHome;
++    private static final float SWIPE_FREEFORM_PREFETCH_RATIO = 0.06f;
++    private static final float SWIPE_FREEFORM_APPEAR_RATIO = 0.18f;
++    private static final float SWIPE_FREEFORM_THRESHOLD_RATIO = 0.50f;
++    private static final float SWIPE_FREEFORM_HYSTERESIS = 0.06f;
++    private static final float SWIPE_FREEFORM_MAX_FLING_MULT = 4.0f;
++    private static final long SWIPE_FREEFORM_MORPH_MS = 280L;
++    private static final long SWIPE_FREEFORM_FLIGHT_MS = 320L;
++    private static final long SWIPE_FREEFORM_CROSSFADE_MS = 180L;
++    private static final long SWIPE_FREEFORM_TIMEOUT_MS = 950L;
++    private static final Interpolator SWIPE_FREEFORM_MORPH_INTERP =
++            new PathInterpolator(0.2f, 0.9f, 0.25f, 1.0f);
++    private static final Interpolator SWIPE_FREEFORM_FLIGHT_INTERP =
++            new PathInterpolator(0.22f, 1.0f, 0.36f, 1.0f);
++    private static final Interpolator SWIPE_FREEFORM_DISMISS_INTERP =
++            new PathInterpolator(0.4f, 0.0f, 1.0f, 1.0f);
++    private static final ArgbEvaluator SWIPE_FREEFORM_ARGB = new ArgbEvaluator();
++    private boolean mEnteredFreeformZone = false;
++    private boolean mLaunchFreeformOnEnd = false;
++    private boolean mFreeformLaunchedOnRelease = false;
++    private boolean mFreeformGhostActive = false;
++    private boolean mFreeformBoundsQueried = false;
++    private @Nullable Rect mQueriedFreeformBounds = null;
++    private @Nullable ComponentName mFreeformTargetComponent = null;
++    private int mFreeformTargetUserId = 0;
++    private int mFreeformTargetTaskId = -1;
++    private @Nullable FrameLayout mFreeformOverlay = null;
++    private @Nullable FreeformMorphBgView mFreeformBgView = null;
++    private @Nullable LinearLayout mFreeformRow = null;
++    private @Nullable TextView mFreeformText = null;
++    private @Nullable FrameLayout mFreeformTrack = null;
++    private @Nullable View mFreeformFill = null;
++    private @Nullable View mFreeformHairline = null;
++    private @Nullable ValueAnimator mFreeformMorphAnim = null;
++    private float mFreeformMorph = 0f;
++    private int mFreeformScreenW = 0;
++    private int mFreeformStatusTop = 0;
++    private int mFreeformPillW = 0;
++    private int mFreeformPillH = 0;
++    private int mFreeformPillTop = 0;
++    private int mFreeformExpandedH = 0;
++    private int mFreeformTrackMaxW = 0;
++    private int mFreeformTrackH = 0;
++    private boolean mFreeformDark = false;
++    private boolean mFreeformTextExpanded = false;
+     // TODO(b/195473090) no split PIP for now, remove once we have more clarity
+     //  can try to have RectFSpringAnim evaluate multiple rects at once
+     private final SwipePipToHomeAnimator[] mSwipePipToHomeAnimators =
+@@ -1022,6 +1095,7 @@ public abstract class AbsSwipeUpHandler<
+         applyScrollAndTransform();
+ 
+         updateLauncherTransitionProgress();
++        updateSwipeFreeformZone();
+     }
+ 
+     private void updateLauncherTransitionProgress() {
+@@ -1570,8 +1644,36 @@ public abstract class AbsSwipeUpHandler<
+             boolean horizontalTouchSlopPassed) {
+         long duration = MAX_SWIPE_DURATION;
+         float currentShift = mCurrentShift.value;
+-        final GestureEndTarget endTarget = calculateEndTarget(
+-                velocityPxPerMs, endVelocityPxPerMs, isFling, isCancel, horizontalTouchSlopPassed);
++        final float flingThreshold = mContext.getResources()
++                .getDimension(R.dimen.quickstep_fling_threshold_speed);
++        final boolean isWildFlickHome = velocityPxPerMs.y < -flingThreshold * SWIPE_FREEFORM_MAX_FLING_MULT;
++        final boolean enterFreeform = mEnteredFreeformZone && !isCancel && !isWildFlickHome
++                && canCommitSwipeFreeform();
++        mEnteredFreeformZone = false;
++        final GestureEndTarget endTarget;
++        if (enterFreeform) {
++            dismissFreeformHintUpward();
++            mLaunchFreeformOnEnd = true;
++            mFreeformLaunchedOnRelease = false;
++            mFreeformGhostActive = false;
++            ResultReceiver readyReceiver = startFreeformHandoffIfPossible();
++            if (mFreeformTargetComponent != null) {
++                Utilities.startLmoFreeform(mContext, mFreeformTargetComponent,
++                        mFreeformTargetUserId, mFreeformTargetTaskId, true, readyReceiver);
++                mFreeformLaunchedOnRelease = true;
++            }
++            endTarget = HOME;
++        } else {
++            hideFreeformHint(true);
++            mLaunchFreeformOnEnd = false;
++            mFreeformLaunchedOnRelease = false;
++            mFreeformGhostActive = false;
++            mFreeformTargetComponent = null;
++            mFreeformTargetTaskId = -1;
++            endTarget = calculateEndTarget(
++                    velocityPxPerMs, endVelocityPxPerMs, isFling, isCancel,
++                    horizontalTouchSlopPassed);
++        }
+         // Set the state, but don't notify until the animation completes
+         mGestureState.setEndTarget(endTarget, false /* isAtomic */);
+         mAnimationFactory.setEndTarget(endTarget);
+@@ -1878,6 +1980,36 @@ public abstract class AbsSwipeUpHandler<
+                     mRecentsView == null
+                             || mRecentsView.getCurrentPage() == mRecentsView.getRunningTaskIndex()
+                             ? null : mRecentsView.getCurrentPageTaskView());
++            if (mLaunchFreeformOnEnd && mFreeformGhostActive) {
++                if (mRemoteTargetHandles != null) {
++                    for (RemoteTargetHandle handle : mRemoteTargetHandles) {
++                        if (handle != null && handle.getTransformParams() != null
++                                && handle.getTaskViewSimulator() != null) {
++                            TransformParams tp = handle.getTransformParams();
++                            tp.setTargetAlpha(0f);
++                            tp.applySurfaceParams(
++                                    tp.createSurfaceParams(handle.getTaskViewSimulator()));
++                        }
++                    }
++                }
++                homeAnimFactory.setSwipeVelocity(velocityPxPerMs.y);
++                homeAnimFactory.playAtomicAnimation(velocityPxPerMs.y);
++                mLauncherTransitionController = null;
++                if (mRecentsView != null) {
++                    AnimatorSet animatorSet = new AnimatorSet();
++                    mRecentsView.onPrepareGestureEndAnimation(animatorSet,
++                            mGestureState.getEndTarget(), mRemoteTargetHandles,
++                            /* isHandlingAtomicEvent= */ true);
++                    animatorSet.setDuration(0).start();
++                }
++                if (mSwipePipToHomeReleaseCheck != null) {
++                    mSwipePipToHomeReleaseCheck.setCanRelease(true);
++                    mSwipePipToHomeReleaseCheck = null;
++                }
++                mContainerInterface.onSwipeUpToHomeComplete();
++                mGestureState.setState(STATE_END_TARGET_ANIMATION_FINISHED);
++                return;
++            }
+             SwipePipToHomeAnimator swipePipToHomeAnimator = !mIsSwipeForSplit && appCanEnterPip
+                     ? createWindowAnimationToPip(homeAnimFactory, runningTaskTarget, start)
+                     : null;
+@@ -2420,6 +2552,8 @@ public abstract class AbsSwipeUpHandler<
+     }
+ 
+     private void invalidateHandler() {
++        hideFreeformHint(false);
++        mEnteredFreeformZone = false;
+         if (!mContainerInterface.isInLiveTileMode() || mGestureState.getEndTarget() != RECENTS) {
+             mInputConsumerProxy.destroy();
+             mTaskAnimationManager.setLiveTileCleanUpHandler(null);
+@@ -2488,6 +2622,15 @@ public abstract class AbsSwipeUpHandler<
+     }
+ 
+     private void resetStateForAnimationCancel() {
++        hideFreeformHint(false);
++        mEnteredFreeformZone = false;
++        mLaunchFreeformOnEnd = false;
++        mFreeformLaunchedOnRelease = false;
++        mFreeformGhostActive = false;
++        mFreeformBoundsQueried = false;
++        mQueriedFreeformBounds = null;
++        mFreeformTargetComponent = null;
++        mFreeformTargetTaskId = -1;
+         boolean wasVisible = mWasLauncherAlreadyVisible || mGestureStarted;
+         mContainerInterface.onTransitionCancelled(wasVisible, mGestureState.getEndTarget());
+ 
+@@ -2567,14 +2710,34 @@ public abstract class AbsSwipeUpHandler<
+     }
+ 
+     private void finishCurrentTransitionToHome() {
++        final boolean launchFreeform = mLaunchFreeformOnEnd && !mFreeformLaunchedOnRelease
++                && mFreeformTargetComponent != null;
++        final ComponentName ffComp = mFreeformTargetComponent;
++        final int ffUserId = mFreeformTargetUserId;
++        final int ffTaskId = mFreeformTargetTaskId;
++        mLaunchFreeformOnEnd = false;
++        mFreeformLaunchedOnRelease = false;
++        mFreeformGhostActive = false;
++        mFreeformBoundsQueried = false;
++        mQueriedFreeformBounds = null;
++        mFreeformTargetComponent = null;
++        mFreeformTargetTaskId = -1;
++        final Runnable maybeStartFreeform = () -> {
++            if (launchFreeform && ffComp != null) {
++                Utilities.startLmoFreeform(mContext, ffComp, ffUserId, ffTaskId, true, null);
++            }
++        };
+         if (!hasTargets() || mRecentsAnimationController == null) {
+             // If there are no targets or the animation not started, then there is nothing to finish
+             mStateCallback.setStateOnUiThread(STATE_CURRENT_TASK_FINISHED);
+             maybeAbortSwipePipToHome();
++            maybeStartFreeform.run();
+         } else {
+             maybeFinishSwipePipToHome();
+-            finishRecentsControllerToHome(
+-                    () -> mStateCallback.setStateOnUiThread(STATE_CURRENT_TASK_FINISHED));
++            finishRecentsControllerToHome(() -> {
++                mStateCallback.setStateOnUiThread(STATE_CURRENT_TASK_FINISHED);
++                maybeStartFreeform.run();
++            });
+         }
+         if (mSwipePipToHomeReleaseCheck != null) {
+             mSwipePipToHomeReleaseCheck.setCanRelease(true);
+@@ -2651,6 +2814,809 @@ public abstract class AbsSwipeUpHandler<
+                 || app.windowConfiguration.getActivityType() == ACTIVITY_TYPE_HOME;
+     }
+ 
++    private boolean isRunningTaskEligibleForFreeform() {
++        if (mDeviceState.isOverviewDisabled() || mIsSwipingPipToHome) {
++            return false;
++        }
++        TopTaskTracker.CachedTaskInfo running = mGestureState.getRunningTask();
++        if (running == null || running.isHomeTask() || running.isRecentsTask()) {
++            return false;
++        }
++        if (running.topGroupedTaskIds().length > 1) {
++            return false;
++        }
++        if (mRecentsView == null) {
++            return false;
++        }
++        TaskView runningTaskView = mRecentsView.getRunningTaskView();
++        return runningTaskView != null
++                && runningTaskView.getFirstTask() != null
++                && runningTaskView.getFirstTask().getTopComponent() != null;
++    }
++
++    private boolean canCommitSwipeFreeform() {
++        if (!isRunningTaskEligibleForFreeform()) {
++            return false;
++        }
++        ActiveGestureLog.CompoundString reason = ActiveGestureLog.CompoundString.newEmptyString();
++        if (isScrollingToNewTask(reason)) {
++            return false;
++        }
++        TaskView runningTaskView = mRecentsView.getRunningTaskView();
++        Task task = runningTaskView != null ? runningTaskView.getFirstTask() : null;
++        if (task == null || task.getTopComponent() == null) {
++            return false;
++        }
++        mFreeformTargetComponent = task.getTopComponent();
++        mFreeformTargetUserId = task.key.userId;
++        mFreeformTargetTaskId = task.key.id;
++        return true;
++    }
++
++    private void updateSwipeFreeformZone() {
++        if (mDp == null || mStateCallback.hasStates(STATE_GESTURE_COMPLETED)
++                || mStateCallback.hasStates(STATE_HANDLER_INVALIDATED)) {
++            return;
++        }
++        int heightPx = mDp.getDeviceProperties().getHeightPx();
++        if (heightPx <= 0) {
++            return;
++        }
++        float prefetchPx = heightPx * SWIPE_FREEFORM_PREFETCH_RATIO;
++        float appearPx = heightPx * SWIPE_FREEFORM_APPEAR_RATIO;
++        float enterPx = heightPx * SWIPE_FREEFORM_THRESHOLD_RATIO;
++        float exitPx = heightPx * (SWIPE_FREEFORM_THRESHOLD_RATIO - SWIPE_FREEFORM_HYSTERESIS);
++
++        if (mCurrentDisplacement >= prefetchPx && !mFreeformBoundsQueried
++                && isRunningTaskEligibleForFreeform()) {
++            prefetchFreeformTargetBounds();
++        }
++
++        if (mCurrentDisplacement < appearPx) {
++            if (mEnteredFreeformZone) {
++                mEnteredFreeformZone = false;
++                VibratorWrapper.INSTANCE.get(mContext).vibrate(
++                        VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK));
++            }
++            if (mFreeformOverlay != null) {
++                hideFreeformHint(true);
++            }
++            return;
++        }
++
++        if (!isRunningTaskEligibleForFreeform()) {
++            if (mFreeformOverlay != null) {
++                hideFreeformHint(true);
++            }
++            mEnteredFreeformZone = false;
++            return;
++        }
++
++        ensureFreeformOverlay();
++        prefetchFreeformTargetBounds();
++        float progress = Math.max(0f, Math.min(1f,
++                (mCurrentDisplacement - appearPx) / Math.max(1f, enterPx - appearPx)));
++
++        if (!mEnteredFreeformZone && mCurrentDisplacement >= enterPx) {
++            mEnteredFreeformZone = true;
++            VibratorWrapper.INSTANCE.get(mContext).vibrate(
++                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK));
++            animateFreeformMorph(true);
++        } else if (mEnteredFreeformZone && mCurrentDisplacement < exitPx) {
++            mEnteredFreeformZone = false;
++            VibratorWrapper.INSTANCE.get(mContext).vibrate(
++                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK));
++            animateFreeformMorph(false);
++        }
++
++        if (!mEnteredFreeformZone && mFreeformOverlay != null) {
++            updateFreeformCapsuleProgress(progress);
++        }
++    }
++
++    private void ensureFreeformOverlay() {
++        if (mFreeformOverlay != null) {
++            return;
++        }
++        WindowManager wm = mContext.getSystemService(WindowManager.class);
++        if (wm == null) {
++            return;
++        }
++        float density = mContext.getResources().getDisplayMetrics().density;
++        boolean dark = Utilities.isDarkTheme(mContext);
++        mFreeformDark = dark;
++        mFreeformTextExpanded = false;
++        mFreeformMorph = 0f;
++
++        Rect bounds = wm.getCurrentWindowMetrics().getBounds();
++        int screenW = bounds.width();
++        int screenH = bounds.height();
++        if (screenW <= 0 || screenH <= 0) {
++            return;
++        }
++        int statusTop = Math.round(28 * density);
++        try {
++            statusTop = Math.max(statusTop, wm.getCurrentWindowMetrics().getWindowInsets()
++                    .getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top);
++        } catch (Exception ignored) {
++        }
++
++        int fgColor = dark ? Color.WHITE : 0xFF191919;
++
++        // Lay out row once at final expanded size and scale smoothly (zero per-frame relayout)
++        LinearLayout row = new LinearLayout(mContext);
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++
++        ImageView iv = new ImageView(mContext);
++        Drawable icon = mContext.getDrawable(R.drawable.picture_in_picture_mobile_24px);
++        if (icon != null) {
++            icon = icon.mutate();
++            icon.setTint(fgColor);
++            iv.setImageDrawable(icon);
++        }
++        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
++                Math.round(28 * density), Math.round(28 * density));
++        iconLp.setMarginEnd(Math.round(10 * density));
++        row.addView(iv, iconLp);
++
++        TextView tv = new TextView(mContext);
++        tv.setText(R.string.swipe_up_freeform_keep_hint);
++        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
++        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
++        tv.setTextColor(fgColor);
++        tv.setSingleLine(true);
++        row.addView(tv);
++
++        float keepTextW = tv.getPaint().measureText(
++                mContext.getString(R.string.swipe_up_freeform_keep_hint)) * (13.5f / 17.5f);
++        int desiredPillW = Math.round(keepTextW + (20 + 8 + 40) * density);
++        int pillW = Math.min(screenW - Math.round(32 * density),
++                Math.max(Math.round(196 * density), desiredPillW));
++        int pillH = Math.round(44 * density);
++        int pillTop = statusTop + Math.round(14 * density);
++        int expandedH = Math.max(Math.round(76 * density), statusTop + Math.round(58 * density));
++        int overlayH = Math.max(expandedH + Math.round(24 * density), pillTop + pillH + Math.round(24 * density));
++
++        mFreeformScreenW = screenW;
++        mFreeformStatusTop = statusTop;
++        mFreeformPillW = pillW;
++        mFreeformPillH = pillH;
++        mFreeformPillTop = pillTop;
++        mFreeformExpandedH = expandedH;
++        mFreeformTrackH = Math.max(4, Math.round(3.5f * density));
++        mFreeformTrackMaxW = Math.max(Math.round(64 * density), pillW - Math.round(44 * density));
++
++        FrameLayout overlay = new FrameLayout(mContext);
++
++        FreeformMorphBgView bgView = new FreeformMorphBgView(mContext, Math.max(1f, density));
++        bgView.setElevation(10 * density);
++        FrameLayout.LayoutParams bgLp = new FrameLayout.LayoutParams(screenW, overlayH);
++        overlay.addView(bgView, bgLp);
++
++        // Centered once in overlay; translated & uniformly scaled during morph
++        FrameLayout.LayoutParams rowLp = new FrameLayout.LayoutParams(
++                ViewGroup.LayoutParams.WRAP_CONTENT,
++                ViewGroup.LayoutParams.WRAP_CONTENT);
++        rowLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
++        row.setElevation(11 * density);
++        overlay.addView(row, rowLp);
++
++        // Rounded capsule progress track clipped once; fill slides via translationX
++        FrameLayout track = new FrameLayout(mContext);
++        GradientDrawable trackBg = new GradientDrawable();
++        trackBg.setShape(GradientDrawable.RECTANGLE);
++        trackBg.setCornerRadius(999 * density);
++        trackBg.setColor(dark ? 0x2EFFFFFF : 0x22000000);
++        track.setBackground(trackBg);
++        track.setClipToOutline(true);
++        track.setElevation(11 * density);
++
++        View fill = new View(mContext);
++        GradientDrawable fillBg = new GradientDrawable();
++        fillBg.setShape(GradientDrawable.RECTANGLE);
++        fillBg.setCornerRadius(999 * density);
++        fillBg.setColor(dark ? 0xCCFFFFFF : 0xB8191919);
++        fill.setBackground(fillBg);
++        FrameLayout.LayoutParams fillLp = new FrameLayout.LayoutParams(
++                mFreeformTrackMaxW, ViewGroup.LayoutParams.MATCH_PARENT);
++        fillLp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
++        track.addView(fill, fillLp);
++        fill.setTranslationX(mFreeformTrackH - mFreeformTrackMaxW);
++
++        FrameLayout.LayoutParams trackLp = new FrameLayout.LayoutParams(
++                mFreeformTrackMaxW, mFreeformTrackH);
++        trackLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
++        trackLp.topMargin = pillTop + pillH - Math.round(5.5f * density) - mFreeformTrackH;
++        overlay.addView(track, trackLp);
++
++        // Subtle hairline laid out once along expanded bottom edge
++        View hairline = new View(mContext);
++        hairline.setBackgroundColor(dark ? 0x24FFFFFF : 0x1F000000);
++        hairline.setAlpha(0f);
++        hairline.setElevation(11 * density);
++        int hairH = Math.max(1, Math.round(density));
++        FrameLayout.LayoutParams hairLp = new FrameLayout.LayoutParams(screenW, hairH);
++        hairLp.gravity = Gravity.TOP;
++        hairLp.topMargin = expandedH - hairH;
++        overlay.addView(hairline, hairLp);
++
++        // Non-touchable top-anchored window covering only the maximum strip height
++        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
++                screenW,
++                overlayH,
++                WindowManager.LayoutParams.TYPE_SYSTEM_OVERLAY,
++                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
++                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
++                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
++                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
++                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
++                PixelFormat.TRANSLUCENT);
++        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
++        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
++
++        mFreeformOverlay = overlay;
++        mFreeformBgView = bgView;
++        mFreeformRow = row;
++        mFreeformText = tv;
++        mFreeformTrack = track;
++        mFreeformFill = fill;
++        mFreeformHairline = hairline;
++
++        applyFreeformMorph(0f);
++        overlay.setAlpha(0f);
++        try {
++            wm.addView(overlay, lp);
++        } catch (Exception e) {
++            android.util.Log.w(TAG, "Failed to show freeform gesture strip", e);
++            mFreeformOverlay = null;
++            mFreeformBgView = null;
++            mFreeformRow = null;
++            mFreeformText = null;
++            mFreeformTrack = null;
++            mFreeformFill = null;
++            mFreeformHairline = null;
++        }
++    }
++
++    private void updateFreeformCapsuleProgress(float progress) {
++        if (mFreeformOverlay == null || mFreeformFill == null || mFreeformTrack == null) {
++            return;
++        }
++        float alpha = Math.min(1f, 0.28f + progress * 1.15f);
++        mFreeformOverlay.animate().cancel();
++        mFreeformOverlay.setAlpha(alpha);
++        float visibleW = Math.max(mFreeformTrackH, mFreeformTrackMaxW * progress);
++        mFreeformFill.setTranslationX(visibleW - mFreeformTrackMaxW);
++    }
++
++    private void animateFreeformMorph(boolean expand) {
++        if (mFreeformOverlay == null) {
++            return;
++        }
++        if (mFreeformMorphAnim != null) {
++            mFreeformMorphAnim.cancel();
++        }
++        float start = mFreeformMorph;
++        float end = expand ? 1f : 0f;
++        if (expand) {
++            mFreeformOverlay.animate().cancel();
++            mFreeformOverlay.setAlpha(1f);
++        }
++        ValueAnimator anim = ValueAnimator.ofFloat(start, end);
++        anim.setDuration(expand ? SWIPE_FREEFORM_MORPH_MS : 220L);
++        anim.setInterpolator(SWIPE_FREEFORM_MORPH_INTERP);
++        anim.addUpdateListener(a -> applyFreeformMorph((float) a.getAnimatedValue()));
++        anim.start();
++        mFreeformMorphAnim = anim;
++    }
++
++    private void applyFreeformMorph(float m) {
++        mFreeformMorph = m;
++        if (mFreeformBgView == null || mFreeformRow == null || mFreeformText == null
++                || mFreeformTrack == null || mFreeformHairline == null) {
++            return;
++        }
++        float density = mContext.getResources().getDisplayMetrics().density;
++
++        float w = mFreeformPillW + (mFreeformScreenW - mFreeformPillW) * m;
++        float h = mFreeformPillH + (mFreeformExpandedH - mFreeformPillH) * m;
++        float left = (mFreeformScreenW - w) * 0.5f;
++        float top = mFreeformPillTop * (1f - m);
++        float pillR = mFreeformPillH * 0.5f;
++        float topR = pillR * (1f - m);
++        float bottomR = pillR + (18f * density - pillR) * m;
++        int startColor = mFreeformDark ? 0xBA12141A : 0xD6F6F8FC;
++        int endColor = mFreeformDark ? 0xB8000000 : 0xE0FFFFFF;
++        int fillColor = (int) SWIPE_FREEFORM_ARGB.evaluate(m, startColor, endColor);
++        int strokeAlpha = Math.round((mFreeformDark ? 0x2E : 0x1F) * (1f - m));
++        int strokeRgb = mFreeformDark ? 0x00FFFFFF : 0x00000000;
++        mFreeformBgView.updateShape(left, top, left + w, top + h, topR, bottomR,
++                fillColor, (strokeAlpha << 24) | strokeRgb);
++
++        mFreeformHairline.setAlpha(m);
++        mFreeformTrack.setAlpha(Math.max(0f, 1f - m * 2.6f));
++
++        // Uniform GPU scale & vertical centering relative to the morphing bar
++        float rowCenterStart = mFreeformPillTop + mFreeformPillH * 0.5f - 2.5f * density;
++        float rowCenterEnd = (mFreeformStatusTop + mFreeformExpandedH) * 0.5f;
++        float rowCenterY = rowCenterStart + (rowCenterEnd - rowCenterStart) * m;
++        float rowH = mFreeformRow.getHeight() > 0 ? mFreeformRow.getHeight() : 28f * density;
++        mFreeformRow.setTranslationY(rowCenterY - rowH * 0.5f);
++        float rowScale = (13.5f + 4.0f * m) / 17.5f;
++        mFreeformRow.setScaleX(rowScale);
++        mFreeformRow.setScaleY(rowScale);
++
++        boolean showExpandedText = m >= 0.30f;
++        if (showExpandedText != mFreeformTextExpanded) {
++            mFreeformTextExpanded = showExpandedText;
++            mFreeformText.setText(showExpandedText
++                    ? R.string.swipe_up_freeform_hint
++                    : R.string.swipe_up_freeform_keep_hint);
++            mFreeformText.setTypeface(showExpandedText
++                    ? Typeface.DEFAULT_BOLD
++                    : Typeface.create("sans-serif-medium", Typeface.NORMAL));
++        }
++    }
++
++    private void prefetchFreeformTargetBounds() {
++        if (mFreeformBoundsQueried || mRecentsView == null) {
++            return;
++        }
++        TaskView runningTaskView = mRecentsView.getRunningTaskView();
++        Task task = runningTaskView != null ? runningTaskView.getFirstTask() : null;
++        if (task == null || task.getTopComponent() == null) {
++            return;
++        }
++        mFreeformBoundsQueried = true;
++        mQueriedFreeformBounds = null;
++        final String pkg = task.getTopComponent().getPackageName();
++        final int userId = task.key.userId;
++        Utilities.queryLmoFreeformBounds(mContext, pkg, userId,
++                new FreeformBoundsReceiver(this, MAIN_EXECUTOR.getHandler()));
++    }
++
++    private static final class FreeformBoundsReceiver extends ResultReceiver {
++        private final WeakReference<AbsSwipeUpHandler<?, ?, ?>> mOwnerRef;
++
++        FreeformBoundsReceiver(AbsSwipeUpHandler<?, ?, ?> owner, Handler handler) {
++            super(handler);
++            mOwnerRef = new WeakReference<>(owner);
++        }
++
++        @Override
++        protected void onReceiveResult(int resultCode, Bundle resultData) {
++            AbsSwipeUpHandler<?, ?, ?> owner = mOwnerRef.get();
++            if (owner == null || resultCode != 0 || resultData == null) {
++                return;
++            }
++            int[] b = resultData.getIntArray("bounds");
++            if (b != null && b.length == 4 && b[2] > b[0] && b[3] > b[1]) {
++                owner.mQueriedFreeformBounds = new Rect(b[0], b[1], b[2], b[3]);
++            }
++        }
++    }
++
++    // Must match FreeformWindow.computeDefaultWindowRect() in packages/apps/LMOFreeform.
++    private Rect computeDefaultFreeformBounds() {
++        WindowManager wm = mContext.getSystemService(WindowManager.class);
++        Rect bounds = wm != null ? wm.getCurrentWindowMetrics().getBounds() : null;
++        int dispW = (bounds != null && bounds.width() > 0)
++                ? bounds.width() : mDp.getDeviceProperties().getWidthPx();
++        int dispH = (bounds != null && bounds.height() > 0)
++                ? bounds.height() : mDp.getDeviceProperties().getHeightPx();
++        boolean isLandscape = dispW > dispH;
++        int w;
++        int h;
++        int x;
++        int y;
++        if (isLandscape) {
++            h = Math.round(dispH * 0.7f);
++            int baseW = (dispH * dispH) / Math.max(1, dispW);
++            w = Math.round(baseW * 1.6f);
++            x = -(dispW / 2) + (w / 2) + 80;
++            y = 0;
++        } else {
++            w = Math.round(dispW * 0.7f);
++            h = Math.round(dispH * 0.4f);
++            x = 0;
++            y = -(dispH / 8);
++        }
++        int cx = dispW / 2 + x;
++        int cy = dispH / 2 + y;
++        return new Rect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
++    }
++
++    private @Nullable ResultReceiver startFreeformHandoffIfPossible() {
++        if (mRecentsAnimationController == null || mRemoteTargetHandles == null
++                || mRemoteTargetHandles.length == 0 || mRemoteTargetHandles[0] == null) {
++            return null;
++        }
++        ThumbnailData thumb = mRecentsAnimationController.screenshotTask(mFreeformTargetTaskId);
++        Bitmap bmp = thumb != null ? thumb.getThumbnail() : null;
++        if (bmp == null || bmp.isRecycled()) {
++            return null;
++        }
++        Matrix[] homeToWindowPositionMaps = new Matrix[mRemoteTargetHandles.length];
++        RectF startRect = updateProgressForStartRect(homeToWindowPositionMaps, mCurrentShift.value)[0];
++        Matrix windowToHomePositionMap = new Matrix();
++        homeToWindowPositionMaps[0].invert(windowToHomePositionMap);
++        windowToHomePositionMap.mapRect(startRect);
++        float startRadius = mRemoteTargetHandles[0].getTaskViewSimulator().getCurrentCornerRadius();
++        Rect targetRect = (mQueriedFreeformBounds != null && !mQueriedFreeformBounds.isEmpty())
++                ? new Rect(mQueriedFreeformBounds)
++                : computeDefaultFreeformBounds();
++        FreeformHandoffOverlay overlay = new FreeformHandoffOverlay(
++                mContext.getApplicationContext(), bmp, startRect, startRadius, targetRect);
++        if (overlay.start()) {
++            mFreeformGhostActive = true;
++            return overlay.getReadyReceiver();
++        }
++        return null;
++    }
++
++    private void dismissFreeformHintUpward() {
++        if (mFreeformMorphAnim != null) {
++            mFreeformMorphAnim.cancel();
++            mFreeformMorphAnim = null;
++        }
++        final View hint = mFreeformOverlay;
++        final float slideDist = Math.max(mFreeformExpandedH, mFreeformPillTop + mFreeformPillH);
++        mFreeformOverlay = null;
++        mFreeformBgView = null;
++        mFreeformRow = null;
++        mFreeformText = null;
++        mFreeformTrack = null;
++        mFreeformFill = null;
++        mFreeformHairline = null;
++        mFreeformMorph = 0f;
++        mFreeformTextExpanded = false;
++        if (hint == null) {
++            return;
++        }
++        hint.animate().cancel();
++        final WindowManager wm = mContext.getSystemService(WindowManager.class);
++        final Runnable remove = () -> {
++            if (wm != null && hint.isAttachedToWindow()) {
++                try {
++                    wm.removeViewImmediate(hint);
++                } catch (Exception ignored) {
++                }
++            }
++        };
++        hint.animate()
++                .translationY(-slideDist)
++                .alpha(0f)
++                .setDuration(200L)
++                .setInterpolator(SWIPE_FREEFORM_DISMISS_INTERP)
++                .withEndAction(remove)
++                .start();
++    }
++
++    /**
++     * Self-contained ghost snapshot overlay that flies from the thumb-release card rect
++     * directly into LMOFreeform's target bounds, then cross-fades out once frame 1 is drawn.
++     */
++    private static final class FreeformHandoffOverlay {
++        private final Context mAppContext;
++        private final WindowManager mWm;
++        private final Handler mHandler = new Handler(Looper.getMainLooper());
++        private final Bitmap mBitmap;
++        private final RectF mStartRect;
++        private final float mStartRadius;
++        private final Rect mTargetRect;
++        private final float mTargetRadius;
++        private final float mDensity;
++
++        private @Nullable FrameLayout mRoot;
++        private @Nullable FreeformCardView mCard;
++        private @Nullable ValueAnimator mFlightAnim;
++        private boolean mFlightDone = false;
++        private boolean mFreeformReady = false;
++        private boolean mDismissing = false;
++        private final Runnable mTimeoutRunnable = this::forceCrossfadeOut;
++        private final ResultReceiver mReadyReceiver;
++
++        FreeformHandoffOverlay(Context appContext, Bitmap bitmap, RectF startRect,
++                float startRadius, Rect targetRect) {
++            mAppContext = appContext;
++            mWm = appContext.getSystemService(WindowManager.class);
++            mBitmap = bitmap;
++            mStartRect = new RectF(startRect);
++            mStartRadius = startRadius;
++            mTargetRect = new Rect(targetRect);
++            mDensity = appContext.getResources().getDisplayMetrics().density;
++            mTargetRadius = 16f * mDensity;
++            mReadyReceiver = new ResultReceiver(mHandler) {
++                @Override
++                protected void onReceiveResult(int resultCode, Bundle resultData) {
++                    mFreeformReady = true;
++                    maybeCrossfadeOut();
++                }
++            };
++        }
++
++        ResultReceiver getReadyReceiver() {
++            return mReadyReceiver;
++        }
++
++        boolean start() {
++            if (mWm == null || mStartRect.width() <= 0f || mStartRect.height() <= 0f
++                    || mTargetRect.width() <= 0 || mTargetRect.height() <= 0) {
++                return false;
++            }
++            FrameLayout root = new FrameLayout(mAppContext);
++            FreeformCardView card = new FreeformCardView(mAppContext, mBitmap);
++            card.updateGeometry(mStartRect.left, mStartRect.top,
++                    mStartRect.right, mStartRect.bottom, mStartRadius);
++            card.setElevation(8f * mDensity);
++            root.addView(card, new FrameLayout.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT,
++                    ViewGroup.LayoutParams.MATCH_PARENT));
++
++            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT,
++                    ViewGroup.LayoutParams.MATCH_PARENT,
++                    WindowManager.LayoutParams.TYPE_SYSTEM_OVERLAY,
++                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
++                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
++                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
++                            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
++                            | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
++                    PixelFormat.TRANSLUCENT);
++            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
++
++            try {
++                mWm.addView(root, lp);
++            } catch (Exception e) {
++                android.util.Log.w(TAG, "Failed to add freeform handoff overlay", e);
++                return false;
++            }
++            mRoot = root;
++            mCard = card;
++
++            mHandler.postDelayed(mTimeoutRunnable, SWIPE_FREEFORM_TIMEOUT_MS);
++
++            ValueAnimator flight = ValueAnimator.ofFloat(0f, 1f);
++            flight.setDuration(SWIPE_FREEFORM_FLIGHT_MS);
++            flight.setInterpolator(SWIPE_FREEFORM_FLIGHT_INTERP);
++            flight.addUpdateListener(a -> {
++                if (mDismissing || mCard == null) return;
++                float t = (float) a.getAnimatedValue();
++                float l = Utilities.mapRange(t, mStartRect.left, mTargetRect.left);
++                float tp = Utilities.mapRange(t, mStartRect.top, mTargetRect.top);
++                float r = Utilities.mapRange(t, mStartRect.right, mTargetRect.right);
++                float b = Utilities.mapRange(t, mStartRect.bottom, mTargetRect.bottom);
++                float radius = Utilities.mapRange(t, mStartRadius, mTargetRadius);
++                mCard.updateGeometry(l, tp, r, b, radius);
++                mCard.setElevation(Utilities.mapRange(t, 8f * mDensity, 18f * mDensity));
++            });
++            flight.addListener(new AnimatorListenerAdapter() {
++                @Override
++                public void onAnimationEnd(Animator animation) {
++                    mFlightAnim = null;
++                    mFlightDone = true;
++                    maybeCrossfadeOut();
++                }
++            });
++            mFlightAnim = flight;
++            flight.start();
++            return true;
++        }
++
++        private void forceCrossfadeOut() {
++            if (mFlightAnim != null) {
++                mFlightAnim.cancel();
++                mFlightAnim = null;
++            }
++            mFlightDone = true;
++            mFreeformReady = true;
++            maybeCrossfadeOut();
++        }
++
++        private void maybeCrossfadeOut() {
++            if (mDismissing || !mFlightDone || !mFreeformReady) {
++                return;
++            }
++            mDismissing = true;
++            mHandler.removeCallbacks(mTimeoutRunnable);
++            if (mFlightAnim != null) {
++                mFlightAnim.cancel();
++                mFlightAnim = null;
++            }
++            final FrameLayout root = mRoot;
++            final FreeformCardView card = mCard;
++            mRoot = null;
++            mCard = null;
++            if (root == null) {
++                return;
++            }
++            root.animate().alpha(0f)
++                    .setDuration(SWIPE_FREEFORM_CROSSFADE_MS)
++                    .withEndAction(() -> {
++                        if (card != null) {
++                            card.clearBitmap();
++                        }
++                        if (root.isAttachedToWindow()) {
++                            try {
++                                mWm.removeViewImmediate(root);
++                            } catch (Exception ignored) {
++                            }
++                        }
++                    })
++                    .start();
++        }
++    }
++
++    private static final class FreeformMorphBgView extends View {
++        private final RectF mRect = new RectF();
++        private final Path mPath = new Path();
++        private final float[] mRadii = new float[8];
++        private final Paint mFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private final Paint mStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private final float mStrokeWidth;
++        private float mTopRadius = 0f;
++        private float mBottomRadius = 0f;
++
++        FreeformMorphBgView(Context context, float strokeWidth) {
++            super(context);
++            mStrokeWidth = strokeWidth;
++            mFillPaint.setStyle(Paint.Style.FILL);
++            mStrokePaint.setStyle(Paint.Style.STROKE);
++            mStrokePaint.setStrokeWidth(strokeWidth);
++            setOutlineProvider(new ViewOutlineProvider() {
++                @Override
++                public void getOutline(View view, Outline outline) {
++                    if (mRect.isEmpty()) {
++                        outline.setEmpty();
++                        return;
++                    }
++                    int topPad = Math.round(Math.max(0f, mBottomRadius - mTopRadius));
++                    outline.setRoundRect(
++                            Math.round(mRect.left),
++                            Math.round(mRect.top) - topPad,
++                            Math.round(mRect.right),
++                            Math.round(mRect.bottom),
++                            mBottomRadius);
++                }
++            });
++        }
++
++        void updateShape(float l, float t, float r, float b, float topR, float bottomR,
++                int fillColor, int strokeColor) {
++            mRect.set(l, t, r, b);
++            mTopRadius = topR;
++            mBottomRadius = bottomR;
++            mRadii[0] = mRadii[1] = mRadii[2] = mRadii[3] = topR;
++            mRadii[4] = mRadii[5] = mRadii[6] = mRadii[7] = bottomR;
++            mPath.reset();
++            mPath.addRoundRect(mRect, mRadii, Path.Direction.CW);
++            mFillPaint.setColor(fillColor);
++            mStrokePaint.setColor(strokeColor);
++            invalidateOutline();
++            invalidate();
++        }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            if (mRect.isEmpty()) return;
++            canvas.drawPath(mPath, mFillPaint);
++            if ((mStrokePaint.getColor() >>> 24) > 0 && mStrokeWidth > 0f) {
++                canvas.drawPath(mPath, mStrokePaint);
++            }
++        }
++    }
++
++    private static final class FreeformCardView extends View {
++        private @Nullable Bitmap mBitmap;
++        private final Rect mSrcRect = new Rect();
++        private final RectF mDstRect = new RectF();
++        private final Path mClipPath = new Path();
++        private final Paint mPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
++        private float mRadius = 0f;
++
++        FreeformCardView(Context context, Bitmap bitmap) {
++            super(context);
++            mBitmap = bitmap;
++            setOutlineProvider(new ViewOutlineProvider() {
++                @Override
++                public void getOutline(View view, Outline outline) {
++                    if (mDstRect.isEmpty()) {
++                        outline.setEmpty();
++                        return;
++                    }
++                    outline.setRoundRect(
++                            Math.round(mDstRect.left),
++                            Math.round(mDstRect.top),
++                            Math.round(mDstRect.right),
++                            Math.round(mDstRect.bottom),
++                            mRadius);
++                }
++            });
++        }
++
++        void updateGeometry(float l, float t, float r, float b, float radius) {
++            mDstRect.set(l, t, r, b);
++            mRadius = Math.max(0f, radius);
++            mClipPath.reset();
++            mClipPath.addRoundRect(mDstRect, mRadius, mRadius, Path.Direction.CW);
++            Bitmap bmp = mBitmap;
++            if (bmp != null && !bmp.isRecycled()) {
++                int bw = bmp.getWidth();
++                int bh = bmp.getHeight();
++                float dstW = Math.max(1f, r - l);
++                float dstH = Math.max(1f, b - t);
++                if (bw > 0 && bh > 0) {
++                    float bmpAspect = (float) bw / bh;
++                    float dstAspect = dstW / dstH;
++                    if (bmpAspect > dstAspect) {
++                        int cropW = Math.max(1, Math.round(bh * dstAspect));
++                        int left = (bw - cropW) / 2;
++                        mSrcRect.set(left, 0, left + cropW, bh);
++                    } else {
++                        int cropH = Math.max(1, Math.round(bw / dstAspect));
++                        int top = (bh - cropH) / 2;
++                        mSrcRect.set(0, top, bw, top + cropH);
++                    }
++                }
++            }
++            invalidateOutline();
++            invalidate();
++        }
++
++        void clearBitmap() {
++            mBitmap = null;
++            invalidate();
++        }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            Bitmap bmp = mBitmap;
++            if (bmp == null || bmp.isRecycled() || mDstRect.isEmpty() || mSrcRect.isEmpty()) {
++                return;
++            }
++            int save = canvas.save();
++            canvas.clipPath(mClipPath);
++            canvas.drawBitmap(bmp, mSrcRect, mDstRect, mPaint);
++            canvas.restoreToCount(save);
++        }
++    }
++
++    private void hideFreeformHint(boolean animate) {
++        if (mFreeformMorphAnim != null) {
++            mFreeformMorphAnim.cancel();
++            mFreeformMorphAnim = null;
++        }
++        final View hint = mFreeformOverlay;
++        mFreeformOverlay = null;
++        mFreeformBgView = null;
++        mFreeformRow = null;
++        mFreeformText = null;
++        mFreeformTrack = null;
++        mFreeformFill = null;
++        mFreeformHairline = null;
++        mFreeformMorph = 0f;
++        mFreeformTextExpanded = false;
++        if (hint == null) {
++            return;
++        }
++        hint.animate().cancel();
++        final WindowManager wm = mContext.getSystemService(WindowManager.class);
++        final Runnable remove = () -> {
++            if (wm != null && hint.isAttachedToWindow()) {
++                try {
++                    wm.removeViewImmediate(hint);
++                } catch (Exception ignored) {
++                }
++            }
++        };
++        if (animate) {
++            hint.animate().alpha(0f).setDuration(120L).withEndAction(remove).start();
++        } else {
++            remove.run();
++        }
++    }
++
+     protected void performHapticFeedback() {
+         if (msdlFeedback()) {
+             mMSDLPlayerWrapper.playToken(MSDLToken.SWIPE_THRESHOLD_INDICATOR);
+diff --git a/quickstep/src/com/android/quickstep/BaseContainerInterface.java b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
+index 5733c6980590aab551791e28e607876619938b63..802a7ac916267e16bcbd1c0696bc0b60f57f46b0 100644
+--- a/quickstep/src/com/android/quickstep/BaseContainerInterface.java
++++ b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
+@@ -377,7 +377,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+ 
+     public final void calculateTaskSize(Context context, DeviceProfile dp, Rect outRect,
+             RecentsPagedOrientationHandler orientationHandler) {
+-        if (dp.getDeviceProperties().isTablet()) {
++        if (dp.isTabletOverviewGridEnabled()) {
+             calculateLargeTileSize(context, dp, outRect);
+         } else {
+             Resources res = context.getResources();
+@@ -526,7 +526,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+     public final void calculateModalTaskSize(Context context, DeviceProfile dp, Rect outRect,
+             RecentsPagedOrientationHandler orientationHandler) {
+         calculateTaskSize(context, dp, outRect, orientationHandler);
+-        boolean isGridOnlyOverview = dp.getDeviceProperties().isTablet() && enableGridOnlyOverview();
++        boolean isGridOnlyOverview = dp.isTabletOverviewGridEnabled() && enableGridOnlyOverview();
+         int minimumHorizontalPadding = 0;
+         if (!isGridOnlyOverview) {
+             float maxScale = context.getResources().getFloat(R.dimen.overview_modal_max_scale);
+diff --git a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
+index 2b7bf1989c683f12f8f668c424cb26b768414b50..9bb75207bae380dc8e032ce656a5fdcb6c7a6fdc 100644
+--- a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
++++ b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
+@@ -39,6 +39,7 @@ import com.android.launcher3.R;
+ import com.android.launcher3.model.data.ItemInfo;
+ import com.android.launcher3.model.data.WorkspaceItemInfo;
+ import com.android.launcher3.popup.SystemShortcut;
++import com.android.launcher3.Utilities;
+ import com.android.launcher3.views.ActivityContext;
+ import com.android.launcher3.views.Snackbar;
+ import com.android.quickstep.recents.domain.usecase.ThumbnailPosition;
+@@ -451,6 +452,23 @@ public class TaskOverlayFactory {
+                 endLiveTileMode(TaskOverlay.this::enterSplitSelect);
+             }
+ 
++            @Override
++            public void onFreeform() {
++                endLiveTileMode(() -> {
++                    final RecentsView recentsView = mTaskContainer.getTaskView().getRecentsView();
++                    if (recentsView != null && mTask != null && mTask.getTopComponent() != null) {
++                        recentsView.startHome();
++                        recentsView.getHandler().postDelayed(
++                                () -> Utilities.startLmoFreeform(
++                                        mApplicationContext,
++                                        mTask.getTopComponent(),
++                                        mTask.key.userId,
++                                        mTask.key.id),
++                                120L);
++                    }
++                });
++            }
++
+             @Override
+             public void onSaveAppPair() {
+                 endLiveTileMode(TaskOverlay.this::saveAppPair);
+@@ -483,6 +501,9 @@ public class TaskOverlayFactory {
+         /** User wants to start split screen with current app. */
+         void onSplit();
+ 
++        /** User wants to open the current app in LMOFreeform floating window. */
++        default void onFreeform() {}
++
+         /** User wants to save an app pair with current group of apps. */
+         void onSaveAppPair();
+ 
+diff --git a/quickstep/src/com/android/quickstep/fallback/RecentsState.kt b/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
+index 6ca14f51a6d99fe48e276045ef571061aa05a886..6a554ef7ec4bedbd77c10e27834bb6614cd43839 100644
+--- a/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
++++ b/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
+@@ -105,7 +105,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
+ 
+     /** For this state, whether tasks should layout as a grid rather than a list. */
+     override fun displayOverviewTasksAsGrid(deviceProfile: DeviceProfile) =
+-        hasFlag(FLAG_SHOW_AS_GRID) && deviceProfile.deviceProperties.isTablet
++        hasFlag(FLAG_SHOW_AS_GRID) && deviceProfile.isTabletOverviewGridEnabled
+ 
+     override fun showTaskThumbnailSplash() = hasFlag(FLAG_TASK_THUMBNAIL_SPLASH)
+ 
+diff --git a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java b/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
+index f4b99d40058a5ab1d61b1d170c5d50d3b5bde8a1..f993965ec8fa7af08e7beb6926a3eb7931f5261c 100644
+--- a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
++++ b/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
+@@ -157,7 +157,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
+         mLayoutValid = false;
+         mOrientationState.setDeviceProfile(dp);
+         if (enableGridOnlyOverview()) {
+-            mIsGridTask = dp.getDeviceProperties().isTablet() && !mIsDesktopTask;
++            mIsGridTask = dp.isTabletOverviewGridEnabled() && !mIsDesktopTask;
+         }
+         calculateTaskSize();
+     }
+@@ -325,7 +325,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
+     public void addAppToCarouselAnim(PendingAnimation pa, Interpolator interpolator,
+             boolean isHandlingAtomicEvent) {
+         pa.addFloat(fullScreenProgress, AnimatedFloat.VALUE, 1, 0, interpolator);
+-        if (enableGridOnlyOverview() && mDp.getDeviceProperties().isTablet() && !isHandlingAtomicEvent) {
++        if (enableGridOnlyOverview() && mDp.isTabletOverviewGridEnabled() && !isHandlingAtomicEvent) {
+             mIsAnimatingToCarousel = true;
+             carouselScale.value = mCarouselTaskSize.width() / (float) mFullTaskSize.width();
+         }
+diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+index f1875c17a31788d2e9f2b410ff9901d4cf9e514a..1a5f85ee2a225b8bf080f9566baa4ac7d522e87a 100644
+--- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
++++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+@@ -229,6 +229,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         View v;
+         if ((v = findViewById(R.id.action_screenshot)) != null) v.setOnClickListener(null);
+         if ((v = findViewById(R.id.action_split)) != null) v.setOnClickListener(null);
++        if ((v = findViewById(R.id.action_freeform)) != null) v.setOnClickListener(null);
+         if ((v = findViewById(R.id.action_save_app_pair)) != null) v.setOnClickListener(null);
+         if ((v = findViewById(R.id.action_clear_all)) != null) v.setOnClickListener(null);
+         if ((v = findViewById(R.id.action_lens)) != null) v.setOnClickListener(null);
+@@ -291,6 +292,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+ 
+         mSplitButton = findViewById(R.id.action_split);
+         mSplitButton.setOnClickListener(this);
++        View freeformButton = findViewById(R.id.action_freeform);
++        if (freeformButton != null) {
++            freeformButton.setOnClickListener(this);
++        }
+         mSaveAppPairButton.setOnClickListener(this);
+ 
+         View clearallButton = findViewById(R.id.action_clear_all);
+@@ -323,6 +328,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         } else if (id == R.id.action_split) {
+             VibratorWrapper.INSTANCE.get(getContext()).vibrate(VibratorWrapper.EFFECT_CLICK);
+             mCallbacks.onSplit();
++        } else if (id == R.id.action_freeform) {
++            VibratorWrapper.INSTANCE.get(getContext()).vibrate(VibratorWrapper.EFFECT_CLICK);
++            mCallbacks.onFreeform();
+         } else if (id == R.id.action_save_app_pair) {
+             VibratorWrapper.INSTANCE.get(getContext()).vibrate(VibratorWrapper.EFFECT_CLICK);
+             mCallbacks.onSaveAppPair();
+@@ -528,7 +536,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+             return 0;
+         }
+ 
+-        if (mDp.getDeviceProperties().isTablet() && enableGridOnlyOverview()) {
++        if (mDp.isTabletOverviewGridEnabled() && enableGridOnlyOverview()) {
+             int modalTaskbarHeight = mDp.getTaskbarProfile().isTransientTaskbar()
+                     ? mDp.getTaskbarProfile().getStashedTaskbarHeight()
+                     : mDp.getTaskbarProfile().getHeight();
+@@ -536,10 +544,22 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         }
+ 
+         // Align to bottom of task Rect.
+-        return mDp.getDeviceProperties().getHeightPx()
++        int bottomMargin = mDp.getDeviceProperties().getHeightPx()
+                 - mTaskSize.bottom
+                 - mDp.getOverviewProfile().getActionsTopMarginPx()
+                 - mDp.getOverviewProfile().getActionsHeight();
++        if (mDp.getDeviceProperties().isTablet() && !mDp.isTabletOverviewGridEnabled()) {
++            int minBottomMargin = mDp.getOverviewActionsClaimedSpaceBelow();
++            if (mDp.memInfoHeight > 0) {
++                minBottomMargin += mDp.memInfoHeight
++                        + Math.round(8 * getResources().getDisplayMetrics().density);
++            }
++            if (mTaskSize.bottom <= 0) {
++                return minBottomMargin;
++            }
++            return Math.max(bottomMargin, minBottomMargin);
++        }
++        return bottomMargin;
+     }
+ 
+     /**
+diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
+index 64906fad1965451300efe74c048395ab2e470199..ac2ab283449f54df644afdaf4288c704b28207ca 100644
+--- a/quickstep/src/com/android/quickstep/views/RecentsView.java
++++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
+@@ -1262,6 +1262,8 @@ public abstract class RecentsView<
+                     updateOverlapState();
+                     resetTaskVisuals();
+                     requestLayout();
++                } else if (LauncherPrefs.RECENTS_SINGLE_ROW.getSharedPrefKey().equals(key)) {
++                    onSingleRowPreferenceChanged();
+                 }
+             };
+ 
+@@ -1303,6 +1305,21 @@ public abstract class RecentsView<
+         mEnableOverlap = !mRecentsStyle.equals("default");
+     }
+ 
++    private void onSingleRowPreferenceChanged() {
++        DeviceProfile dp = mContainer.getDeviceProfile();
++        boolean showAsGrid = getStateManager().getState().displayOverviewTasksAsGrid(dp);
++        setOverviewGridEnabled(showAsGrid);
++        setGridProgress(showAsGrid ? 1f : 0f);
++        if (enableGridOnlyOverview() && mActionsView != null) {
++            mActionsView.updateHiddenFlags(HIDDEN_ACTIONS_IN_MENU, dp.isTabletOverviewGridEnabled());
++        }
++        runActionOnRemoteHandles(
++                remoteTargetHandle -> remoteTargetHandle.getTaskViewSimulator().setDp(dp));
++        updateSizeAndPadding();
++        resetTaskVisuals();
++        requestLayout();
++    }
++
+     @Override
+     protected void onAttachedToWindow() {
+         super.onAttachedToWindow();
+@@ -1795,7 +1812,7 @@ public abstract class RecentsView<
+     @Override
+     protected boolean isSignificantMove(float absoluteDelta, int pageOrientedSize) {
+         DeviceProfile deviceProfile = mContainer.getDeviceProfile();
+-        if (!deviceProfile.getDeviceProperties().isTablet()) {
++        if (!deviceProfile.isTabletOverviewGridEnabled()) {
+             return super.isSignificantMove(absoluteDelta, pageOrientedSize);
+         }
+ 
+@@ -2405,7 +2422,7 @@ public abstract class RecentsView<
+         setOverviewGridEnabled(
+                 getStateManager().getState().displayOverviewTasksAsGrid(dp));
+         if (enableGridOnlyOverview()) {
+-            mActionsView.updateHiddenFlags(HIDDEN_ACTIONS_IN_MENU, dp.getDeviceProperties().isTablet());
++            mActionsView.updateHiddenFlags(HIDDEN_ACTIONS_IN_MENU, dp.isTabletOverviewGridEnabled());
+         }
+         setPageSpacing(dp.getOverviewProfile().getPageSpacing());
+ 
+@@ -2567,7 +2584,7 @@ public abstract class RecentsView<
+      */
+     private float getTaskAlignmentTranslationY() {
+         DeviceProfile deviceProfile = mContainer.getDeviceProfile();
+-        if (deviceProfile.getDeviceProperties().isTablet()) {
++        if (deviceProfile.isTabletOverviewGridEnabled()) {
+             return deviceProfile.getOverviewProfile().getRowSpacing();
+         }
+         return deviceProfile.getOverviewProfile().getTaskThumbnailTopMarginPx() / 2.0f;
+@@ -2695,7 +2712,7 @@ public abstract class RecentsView<
+ 
+     @Override
+     protected int getDestinationPage(int scaledScroll) {
+-        if (!mContainer.getDeviceProfile().getDeviceProperties().isTablet()) {
++        if (!mContainer.getDeviceProfile().isTabletOverviewGridEnabled()) {
+             return super.getDestinationPage(scaledScroll);
+         }
+         if (!isPageScrollsInitialized()) {
+@@ -5853,7 +5870,7 @@ public abstract class RecentsView<
+         if (mSplitHiddenTaskViewIndex == -1) {
+             return;
+         }
+-        if (!mContainer.getDeviceProfile().getDeviceProperties().isTablet()) {
++        if (!mContainer.getDeviceProfile().isTabletOverviewGridEnabled()) {
+             int pageToSnapTo = mCurrentPage;
+             if (mSplitHiddenTaskViewIndex <= pageToSnapTo) {
+                 pageToSnapTo += 1;
+@@ -7142,7 +7159,7 @@ public abstract class RecentsView<
+     }
+ 
+     public void doScrollScale() {
+-        if (showAsGrid() || mContainer.getDeviceProfile().getDeviceProperties().isTablet()) return;
++        if (showAsGrid() || mContainer.getDeviceProfile().isTabletOverviewGridEnabled()) return;
+         if (!isPageScrollsInitialized()) return;
+ 
+         int childCount = Math.min(mPageScrolls.length, getChildCount());
+@@ -7395,7 +7412,7 @@ public abstract class RecentsView<
+     }
+ 
+     public float getScrollScale(RemoteTargetHandle rth) {
+-        if (rth == null || showAsGrid() || mContainer.getDeviceProfile().getDeviceProperties().isTablet()) return 1f;
++        if (rth == null || showAsGrid() || mContainer.getDeviceProfile().isTabletOverviewGridEnabled()) return 1f;
+         if (!isPageScrollsInitialized()) return 1f;
+         int childCount = Math.min(mPageScrolls.length, getChildCount());
+         for (int i = 0; i < childCount; i++) {
+diff --git a/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt b/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
+index 890ba666165530b0ad2afe7c17c5679c92d59480..3694e7cf0cdb10cdfde771350fc5c0be7e9461ab 100644
+--- a/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
++++ b/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
+@@ -562,7 +562,7 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
+         outTopRowRect: Rect,
+         outBottomRowRect: Rect,
+     ) {
+-        if (!getDeviceProfile().deviceProperties.isTablet) {
++        if (!getDeviceProfile().isTabletOverviewGridEnabled) {
+             getRowRect(getFirstTaskView(), getLastTaskView(), outTaskViewRowRect)
+             return
+         }
+diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
+index 4dbab4549788be21dfe5ed905f820e90402bcf68..12b1d1ab75cd1ac35adc8932047afe18e4021354 100644
+--- a/quickstep/src/com/android/quickstep/views/TaskView.kt
++++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
+@@ -165,7 +165,7 @@ constructor(
+ 
+     val isGridTask: Boolean
+         /** Returns whether the task is part of overview grid and not being focused. */
+-        get() = container.deviceProfile.getDeviceProperties().isTablet && !isLargeTile
++        get() = container.deviceProfile.isTabletOverviewGridEnabled && !isLargeTile
+ 
+     val isRunningTask: Boolean
+         get() = this === recentsView?.runningTaskView
+@@ -750,7 +750,7 @@ constructor(
+         } else {
+             val thumbnailTopMargin =
+                 container.deviceProfile.overviewProfile.taskThumbnailTopMarginPx
+-            if (container.deviceProfile.getDeviceProperties().isTablet) {
++            if (container.deviceProfile.isTabletOverviewGridEnabled) {
+                 pivotX =
+                     (if (layoutDirection == LAYOUT_DIRECTION_RTL) 0 else right - left).toFloat()
+                 pivotY = thumbnailTopMargin.toFloat()
+@@ -1267,7 +1267,7 @@ constructor(
+         val boxTranslationY: Float
+         val expectedWidth: Int
+         val expectedHeight: Int
+-        if (container.deviceProfile.getDeviceProperties().isTablet) {
++        if (container.deviceProfile.isTabletOverviewGridEnabled) {
+             val boxWidth: Int
+             val boxHeight: Int
+ 
+diff --git a/res/values-zh-rCN/cr_strings.xml b/res/values-zh-rCN/cr_strings.xml
+index 4a66af50075deb78d8b2ed1a52a1e1e8cff1b926..d2a3daaf1cdb90d7238b646dc04f612cbd561783 100644
+--- a/res/values-zh-rCN/cr_strings.xml
++++ b/res/values-zh-rCN/cr_strings.xml
+@@ -442,6 +442,8 @@
+     <string name="lock_app">已锁定应用</string>
+     <!-- Recents style -->
+     <string name="recents_scroll_vibrate_title">滚动触觉</string>
++    <string name="recents_single_row_title">单行最近任务</string>
++    <string name="recents_single_row_summary">在平板上使用横向单行卡片排列，而非双行网格</string>
+     <!-- Rename app shortcut -->
+     <string name="rename_app_label">重命名</string>
+     <string name="rename_app_title">输入应用名称</string>
+diff --git a/res/values/cr_strings.xml b/res/values/cr_strings.xml
+index 488a4ff9c76efd964fe81356f957d54d48cd4d80..10741142e95c54b786a9973dd280e4a6ee8ba50d 100644
+--- a/res/values/cr_strings.xml
++++ b/res/values/cr_strings.xml
+@@ -505,6 +505,8 @@
+ 
+     <!-- Recents style -->
+     <string name="recents_scroll_vibrate_title">Scroll vibration</string>
++    <string name="recents_single_row_title">Single-row recents</string>
++    <string name="recents_single_row_summary">Use horizontal single-row carousel instead of 2-row grid on tablets</string>
+ 
+     <!-- Rename app shortcut -->
+     <string name="rename_app_label">Rename</string>
+diff --git a/res/xml/launcher_recents_preferences.xml b/res/xml/launcher_recents_preferences.xml
+index 7ad30ba1b35db141dee4be8f083c88ab548ca7c5..56928d33a16c253777c73b3a9923b8876aace37a 100644
+--- a/res/xml/launcher_recents_preferences.xml
++++ b/res/xml/launcher_recents_preferences.xml
+@@ -23,6 +23,14 @@
+         android:key="recents_category_general"
+         android:title="@string/general_category_title">
+ 
++        <SwitchPreferenceCompat
++            android:key="pref_recents_single_row"
++            android:title="@string/recents_single_row_title"
++            android:summary="@string/recents_single_row_summary"
++            android:defaultValue="true"
++            android:persistent="true"
++            launcher:iconSpaceReserved="false" />
++
+         <SwitchPreferenceCompat
+             android:key="pref_recents_scroll_vibrate"
+             android:title="@string/recents_scroll_vibrate_title"
+diff --git a/src/com/android/launcher3/DeviceProfile.java b/src/com/android/launcher3/DeviceProfile.java
+index 25ed69e5653d953ab0b51854ca00f41acd01b827..a81e534827fedca45fa6109e201be720a28c8a20 100644
+--- a/src/com/android/launcher3/DeviceProfile.java
++++ b/src/com/android/launcher3/DeviceProfile.java
+@@ -616,6 +616,20 @@ public class DeviceProfile {
+         return overviewProfile;
+     }
+ 
++    /**
++     * Returns {@code true} if Overview should lay out tasks in the tablet 2-row grid instead of
++     * a single-row carousel, while preserving tablet Taskbar, Split, and Desktop behaviors.
++     */
++    public boolean isTabletOverviewGridEnabled() {
++        if (!mDeviceProperties.isTablet()) {
++            return false;
++        }
++        if (context == null) {
++            return true;
++        }
++        return !LauncherPrefs.RECENTS_SINGLE_ROW.get(context);
++    }
++
+     public HotseatProfile getHotseatProfile() {
+         return hotseatProfile;
+     }
+@@ -1466,7 +1480,7 @@ public class DeviceProfile {
+ 
+     /** Gets the space that the overview actions will take, including bottom margin. */
+     public int getOverviewActionsClaimedSpace() {
+-        int overviewActionsSpace = mDeviceProperties.isTablet() && enableGridOnlyOverview()
++        int overviewActionsSpace = isTabletOverviewGridEnabled() && enableGridOnlyOverview()
+                 ? 0
+                 : (overviewProfile.getActionsTopMarginPx() + overviewProfile.getActionsHeight());
+         return overviewActionsSpace + memInfoHeight + getOverviewActionsClaimedSpaceBelow();
+diff --git a/src/com/android/launcher3/LauncherPrefs.kt b/src/com/android/launcher3/LauncherPrefs.kt
+index 8da22d08650b81ef583d1107ff0cee06dbf91b9f..4755e8d9af131b7955d067a629023ea905bea130 100644
+--- a/src/com/android/launcher3/LauncherPrefs.kt
++++ b/src/com/android/launcher3/LauncherPrefs.kt
+@@ -297,6 +297,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
+         @JvmField val RECENTS_OPACITY = backedUpItem("pref_recents_opacity", 40)
+         @JvmField val RECENTS_SCREENSHOT = backedUpItem("pref_recents_screenshot", true)
+         @JvmField val RECENTS_SCROLL_VIBRATE = backedUpItem("pref_recents_scroll_vibrate", true)
++        @JvmField val RECENTS_SINGLE_ROW = backedUpItem("pref_recents_single_row", true)
+         @JvmField val ROW_HEIGHT = backedUpItem("pref_row_height", 100)
+         @JvmField val SEARCH_RADIUS_SIZE = backedUpItem("pref_search_radius_size", 100)
+         @JvmField val SERAPHIX_HOLDER_ID = backedUpItem("pref_seraphix_holder_id", -1)
+diff --git a/src/com/android/launcher3/Utilities.java b/src/com/android/launcher3/Utilities.java
+index 84e369e4a6f32fe8d0a84615431949e2c45efca6..02914ab64238ed7f1ce29f536192335dd3569d67 100644
+--- a/src/com/android/launcher3/Utilities.java
++++ b/src/com/android/launcher3/Utilities.java
+@@ -68,6 +68,8 @@ import android.os.DeadObjectException;
+ import android.os.Handler;
+ import android.os.Looper;
+ import android.os.Message;
++import android.os.Parcel;
++import android.os.ResultReceiver;
+ import android.os.TransactionTooLargeException;
+ import android.os.UserHandle;
+ import android.text.Spannable;
+@@ -189,6 +191,8 @@ public final class Utilities {
+ 
+     private static final String FREEFORM_PACKAGE = "com.libremobileos.freeform";
+     private static final String FREEFORM_INTENT = "com.libremobileos.freeform.START_FREEFORM";
++    private static final String FREEFORM_QUERY_BOUNDS_INTENT =
++            "com.libremobileos.freeform.QUERY_BOUNDS";
+ 
+     /**
+      * Returns true if theme is dark.
+@@ -1143,14 +1147,46 @@ public final class Utilities {
+         return ActivityInfo.isResizeableMode(info.resizeMode);
+     }
+ 
++    private static ResultReceiver toCrossProcessReceiver(ResultReceiver receiver) {
++        // Strip anonymous subclass type so receiving processes can unmarshal android.os.ResultReceiver.
++        Parcel parcel = Parcel.obtain();
++        try {
++            receiver.writeToParcel(parcel, 0);
++            parcel.setDataPosition(0);
++            return ResultReceiver.CREATOR.createFromParcel(parcel);
++        } finally {
++            parcel.recycle();
++        }
++    }
++
++    public static void queryLmoFreeformBounds(Context context, String packageName,
++            int userId, ResultReceiver resultReceiver) {
++        if (packageName == null || resultReceiver == null) return;
++        final Intent intent = new Intent(FREEFORM_QUERY_BOUNDS_INTENT)
++                .setPackage(FREEFORM_PACKAGE)
++                .putExtra("packageName", packageName)
++                .putExtra("userId", userId)
++                .putExtra("resultReceiver", toCrossProcessReceiver(resultReceiver));
++        context.sendBroadcast(intent);
++    }
++
+     public static void startLmoFreeform(Context context, ComponentName activity,
+             int userId, int taskId) {
++        startLmoFreeform(context, activity, userId, taskId, false, null);
++    }
++
++    public static void startLmoFreeform(Context context, ComponentName activity,
++            int userId, int taskId, boolean fromSwipe, ResultReceiver readyReceiver) {
+         final Intent intent = new Intent(FREEFORM_INTENT)
+                 .setPackage(FREEFORM_PACKAGE)
+                 .putExtra("packageName", activity.getPackageName())
+                 .putExtra("activityName", activity.getClassName())
+                 .putExtra("userId", userId)
+-                .putExtra("taskId", taskId);
++                .putExtra("taskId", taskId)
++                .putExtra("fromSwipe", fromSwipe);
++        if (readyReceiver != null) {
++            intent.putExtra("readyReceiver", toCrossProcessReceiver(readyReceiver));
++        }
+         context.sendBroadcast(intent);
+     }
+ 
+diff --git a/src/com/android/launcher3/settings/SettingsRecents.java b/src/com/android/launcher3/settings/SettingsRecents.java
+index 47e1c92097ffc45e4d5b3f007812f046796289e1..06ceb721ff592095f9ae2e34bb9720b462a4848f 100644
+--- a/src/com/android/launcher3/settings/SettingsRecents.java
++++ b/src/com/android/launcher3/settings/SettingsRecents.java
+@@ -76,6 +76,7 @@ public class SettingsRecents extends CollapsingToolbarBaseActivity
+     private static final String RECENTS_CATEGORY_ACTION = "recents_category_actions";
+     private static final String RECENTS_STYLE_PREF = "pref_recents_style";
+     private static final String RECENTS_SCROLL_VIBRATE_PREF = "pref_recents_scroll_vibrate";
++    private static final String RECENTS_SINGLE_ROW_PREF = "pref_recents_single_row";
+ 
+     @Override
+     protected void onCreate(Bundle savedInstanceState) {
+@@ -117,7 +118,8 @@ public class SettingsRecents extends CollapsingToolbarBaseActivity
+ 
+     @Override
+     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
+-        if (LauncherPrefs.RECENTS_MEMINFO.getSharedPrefKey().equals(key)) {
++        if (LauncherPrefs.RECENTS_MEMINFO.getSharedPrefKey().equals(key)
++                || LauncherPrefs.RECENTS_SINGLE_ROW.getSharedPrefKey().equals(key)) {
+             LauncherAppState.INSTANCE.executeIfCreated(app -> app.setNeedsRestart());
+         }
+     }
+@@ -295,13 +297,43 @@ public class SettingsRecents extends CollapsingToolbarBaseActivity
+             }
+ 
+             DisplayController.Info info = DisplayController.INSTANCE.get(getContext()).getInfo();
+-            if (key.equals(RECENTS_CATEGORY_ACTION) || key.equals(RECENTS_STYLE_PREF)
+-                    || key.equals(RECENTS_SCROLL_VIBRATE_PREF)) {
+-                return !info.isTablet(info.realBounds);
++            boolean isTablet = info.isTablet(info.realBounds);
++            boolean isSingleRow = LauncherPrefs.RECENTS_SINGLE_ROW.get(getContext());
++
++            if (key.equals(RECENTS_SINGLE_ROW_PREF)) {
++                if (!isTablet) {
++                    return false;
++                }
++                preference.setOnPreferenceChangeListener((pref, newValue) -> {
++                    boolean singleRowEnabled = Boolean.TRUE.equals(newValue);
++                    Preference stylePref = findPreference(RECENTS_STYLE_PREF);
++                    if (stylePref != null) {
++                        stylePref.setVisible(singleRowEnabled);
++                    }
++                    Preference vibratePref = findPreference(RECENTS_SCROLL_VIBRATE_PREF);
++                    if (vibratePref != null) {
++                        vibratePref.setVisible(singleRowEnabled);
++                    }
++                    return true;
++                });
++                return true;
++            }
++
++            if (key.equals(RECENTS_CATEGORY_ACTION)) {
++                return !isTablet;
++            }
++
++            if (key.equals(RECENTS_STYLE_PREF)) {
++                preference.setVisible(!isTablet || isSingleRow);
++                return true;
+             }
+ 
+             if (key.equals(RECENTS_SCROLL_VIBRATE_PREF)) {
+-                return VibratorWrapper.INSTANCE.get(getContext()).hasVibrator();
++                if (!VibratorWrapper.INSTANCE.get(getContext()).hasVibrator()) {
++                    return false;
++                }
++                preference.setVisible(!isTablet || isSingleRow);
++                return true;
+             }
+ 
+             return true;

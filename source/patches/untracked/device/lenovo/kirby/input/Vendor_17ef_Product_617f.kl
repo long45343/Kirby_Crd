@@ -1,0 +1,16 @@
+# Key layout for Lenovo Tab Pen Plus (AP500U / PICASSO, VID=0x17ef, PID=0x617f)
+# Maps Lenovo proprietary BLE HID Consumer Control usages (0x0c0600..0x0c0605)
+# to standard Android 16 F17..F22 keycodes:
+#   0x0c0600 (PEN_ONE_CLICK)      -> F17 (Single click)
+#   0x0c0601 (PEN_TWO_CLICK)      -> F18 (Double click)
+#   0x0c0602 (PEN_THREE_CLICK)    -> F19 (Triple click)
+#   0x0c0603 (PEN_LONG_CLICK)     -> F20 (Long press)
+#   0x0c0604 (PEN_PRESS_CLICK)    -> F21 (Hold button + tip press)
+#   0x0c0605 (PEN_BT_DISCONNECT)  -> F22 (BLE sleep / disconnect event)
+
+key usage 0x0c0600   F17
+key usage 0x0c0601   F18
+key usage 0x0c0602   F19
+key usage 0x0c0603   F20
+key usage 0x0c0604   F21
+key usage 0x0c0605   F22

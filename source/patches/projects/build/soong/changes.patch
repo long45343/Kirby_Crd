@@ -1,0 +1,27 @@
+diff --git a/cc/cc.go b/cc/cc.go
+index a9bbec3b8546ee2b12440f428eb36b9c938f8cc3..fb8391a47aa92cc5a925340ee0eca3e9976ec30f 100644
+--- a/cc/cc.go
++++ b/cc/cc.go
+@@ -3242,16 +3242,20 @@ func (c *Module) DepsMutator(actx android.BottomUpMutatorContext) {
+ 	variantNdkLibs := []string{}
+ 	variantLateNdkLibs := []string{}
+ 	if ctx.Os() == android.Android {
++		prebuiltKernelHeaders := ctx.Config().Getenv("TARGET_PREBUILT_KERNEL_HEADERS")
++		if prebuiltKernelHeaders == "" {
++			prebuiltKernelHeaders = ctx.Config().VendorConfig("lineageVarsPlugin").String("TARGET_PREBUILT_KERNEL_HEADERS")
++		}
+ 		rewriteHeaderLibs := func(list []string) (newHeaderLibs []string) {
+ 			newHeaderLibs = []string{}
+ 			for _, entry := range list {
+ 				// Replace device_kernel_headers with generated_kernel_headers
+ 				// for inline kernel building
+ 				if entry == "device_kernel_headers" || entry == "generated_kernel_headers" {
+-					if (len(ctx.Config().Getenv("TARGET_PREBUILT_KERNEL_HEADERS")) > 0) {
++					if len(prebuiltKernelHeaders) > 0 {
+ 						newHeaderLibs = append(newHeaderLibs, "prebuilt_kernel_headers")
+ 						continue
+-					} else if (ctx.Config().Getenv("INLINE_KERNEL_BUILDING") == "true" && entry != "generated_kernel_headers") {
++					} else if ctx.Config().Getenv("INLINE_KERNEL_BUILDING") == "true" && entry != "generated_kernel_headers" {
+ 						newHeaderLibs = append(newHeaderLibs, "generated_kernel_headers")
+ 						continue
+ 					}

@@ -1,0 +1,597 @@
+diff --git a/libc/Android.bp b/libc/Android.bp
+index e41841add45bda25d517bdab72930565a7ea3dba..54f982f475cfcb6ccf62a38229e73eef2f49dc45 100644
+--- a/libc/Android.bp
++++ b/libc/Android.bp
+@@ -902,7 +902,6 @@ cc_library_static {
+         "bionic/rand.cpp",
+         "bionic/readlink.cpp",
+         "bionic/realpath.cpp",
+-        "bionic/custom_rom_hide.cpp",
+         "bionic/reboot.cpp",
+         "bionic/recv.cpp",
+         "bionic/recvmsg.cpp",
+diff --git a/libc/bionic/dirent.cpp b/libc/bionic/dirent.cpp
+index 1481df8e2475c48cafa70244ce6df6b86ce8797d..8921ca0dc28e15d65264f8909f06983c0c1224d4 100644
+--- a/libc/bionic/dirent.cpp
++++ b/libc/bionic/dirent.cpp
+@@ -41,7 +41,6 @@
+ #include "private/bionic_fortify.h"
+ #include "private/ErrnoRestorer.h"
+ #include "private/ScopedPthreadMutexLocker.h"
+-#include "custom_rom_hide.h"
+ 
+ extern "C" int __getdents64(unsigned int, dirent*, unsigned int);
+ 
+@@ -117,22 +116,17 @@ static bool __fill_DIR(DIR* d) {
+ }
+ 
+ static dirent* __readdir_locked(DIR* d) {
+-  while (true) {
+-    if (d->available_bytes_ == 0 && !__fill_DIR(d)) {
+-      return nullptr;
+-    }
+-
+-    dirent* entry = d->next_;
+-    d->next_ = reinterpret_cast<dirent*>(reinterpret_cast<char*>(entry) + entry->d_reclen);
+-    d->available_bytes_ -= entry->d_reclen;
+-    // The directory entry offset uses 0, 1, 2 instead of real file offset,
+-    // so the value range of long type is enough.
+-    d->current_pos_ = static_cast<long>(entry->d_off);
+-
+-    if (!custom_rom_hide_should_filter_dirent(d->fd_, entry->d_name)) {
+-      return entry;
+-    }
++  if (d->available_bytes_ == 0 && !__fill_DIR(d)) {
++    return nullptr;
+   }
++
++  dirent* entry = d->next_;
++  d->next_ = reinterpret_cast<dirent*>(reinterpret_cast<char*>(entry) + entry->d_reclen);
++  d->available_bytes_ -= entry->d_reclen;
++  // The directory entry offset uses 0, 1, 2 instead of real file offset,
++  // so the value range of long type is enough.
++  d->current_pos_ = static_cast<long>(entry->d_off);
++  return entry;
+ }
+ 
+ dirent* readdir(DIR* d) {
+diff --git a/libc/bionic/dup.cpp b/libc/bionic/dup.cpp
+index 713c9bbdc14ff49b12572431ddd1601a1ae82356..d9e89a595c0b005453f00e3f465d783526a96843 100644
+--- a/libc/bionic/dup.cpp
++++ b/libc/bionic/dup.cpp
+@@ -29,16 +29,13 @@
+ #include <fcntl.h>
+ #include <unistd.h>
+ 
+-#include "custom_rom_hide.h"
+ #include "private/bionic_fdtrack.h"
+ 
+ extern "C" int __dup(int old_fd);
+ extern "C" int __dup3(int old_fd, int new_fd, int flags);
+ 
+ int dup(int old_fd) {
+-  int new_fd = __dup(old_fd);
+-  custom_rom_hide_transfer_fd(old_fd, new_fd);
+-  return FDTRACK_CREATE(new_fd);
++  return FDTRACK_CREATE(__dup(old_fd));
+ }
+ 
+ int dup2(int old_fd, int new_fd) {
+@@ -52,13 +49,9 @@ int dup2(int old_fd, int new_fd) {
+     return old_fd;
+   }
+ 
+-  int rc = __dup3(old_fd, new_fd, 0);
+-  custom_rom_hide_transfer_fd(old_fd, rc);
+-  return FDTRACK_CREATE(rc);
++  return FDTRACK_CREATE(__dup3(old_fd, new_fd, 0));
+ }
+ 
+ int dup3(int old_fd, int new_fd, int flags) {
+-  int rc = __dup3(old_fd, new_fd, flags);
+-  custom_rom_hide_transfer_fd(old_fd, rc);
+-  return FDTRACK_CREATE(rc);
++  return FDTRACK_CREATE(__dup3(old_fd, new_fd, flags));
+ }
+diff --git a/libc/bionic/faccessat.cpp b/libc/bionic/faccessat.cpp
+index 1516ff80d386304dd61dc30279559379e1330f86..1f38107e4abf7653e8d8f972ef009a7ada101926 100644
+--- a/libc/bionic/faccessat.cpp
++++ b/libc/bionic/faccessat.cpp
+@@ -30,8 +30,6 @@
+ #include <unistd.h>
+ #include <errno.h>
+ 
+-#include "custom_rom_hide.h"
+-
+ extern "C" int __faccessat(int, const char*, int);
+ 
+ int faccessat(int dirfd, const char* pathname, int mode, int flags) {
+@@ -58,10 +56,5 @@ int faccessat(int dirfd, const char* pathname, int mode, int flags) {
+     return -1;
+   }
+ 
+-  if (custom_rom_hide_should_block_at(dirfd, pathname)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+-
+   return __faccessat(dirfd, pathname, mode);
+ }
+diff --git a/libc/bionic/fcntl.cpp b/libc/bionic/fcntl.cpp
+index 3bc1fbe5dbaae896f53a0163d4640bded7826a85..7730a150d6d8953caaf21392d13540a146f7781e 100644
+--- a/libc/bionic/fcntl.cpp
++++ b/libc/bionic/fcntl.cpp
+@@ -29,7 +29,6 @@
+ #include <stdarg.h>
+ #include <fcntl.h>
+ 
+-#include "custom_rom_hide.h"
+ #include "private/bionic_fdtrack.h"
+ #include "private/bionic_fortify.h"
+ 
+@@ -55,10 +54,8 @@ int fcntl(int fd, int cmd, ...) {
+   int rc = __fcntl64(fd, cmd, arg);
+ #endif
+   if (cmd == F_DUPFD) {
+-    custom_rom_hide_transfer_fd(fd, rc);
+     return FDTRACK_CREATE_NAME("F_DUPFD", rc);
+   } else if (cmd == F_DUPFD_CLOEXEC) {
+-    custom_rom_hide_transfer_fd(fd, rc);
+     return FDTRACK_CREATE_NAME("F_DUPFD_CLOEXEC", rc);
+   }
+   return rc;
+diff --git a/libc/bionic/fdsan.cpp b/libc/bionic/fdsan.cpp
+index f58c063293b26840fc26f7d75baa86b51e2131a1..382696cb3dfec1454848366ddb9d0a7b194600ae 100644
+--- a/libc/bionic/fdsan.cpp
++++ b/libc/bionic/fdsan.cpp
+@@ -44,7 +44,6 @@
+ #include <platform/bionic/reserved_signals.h>
+ #include <sys/system_properties.h>
+ 
+-#include "custom_rom_hide.h"
+ #include "private/bionic_fdtrack.h"
+ #include "private/bionic_globals.h"
+ #include "private/bionic_inline_raise.h"
+@@ -248,7 +247,6 @@ int android_fdsan_close_with_tag(int fd, uint64_t expected_tag) {
+   }
+ 
+   FDTRACK_CLOSE(fd);
+-  custom_rom_hide_unregister_fd(fd);
+   FdEntry* fde = GetFdEntry(fd);
+   if (!fde) {
+     return __close(fd);
+diff --git a/libc/bionic/lstat.cpp b/libc/bionic/lstat.cpp
+index 61784865594ee23489a51d6a78384177bc52d531..0e68afee82b49a1984cf8b408564d8e3ea539a33 100644
+--- a/libc/bionic/lstat.cpp
++++ b/libc/bionic/lstat.cpp
+@@ -32,8 +32,6 @@
+ #include <sys/types.h>
+ #include <unistd.h>
+ 
+-#include "custom_rom_hide.h"
+-
+ #if defined(__LP64__)
+ extern "C" int __fstatat(int, const char*, struct stat*, int);
+ #else
+@@ -41,18 +39,10 @@ extern "C" int __fstatat64(int, const char*, struct stat*, int);
+ #endif
+ 
+ int lstat(const char* path, struct stat* sb) {
+-  if (custom_rom_hide_should_block(path)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+ #if defined(__LP64__)
+-  int res = __fstatat(AT_FDCWD, path, sb, AT_SYMLINK_NOFOLLOW);
++  return __fstatat(AT_FDCWD, path, sb, AT_SYMLINK_NOFOLLOW);
+ #else
+-  int res = __fstatat64(AT_FDCWD, path, sb, AT_SYMLINK_NOFOLLOW);
++  return __fstatat64(AT_FDCWD, path, sb, AT_SYMLINK_NOFOLLOW);
+ #endif
+-  if (res == 0) {
+-    custom_rom_hide_spoof_stat(path, sb);
+-  }
+-  return res;
+ }
+ __strong_alias(lstat64, lstat);
+diff --git a/libc/bionic/open.cpp b/libc/bionic/open.cpp
+index 0e43b6097ad08f1f566bb90263482f206e52aaa1..3374d2de4d5e34b8050ac22c87827cca391dc532 100644
+--- a/libc/bionic/open.cpp
++++ b/libc/bionic/open.cpp
+@@ -34,7 +34,6 @@
+ 
+ #include "private/bionic_fdtrack.h"
+ #include "private/bionic_fortify.h"
+-#include "custom_rom_hide.h"
+ 
+ extern "C" int __openat(int, const char*, int, int);
+ 
+@@ -50,32 +49,6 @@ static inline bool needs_mode(int flags) {
+   return ((flags & O_CREAT) == O_CREAT) || ((flags & O_TMPFILE) == O_TMPFILE);
+ }
+ 
+-static inline bool can_filter_open(int flags) {
+-  return (flags & O_ACCMODE) == O_RDONLY &&
+-         (flags & (O_CREAT | O_TRUNC | O_TMPFILE | O_PATH | O_DIRECTORY)) == 0;
+-}
+-
+-static int filter_readonly_file(const char* path, int flags) {
+-  if (!path || path[0] != '/' || !can_filter_open(flags)) return -1;
+-  int fd = custom_rom_hide_filter_proc(path);
+-  if (fd < 0) fd = custom_rom_hide_filter_vintf(path);
+-  if (fd < 0) fd = custom_rom_hide_filter_sepolicy(path);
+-  // O_NOFOLLOW only concerns the last component: regular files such as /proc/cmdline are
+-  // substituted as usual, while a symlink such as /proc/mounts must still fail with ELOOP.
+-  if (fd >= 0 && (flags & O_NOFOLLOW) && custom_rom_hide_is_symlink(path)) {
+-    close(fd);
+-    return -1;
+-  }
+-  return fd;
+-}
+-
+-static inline int finish_filtered(int filtered_fd, int flags) {
+-  if (filtered_fd >= 0 && (flags & O_CLOEXEC)) {
+-    fcntl(filtered_fd, F_SETFD, FD_CLOEXEC);
+-  }
+-  return filtered_fd;
+-}
+-
+ int creat(const char* pathname, mode_t mode) {
+   return open(pathname, O_CREAT | O_TRUNC | O_WRONLY, mode);
+ }
+@@ -91,26 +64,12 @@ int open(const char* pathname, int flags, ...) {
+     va_end(args);
+   }
+ 
+-  int filtered_fd = filter_readonly_file(pathname, flags);
+-  if (filtered_fd >= 0) return FDTRACK_CREATE(finish_filtered(filtered_fd, flags));
+-
+-  if (custom_rom_hide_should_block(pathname)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+-
+   return FDTRACK_CREATE(__openat(AT_FDCWD, pathname, force_O_LARGEFILE(flags), mode));
+ }
+ __strong_alias(open64, open);
+ 
+ int __open_2(const char* pathname, int flags) {
+   if (needs_mode(flags)) __fortify_fatal("open: called with O_CREAT/O_TMPFILE but no mode");
+-  int filtered_fd = filter_readonly_file(pathname, flags);
+-  if (filtered_fd >= 0) return FDTRACK_CREATE_NAME("open", finish_filtered(filtered_fd, flags));
+-  if (custom_rom_hide_should_block(pathname)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+   return FDTRACK_CREATE_NAME("open", __openat(AT_FDCWD, pathname, force_O_LARGEFILE(flags), 0));
+ }
+ 
+@@ -124,25 +83,11 @@ int openat(int fd, const char *pathname, int flags, ...) {
+     va_end(args);
+   }
+ 
+-  int filtered_fd = filter_readonly_file(pathname, flags);
+-  if (filtered_fd >= 0) return FDTRACK_CREATE_NAME("openat", finish_filtered(filtered_fd, flags));
+-
+-  if (custom_rom_hide_should_block_at(fd, pathname)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+-
+   return FDTRACK_CREATE_NAME("openat", __openat(fd, pathname, force_O_LARGEFILE(flags), mode));
+ }
+ __strong_alias(openat64, openat);
+ 
+ int __openat_2(int fd, const char* pathname, int flags) {
+   if (needs_mode(flags)) __fortify_fatal("open: called with O_CREAT/O_TMPFILE but no mode");
+-  int filtered_fd = filter_readonly_file(pathname, flags);
+-  if (filtered_fd >= 0) return FDTRACK_CREATE_NAME("openat", finish_filtered(filtered_fd, flags));
+-  if (custom_rom_hide_should_block_at(fd, pathname)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+   return FDTRACK_CREATE_NAME("openat", __openat(fd, pathname, force_O_LARGEFILE(flags), 0));
+ }
+diff --git a/libc/bionic/readlink.cpp b/libc/bionic/readlink.cpp
+index b17cebb62435b68d4ec32320be74169f0306485d..ed9bc568097192ffbc21d0d6ab953e85890ec0bc 100644
+--- a/libc/bionic/readlink.cpp
++++ b/libc/bionic/readlink.cpp
+@@ -34,24 +34,12 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-#include "custom_rom_hide.h"
+-
+ extern "C" ssize_t __readlinkat(int, const char*, char*, size_t);
+ 
+ ssize_t readlink(const char* path, char* buf, size_t size) {
+-  if (custom_rom_hide_should_block(path)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+   return readlinkat(AT_FDCWD, path, buf, size);
+ }
+ 
+ ssize_t readlinkat(int dirfd, const char* path, char* buf, size_t size) {
+-  if (custom_rom_hide_should_block_at(dirfd, path)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+-
+-  ssize_t ret = __readlinkat(dirfd, path, buf, size);
+-  return custom_rom_hide_readlinkat_post(dirfd, path, buf, size, ret);
++  return __readlinkat(dirfd, path, buf, size);
+ }
+diff --git a/libc/bionic/stat.cpp b/libc/bionic/stat.cpp
+index 720c67adadd67ff7f7642a87d4747a7e819543b3..adc692fce084d077de63396c601750afb0f7add8 100644
+--- a/libc/bionic/stat.cpp
++++ b/libc/bionic/stat.cpp
+@@ -32,8 +32,6 @@
+ #include <sys/types.h>
+ #include <unistd.h>
+ 
+-#include "custom_rom_hide.h"
+-
+ extern "C" int __statx(int, const char*, int, unsigned, struct statx*);
+ #if defined(__LP64__)
+ extern "C" int __fstatat(int, const char*, struct stat*, int);
+@@ -53,59 +51,23 @@ static int raw_fstatat(int dirfd, const char* path, struct stat* sb, int flags)
+ 
+ int fstat(int fd, struct stat* sb) {
+ #if defined(__LP64__)
+-  int res = __fstat(fd, sb);
++  return __fstat(fd, sb);
+ #else
+-  int res = __fstat64(fd, sb);
++  return __fstat64(fd, sb);
+ #endif
+-  if (res == 0) {
+-    custom_rom_hide_spoof_fd_stat(fd, sb);
+-  }
+-  return res;
+ }
+ __strong_alias(fstat64, fstat);
+ 
+ int fstatat(int dirfd, const char* path, struct stat* sb, int flags) {
+-  if (custom_rom_hide_should_block_at(dirfd, path)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+-  int res = raw_fstatat(dirfd, path, sb, flags);
+-  if (res == 0) {
+-    if ((flags & AT_EMPTY_PATH) && custom_rom_hide_is_empty_path(path)) {
+-      custom_rom_hide_spoof_fd_stat(dirfd, sb);
+-    } else {
+-      custom_rom_hide_spoof_stat(path, sb);
+-    }
+-  }
+-  return res;
++  return raw_fstatat(dirfd, path, sb, flags);
+ }
+ __strong_alias(fstatat64, fstatat);
+ 
+ int stat(const char* path, struct stat* sb) {
+-  if (custom_rom_hide_should_block(path)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+-  int res = raw_fstatat(AT_FDCWD, path, sb, 0);
+-  if (res == 0) {
+-    custom_rom_hide_spoof_stat(path, sb);
+-  }
+-  return res;
++  return raw_fstatat(AT_FDCWD, path, sb, 0);
+ }
+ __strong_alias(stat64, stat);
+ 
+ int statx(int dirfd, const char* path, int flags, unsigned mask, struct statx* buf) {
+-  if (custom_rom_hide_should_block_at(dirfd, path)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+-  int res = __statx(dirfd, path, flags, mask, buf);
+-  if (res == 0) {
+-    if ((flags & AT_EMPTY_PATH) && custom_rom_hide_is_empty_path(path)) {
+-      custom_rom_hide_spoof_fd_statx(dirfd, mask, buf);
+-    } else {
+-      custom_rom_hide_spoof_statx(path, buf);
+-    }
+-  }
+-  return res;
++  return __statx(dirfd, path, flags, mask, buf);
+ }
+diff --git a/libc/bionic/sys_statfs.cpp b/libc/bionic/sys_statfs.cpp
+index 3594daee5011846c09ae498665631dd2493504f3..f9d1a2c4d428929fa2f548fbdacb2d7b1ed55b53 100644
+--- a/libc/bionic/sys_statfs.cpp
++++ b/libc/bionic/sys_statfs.cpp
+@@ -17,7 +17,6 @@
+ #include <errno.h>
+ #include <sys/statfs.h>
+ 
+-#include "custom_rom_hide.h"
+ 
+ // Paper over the fact that 32-bit kernels use fstatfs64/statfs64 with
+ // an extra argument, but 64-bit kernels don't have the "64" bit suffix or
+@@ -42,22 +41,16 @@ int fstatfs(int fd, struct statfs* result) {
+   if (rc != 0) {
+     return rc;
+   }
+-  custom_rom_hide_spoof_fd_statfs(fd, result);
+   result->f_flags &= ~ST_VALID;
+   return 0;
+ }
+ __strong_alias(fstatfs64, fstatfs);
+ 
+ int statfs(const char* path, struct statfs* result) {
+-  if (custom_rom_hide_should_block(path)) {
+-    errno = ENOENT;
+-    return -1;
+-  }
+   int rc = __statfs64(path, sizeof(*result), result);
+   if (rc != 0) {
+     return rc;
+   }
+-  custom_rom_hide_spoof_statfs(path, result);
+   result->f_flags &= ~ST_VALID;
+   return 0;
+ }
+diff --git a/libc/bionic/system_property_api.cpp b/libc/bionic/system_property_api.cpp
+index d71ae03c363a8d67fdf74268700bba0b44c78ce8..55984db6d6e7914b34c9d6c2b1539ce0b3588a02 100644
+--- a/libc/bionic/system_property_api.cpp
++++ b/libc/bionic/system_property_api.cpp
+@@ -35,7 +35,6 @@
+ #include <string.h>
+ 
+ #include "private/bionic_defs.h"
+-#include "custom_rom_hide.h"
+ 
+ static SystemProperties system_properties;
+ static_assert(__is_trivially_constructible(SystemProperties),
+@@ -69,58 +68,12 @@ uint32_t __system_property_area_serial() {
+ 
+ __BIONIC_WEAK_FOR_NATIVE_BRIDGE
+ const prop_info* __system_property_find(const char* name) {
+-  if (custom_rom_hide_should_hide_prop(name)) {
+-    return nullptr;
+-  }
+   return system_properties.Find(name);
+ }
+ 
+ __BIONIC_WEAK_FOR_NATIVE_BRIDGE
+ int __system_property_read(const prop_info* pi, char* name, char* value) {
+-  int len = system_properties.Read(pi, name, value);
+-  const char* prop_name = name ? name : (pi ? pi->name : nullptr);
+-  if (prop_name && custom_rom_hide_should_spoof_prop(prop_name, value)) {
+-    return strlen(value);
+-  }
+-  return len;
+-}
+-
+-struct ReadCallbackOverrideCtx {
+-    void (*original_callback)(void* cookie, const char* name, const char* value, uint32_t serial);
+-    void* original_cookie;
+-};
+-
+-static void read_callback_intercept(void* cookie, const char* name, const char* value,
+-                                    uint32_t serial) {
+-    auto* ctx = static_cast<ReadCallbackOverrideCtx*>(cookie);
+-
+-    if (!custom_rom_hide_is_app_process()) {
+-        ctx->original_callback(ctx->original_cookie, name, value, serial);
+-        return;
+-    }
+-
+-    bool is_ro = (strncmp(name, "ro.", 3) == 0);
+-
+-    if (custom_rom_hide_should_hide_prop(name)) {
+-        uint32_t fake_serial = is_ro ? 0 : (serial & 0xffffff);
+-        ctx->original_callback(ctx->original_cookie, name, "", fake_serial);
+-        return;
+-    }
+-
+-    const char* override_val = custom_rom_hide_get_prop_override(name);
+-    if (override_val) {
+-        uint32_t len = strlen(override_val);
+-        uint32_t fake_serial = serial;
+-        if (is_ro) {
+-            fake_serial = (len < PROP_VALUE_MAX) ? (len << 24) : ((50 << 24) | (1 << 16));
+-        } else {
+-            fake_serial = (serial & 0xffffff) | (len << 24);
+-        }
+-        ctx->original_callback(ctx->original_cookie, name, override_val, fake_serial);
+-        return;
+-    }
+-
+-    ctx->original_callback(ctx->original_cookie, name, value, serial);
++  return system_properties.Read(pi, name, value);
+ }
+ 
+ __BIONIC_WEAK_FOR_NATIVE_BRIDGE
+@@ -128,17 +81,12 @@ void __system_property_read_callback(const prop_info* pi,
+                                      void (*callback)(void* cookie, const char* name,
+                                                       const char* value, uint32_t serial),
+                                      void* cookie) {
+-  ReadCallbackOverrideCtx ctx{callback, cookie};
+-  return system_properties.ReadCallback(pi, read_callback_intercept, &ctx);
++  return system_properties.ReadCallback(pi, callback, cookie);
+ }
+ 
+ __BIONIC_WEAK_FOR_NATIVE_BRIDGE
+ int __system_property_get(const char* name, char* value) {
+-  int len = system_properties.Get(name, value);
+-  if (custom_rom_hide_should_spoof_prop(name, value)) {
+-    return strlen(value);
+-  }
+-  return len;
++  return system_properties.Get(name, value);
+ }
+ 
+ __BIONIC_WEAK_FOR_NATIVE_BRIDGE
+@@ -160,29 +108,7 @@ uint32_t __system_property_serial(const prop_info* pi) {
+   // __system_property_serial enforcing memory order, e.g., in case
+   // someone spins on the result of this function changing before
+   // loading some value.
+-  if (!pi) return 0;
+-  uint32_t real_serial = atomic_load_explicit(&pi->serial, memory_order_acquire);
+-
+-  if (!custom_rom_hide_is_app_process()) return real_serial;
+-
+-  const char* name = pi->name;
+-  bool is_ro = (strncmp(name, "ro.", 3) == 0);
+-
+-  if (custom_rom_hide_should_hide_prop(name)) {
+-      return is_ro ? 0 : (real_serial & 0xffffff);
+-  }
+-
+-  const char* override_val = custom_rom_hide_get_prop_override(name);
+-  if (override_val) {
+-      uint32_t len = strlen(override_val);
+-      if (is_ro) {
+-          return (len < PROP_VALUE_MAX) ? (len << 24) : ((50 << 24) | (1 << 16));
+-      } else {
+-          return (real_serial & 0xffffff) | (len << 24);
+-      }
+-  }
+-
+-  return real_serial;
++  return atomic_load_explicit(&pi->serial, memory_order_acquire);
+ }
+ 
+ __BIONIC_WEAK_FOR_NATIVE_BRIDGE
+@@ -201,35 +127,9 @@ const prop_info* __system_property_find_nth(unsigned n) {
+   return system_properties.FindNth(n);
+ }
+ 
+-struct ForeachOverrideCtx {
+-    void (*original_callback)(const prop_info* pi, void* cookie);
+-    void* original_cookie;
+-};
+-
+-struct ForeachReadCtx {
+-    const prop_info* pi;
+-    ForeachOverrideCtx* foreach_ctx;
+-};
+-
+-static void foreach_read_callback(void* cookie, const char* name, const char*, uint32_t) {
+-    auto* ctx = static_cast<ForeachReadCtx*>(cookie);
+-    if (custom_rom_hide_should_hide_prop(name)) {
+-        return;
+-    }
+-    ctx->foreach_ctx->original_callback(ctx->pi, ctx->foreach_ctx->original_cookie);
+-}
+-
+-static void foreach_callback_intercept(const prop_info* pi, void* cookie) {
+-    auto* ctx = static_cast<ForeachOverrideCtx*>(cookie);
+-    ForeachReadCtx read_ctx{pi, ctx};
+-    system_properties.ReadCallback(pi, foreach_read_callback, &read_ctx);
+-}
+-
+ __BIONIC_WEAK_FOR_NATIVE_BRIDGE
+ int __system_property_foreach(void (*propfn)(const prop_info* pi, void* cookie), void* cookie) {
+-    if (!propfn) return -1;
+-    ForeachOverrideCtx ctx{propfn, cookie};
+-    return system_properties.Foreach(foreach_callback_intercept, &ctx);
++  return system_properties.Foreach(propfn, cookie);
+ }
+ 
+ __BIONIC_WEAK_FOR_NATIVE_BRIDGE

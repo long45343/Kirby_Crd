@@ -1,0 +1,259 @@
+diff --git a/res/values-zh-rCN/cr_strings.xml b/res/values-zh-rCN/cr_strings.xml
+index edadcefa768d319194724a050eb1169422c0007e..7bac2f113c462780f1236ddabeb9853b874e2b76 100644
+--- a/res/values-zh-rCN/cr_strings.xml
++++ b/res/values-zh-rCN/cr_strings.xml
+@@ -1637,4 +1637,51 @@
+     <string name="reading_engine_mode_title">舒适显示（阅读模式）</string>
+     <string name="display_engine_default">默认</string>
+     <string name="display_engine_mode_footer_text">显示引擎基于索尼 Bravia、X - 锐晰技术打造：鲜艳模式提亮增艳，X - 锐晰优化细节与色彩精准度，特丽魅彩拓宽色域。</string>
++
++    <!-- Stylus button customization -->
++    <string name="stylus_button_category_title">手写笔按键</string>
++    <string name="stylus_button_settings_title">手写笔按键自定义</string>
++    <string name="stylus_button_settings_summary">自定义 Lenovo Tab Pen Plus 侧键各手势动作</string>
++    <string name="stylus_button_enable_title">启用手写笔按键自定义</string>
++    <string name="stylus_button_enable_summary">拦截手写笔侧键手势并执行自定义动作；关闭时原始 F17–F21 按键将直接透传给应用</string>
++    <string name="stylus_button_haptic_title">按键震动反馈</string>
++    <string name="stylus_button_haptic_summary">手写笔侧键触发动作时提供轻微震动反馈</string>
++    <string name="stylus_button_gestures_title">手势映射</string>
++    <string name="stylus_gesture_single_title">单击</string>
++    <string name="stylus_gesture_double_title">双击</string>
++    <string name="stylus_gesture_triple_title">三击</string>
++    <string name="stylus_gesture_long_title">长按</string>
++    <string name="stylus_gesture_press_title">按住侧键 + 笔尖点屏</string>
++    <string name="stylus_select_app_title">选择目标应用</string>
++    <string name="stylus_app_not_selected">未选择（点击选择应用）</string>
++    <string name="stylus_select_key_title">选择自定义按键</string>
++    <string name="stylus_button_footer_summary">适用于 Lenovo Tab Pen Plus（VID 17ef / PID 617f）。选择「透传给应用」可将标准 F17–F21 按键直接交给绘画/笔记软件或 Key Mapper，无需 Root。</string>
++    <string name="stylus_action_nothing">无操作</string>
++    <string name="stylus_action_passthrough">透传给应用 / 第三方改键（F17–F21）</string>
++    <string name="stylus_action_undo">撤销（Ctrl+Z）</string>
++    <string name="stylus_action_redo">重做（Ctrl+Shift+Z）</string>
++    <string name="stylus_action_copy">复制（Ctrl+C）</string>
++    <string name="stylus_action_paste">粘贴（Ctrl+V）</string>
++    <string name="stylus_action_back">返回</string>
++    <string name="stylus_action_home">返回桌面</string>
++    <string name="stylus_action_recents">多任务视图</string>
++    <string name="stylus_action_last_app">切换上一个应用</string>
++    <string name="stylus_action_screenshot">截屏</string>
++    <string name="stylus_action_partial_screenshot">局部截屏</string>
++    <string name="stylus_action_open_notes">打开系统笔记</string>
++    <string name="stylus_action_page_up">上一页（PageUp）</string>
++    <string name="stylus_action_page_down">下一页（PageDown）</string>
++    <string name="stylus_action_dpad_left">左方向键（←）</string>
++    <string name="stylus_action_dpad_right">右方向键（→）</string>
++    <string name="stylus_action_media_play_pause">播放 / 暂停</string>
++    <string name="stylus_action_media_next">下一曲</string>
++    <string name="stylus_action_media_previous">上一曲</string>
++    <string name="stylus_action_volume_up">增大音量</string>
++    <string name="stylus_action_volume_down">减小音量</string>
++    <string name="stylus_action_split_screen">分屏</string>
++    <string name="stylus_action_notifications">下拉通知栏</string>
++    <string name="stylus_action_qs_panel">下拉快捷设置</string>
++    <string name="stylus_action_sleep">息屏锁屏</string>
++    <string name="stylus_action_launch_app">启动指定应用</string>
++    <string name="stylus_action_custom_key">发送自定义按键</string>
+ </resources>
+diff --git a/res/values/cr_arrays.xml b/res/values/cr_arrays.xml
+index 8020e58861751f888a9a8f0044789e0c097f7007..d3da5d4f082dca4680d6ec81676a76fc78e820c1 100644
+--- a/res/values/cr_arrays.xml
++++ b/res/values/cr_arrays.xml
+@@ -1246,4 +1246,67 @@
+         <item>2</item>
+         <item>100</item>
+     </string-array>
++
++    <!-- Stylus button customization -->
++    <string-array name="stylus_button_action_entries" translatable="false">
++        <item>@string/stylus_action_nothing</item>
++        <item>@string/stylus_action_passthrough</item>
++        <item>@string/stylus_action_undo</item>
++        <item>@string/stylus_action_redo</item>
++        <item>@string/stylus_action_copy</item>
++        <item>@string/stylus_action_paste</item>
++        <item>@string/stylus_action_back</item>
++        <item>@string/stylus_action_home</item>
++        <item>@string/stylus_action_recents</item>
++        <item>@string/stylus_action_last_app</item>
++        <item>@string/stylus_action_screenshot</item>
++        <item>@string/stylus_action_partial_screenshot</item>
++        <item>@string/stylus_action_open_notes</item>
++        <item>@string/stylus_action_page_up</item>
++        <item>@string/stylus_action_page_down</item>
++        <item>@string/stylus_action_dpad_left</item>
++        <item>@string/stylus_action_dpad_right</item>
++        <item>@string/stylus_action_media_play_pause</item>
++        <item>@string/stylus_action_media_next</item>
++        <item>@string/stylus_action_media_previous</item>
++        <item>@string/stylus_action_volume_up</item>
++        <item>@string/stylus_action_volume_down</item>
++        <item>@string/stylus_action_split_screen</item>
++        <item>@string/stylus_action_notifications</item>
++        <item>@string/stylus_action_qs_panel</item>
++        <item>@string/stylus_action_sleep</item>
++        <item>@string/stylus_action_launch_app</item>
++        <item>@string/stylus_action_custom_key</item>
++    </string-array>
++
++    <string-array name="stylus_button_action_values" translatable="false">
++        <item>0</item>
++        <item>1</item>
++        <item>2</item>
++        <item>3</item>
++        <item>4</item>
++        <item>5</item>
++        <item>6</item>
++        <item>7</item>
++        <item>8</item>
++        <item>9</item>
++        <item>10</item>
++        <item>11</item>
++        <item>12</item>
++        <item>13</item>
++        <item>14</item>
++        <item>15</item>
++        <item>16</item>
++        <item>17</item>
++        <item>18</item>
++        <item>19</item>
++        <item>20</item>
++        <item>21</item>
++        <item>22</item>
++        <item>23</item>
++        <item>24</item>
++        <item>25</item>
++        <item>26</item>
++        <item>27</item>
++    </string-array>
+ </resources>
+diff --git a/res/values/cr_strings.xml b/res/values/cr_strings.xml
+index b9d65fc9858ffc3ba4c09b788c91ba659f678fef..e76ee938b23e807a5b15ae9693ba7eaebc8e61f5 100644
+--- a/res/values/cr_strings.xml
++++ b/res/values/cr_strings.xml
+@@ -1886,4 +1886,51 @@ A small donation helps keep this project alive and improving. You can dismiss th
+     <string name="reading_engine_mode_title">Comfort display (Reading mode)</string>
+     <string name="display_engine_default">Default</string>
+     <string name="display_engine_mode_footer_text">Inspired by Sony\'s Bravia/X-Reality engine, the Display Engine features Vivid mode for enhanced brightness and color saturation, X-Reality mode for improved detail and color accuracy, and Triluminous mode for a wider color range.</string>
++
++    <!-- Stylus button customization -->
++    <string name="stylus_button_category_title">Stylus button</string>
++    <string name="stylus_button_settings_title">Stylus button actions</string>
++    <string name="stylus_button_settings_summary">Customize Lenovo Tab Pen Plus side button gestures</string>
++    <string name="stylus_button_enable_title">Enable stylus button actions</string>
++    <string name="stylus_button_enable_summary">Run custom actions for stylus button gestures; when off, raw F17–F21 keys pass through to apps</string>
++    <string name="stylus_button_haptic_title">Haptic feedback</string>
++    <string name="stylus_button_haptic_summary">Vibrate briefly when a stylus button gesture triggers</string>
++    <string name="stylus_button_gestures_title">Gestures</string>
++    <string name="stylus_gesture_single_title">Single click</string>
++    <string name="stylus_gesture_double_title">Double click</string>
++    <string name="stylus_gesture_triple_title">Triple click</string>
++    <string name="stylus_gesture_long_title">Long press</string>
++    <string name="stylus_gesture_press_title">Hold button + tap screen</string>
++    <string name="stylus_select_app_title">Select target app</string>
++    <string name="stylus_app_not_selected">Not selected (tap to choose)</string>
++    <string name="stylus_select_key_title">Select custom key</string>
++    <string name="stylus_button_footer_summary">Supports Lenovo Tab Pen Plus (VID 17ef / PID 617f). Choose "Pass through to app" to send standard F17–F21 key events directly to drawing apps or Key Mapper without root.</string>
++    <string name="stylus_action_nothing">No action</string>
++    <string name="stylus_action_passthrough">Pass through to app (F17–F21)</string>
++    <string name="stylus_action_undo">Undo (Ctrl+Z)</string>
++    <string name="stylus_action_redo">Redo (Ctrl+Shift+Z)</string>
++    <string name="stylus_action_copy">Copy (Ctrl+C)</string>
++    <string name="stylus_action_paste">Paste (Ctrl+V)</string>
++    <string name="stylus_action_back">Back</string>
++    <string name="stylus_action_home">Home</string>
++    <string name="stylus_action_recents">Recents</string>
++    <string name="stylus_action_last_app">Switch to last app</string>
++    <string name="stylus_action_screenshot">Take screenshot</string>
++    <string name="stylus_action_partial_screenshot">Partial screenshot</string>
++    <string name="stylus_action_open_notes">Open default Notes app</string>
++    <string name="stylus_action_page_up">Page Up</string>
++    <string name="stylus_action_page_down">Page Down</string>
++    <string name="stylus_action_dpad_left">Left arrow</string>
++    <string name="stylus_action_dpad_right">Right arrow</string>
++    <string name="stylus_action_media_play_pause">Play / pause media</string>
++    <string name="stylus_action_media_next">Next track</string>
++    <string name="stylus_action_media_previous">Previous track</string>
++    <string name="stylus_action_volume_up">Volume up</string>
++    <string name="stylus_action_volume_down">Volume down</string>
++    <string name="stylus_action_split_screen">Split screen</string>
++    <string name="stylus_action_notifications">Notification panel</string>
++    <string name="stylus_action_qs_panel">Quick Settings panel</string>
++    <string name="stylus_action_sleep">Turn off screen</string>
++    <string name="stylus_action_launch_app">Launch custom app</string>
++    <string name="stylus_action_custom_key">Send custom key</string>
+ </resources>
+diff --git a/res/xml/crdroid_settings_button.xml b/res/xml/crdroid_settings_button.xml
+index bfc0fd627326c8e9e2424c1a0f39072dada71d1f..49f884c85f509b9d7b9eae7f1322a4111694265d 100644
+--- a/res/xml/crdroid_settings_button.xml
++++ b/res/xml/crdroid_settings_button.xml
+@@ -69,6 +69,18 @@
+ 
+     </PreferenceCategory>
+ 
++    <PreferenceCategory
++        android:key="stylus_key"
++        android:title="@string/stylus_button_category_title">
++
++        <Preference
++            android:key="stylus_button_settings"
++            android:icon="@drawable/ic_pencil"
++            android:title="@string/stylus_button_settings_title"
++            android:summary="@string/stylus_button_settings_summary"
++            android:fragment="com.crdroid.settings.fragments.buttons.StylusButtonSettings" />
++    </PreferenceCategory>
++
+     <PreferenceCategory
+         android:key="power_key"
+         android:title="@string/hardware_keys_power_key_title" >
+diff --git a/res/xml/crdroid_settings_misc.xml b/res/xml/crdroid_settings_misc.xml
+index 9fff29cbf55b790d394bb406abdf13e89bd5eed9..4fc3037aadae1bf3b2de150dbcc286db5d60132f 100644
+--- a/res/xml/crdroid_settings_misc.xml
++++ b/res/xml/crdroid_settings_misc.xml
+@@ -34,14 +34,6 @@
+         android:summary="@string/tricky_store_summary"
+         android:fragment="com.crdroid.settings.fragments.misc.TrickyStore" />
+ 
+-    <!-- Game Spoofing -->
+-    <Preference
+-        android:key="game_spoofing"
+-        android:icon="@drawable/ic_swap_horiz"
+-        android:title="@string/game_spoofing_title"
+-        android:summary="@string/game_spoofing_summary"
+-        android:fragment="com.crdroid.settings.fragments.misc.GameSpoofing" />
+-
+     <!-- Gaming mode -->
+     <Preference
+         android:key="gaming_mode"
+diff --git a/res/xml/qs_layout_settings.xml b/res/xml/qs_layout_settings.xml
+index 4a6f5a017786d08a8f077ecc42de1639579afc71..e4652b270b87c10e34cb8ca2e9a7e76f2e7c2172 100644
+--- a/res/xml/qs_layout_settings.xml
++++ b/res/xml/qs_layout_settings.xml
+@@ -46,7 +46,7 @@
+     <com.crdroid.settings.preferences.SystemSettingSeekBarPreference
+         android:key="qs_tiles_rows_landscape"
+         android:title="@string/qs_rows_landscape_title"
+-        android:max="3"
++        android:max="5"
+         settings:min="1"
+         settings:interval="1"
+         android:defaultValue="2" />
+diff --git a/src/com/crdroid/settings/fragments/Buttons.java b/src/com/crdroid/settings/fragments/Buttons.java
+index 280574de3f5836af744b74fb0423bd2af4b64731..3a85aa4de7d46972e0cc03d92eebe48bd1460a7c 100644
+--- a/src/com/crdroid/settings/fragments/Buttons.java
++++ b/src/com/crdroid/settings/fragments/Buttons.java
+@@ -40,6 +40,7 @@ import com.android.settingslib.search.SearchIndexable;
+ 
+ import com.crdroid.settings.fragments.buttons.ButtonBacklightBrightness;
+ import com.crdroid.settings.fragments.buttons.PowerMenuActions;
++import com.crdroid.settings.fragments.buttons.StylusButtonSettings;
+ import com.crdroid.settings.preferences.LineageSystemSettingSeekBarPreference;
+ import com.crdroid.settings.utils.DeviceUtils;
+ import com.crdroid.settings.utils.TelephonyUtils;
+@@ -579,6 +580,7 @@ public class Buttons extends SettingsPreferenceFragment implements
+                 Settings.System.ANBI_ENABLED, 0, UserHandle.USER_CURRENT);
+         ButtonBacklightBrightness.reset(mContext);
+         PowerMenuActions.reset(mContext);
++        StylusButtonSettings.reset(mContext);
+     }
+ 
+     @Override

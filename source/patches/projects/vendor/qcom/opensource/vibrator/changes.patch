@@ -1,0 +1,15 @@
+diff --git a/aidl/Android.bp b/aidl/Android.bp
+index e05ee963df7822e2129a8f8c878b15dbbfb40271..4a330ba817c8d945eb866dc1b70af755f9cd48bd 100644
+--- a/aidl/Android.bp
++++ b/aidl/Android.bp
+@@ -33,10 +33,6 @@ cc_binary {
+     name: "vendor.qti.hardware.vibrator.service",
+     vendor: true,
+     relative_install_path: "hw",
+-    init_rc: ["vendor.qti.hardware.vibrator.service.rc"],
+-    vintf_fragments: [
+-        "vendor.qti.hardware.vibrator.service.xml",
+-    ],
+     cflags: Common_CFlags,
+     srcs: [
+         "service.cpp",

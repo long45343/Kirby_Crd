@@ -1,0 +1,887 @@
+diff --git a/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java b/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
+index cda18f1ffb97a8972ac381bc117b6aef02d81f0c..c5122705216f3f275cf0ca4fb67192dabed6d057 100644
+--- a/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
++++ b/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
+@@ -1097,7 +1097,7 @@ public class DeviceIdleController extends SystemService
+         private long mDefaultFlexTimeShort =
+                 !COMPRESS_TIME ? 60 * 1000L : 5 * 1000L;
+         private long mDefaultLightIdleAfterInactiveTimeout =
+-                !COMPRESS_TIME ? 4 * 60 * 1000L : 30 * 1000L;
++                !COMPRESS_TIME ? 3 * 60 * 1000L : 30 * 1000L;
+         private long mDefaultLightIdleTimeout =
+                 !COMPRESS_TIME ? 5 * 60 * 1000L : 15 * 1000L;
+         private long mDefaultLightIdleTimeoutInitialFlex =
+@@ -1120,20 +1120,20 @@ public class DeviceIdleController extends SystemService
+         private long mDefaultMinDeepMaintenanceTime =
+                 !COMPRESS_TIME ? 30 * 1000L : 5 * 1000L;
+         private long mDefaultInactiveTimeout =
+-                (30 * 60 * 1000L) / (!COMPRESS_TIME ? 1 : 10);
++                (10 * 60 * 1000L) / (!COMPRESS_TIME ? 1 : 10);
+         @VisibleForTesting static final long DEFAULT_INACTIVE_TIMEOUT_SMALL_BATTERY =
+                 (60 * 1000L) / (!COMPRESS_TIME ? 1 : 10);
+         private long mDefaultSensingTimeout =
+-                !COMPRESS_TIME ? 4 * 60 * 1000L : 60 * 1000L;
++                !COMPRESS_TIME ? 2 * 60 * 1000L : 60 * 1000L;
+         private long mDefaultLocatingTimeout =
+                 !COMPRESS_TIME ? 30 * 1000L : 15 * 1000L;
+         private float mDefaultLocationAccuracy = 20f;
+         private long mDefaultMotionInactiveTimeout =
+-                !COMPRESS_TIME ? 10 * 60 * 1000L : 60 * 1000L;
++                !COMPRESS_TIME ? 5 * 60 * 1000L : 60 * 1000L;
+         private long mDefaultMotionInactiveTimeoutFlex =
+                 !COMPRESS_TIME ? 60 * 1000L : 5 * 1000L;
+         private long mDefaultIdleAfterInactiveTimeout =
+-                (30 * 60 * 1000L) / (!COMPRESS_TIME ? 1 : 10);
++                (10 * 60 * 1000L) / (!COMPRESS_TIME ? 1 : 10);
+         @VisibleForTesting static final long DEFAULT_IDLE_AFTER_INACTIVE_TIMEOUT_SMALL_BATTERY =
+                 (60 * 1000L) / (!COMPRESS_TIME ? 1 : 10);
+         private long mDefaultIdlePendingTimeout =
+diff --git a/core/java/android/app/ActivityThread.java b/core/java/android/app/ActivityThread.java
+index 02db38391a5047e649ce2448c30ad76001ef9cce..2d5989e7b86abf24b4bde3490b851fdddfcf0119 100644
+--- a/core/java/android/app/ActivityThread.java
++++ b/core/java/android/app/ActivityThread.java
+@@ -191,7 +191,6 @@ import android.se.omapi.SeFrameworkInitializer;
+ import android.se.omapi.SeServiceManager;
+ import android.security.NetworkSecurityPolicy;
+ import android.security.net.config.NetworkSecurityConfigProvider;
+-import android.security.gameprops.GamePropsSpoofService;
+ import android.security.pif.PlayIntegritySpoofService;
+ import android.system.ErrnoException;
+ import android.telephony.TelephonyFrameworkInitializer;
+@@ -8049,11 +8048,6 @@ public final class ActivityThread extends ClientTransactionHandler
+         final ContextImpl appContext = ContextImpl.createAppContext(this, data.info);
+         mConfigurationController.updateLocaleListFromAppContext(appContext);
+ 
+-        GamePropsSpoofService gamePropsService = GamePropsSpoofService.getInstance();
+-        if (gamePropsService.isEnabled()) {
+-            gamePropsService.spoofForPackage(data.appInfo.packageName);
+-        }
+-
+         if (PlayIntegritySpoofService.isTargetProcess(data.processName)) {
+             PlayIntegritySpoofService pifService = PlayIntegritySpoofService.getInstance();
+             if (pifService.shouldSpoof(data.processName)) {
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 34ad88470e82f564b9e5890a103b33cc642ccbfd..35052589eb69cb4454599cd772d20601a5e8d3ff 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -660,6 +660,12 @@
+          The default is false. -->
+     <bool name="config_lidControlsSleep">false</bool>
+ 
++    <!-- Whether to defer the primary home activity on an unprovisioned device until the
++         foreground user's credential-encrypted storage is unlocked. This is intended for devices
++         whose direct-boot-aware setup wizard cannot safely bridge the non-sticky USER_UNLOCKED
++         transition. The default is false. -->
++    <bool name="config_delaySetupWizardUntilUserUnlocked">false</bool>
++
+     <!-- The device states (supplied by DeviceStateManager) that should be treated as open by the
+          device fold controller. Default is empty. -->
+     <integer-array name="config_openDeviceStates">
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index 45defb6ee5eaa36ac17c41f5e51d36caabf7c4fc..a5f45ccdf49b3afea0de08ffa7eae0b0b2b4db36 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -1875,6 +1875,7 @@
+   <java-symbol type="bool" name="config_decoupleStatusBarAndDisplayCutoutFromScreenSize" />
+   <java-symbol type="bool" name="config_lidControlsScreenLock" />
+   <java-symbol type="bool" name="config_lidControlsSleep" />
++  <java-symbol type="bool" name="config_delaySetupWizardUntilUserUnlocked" />
+   <java-symbol type="bool" name="config_lockDayNightMode" />
+   <java-symbol type="bool" name="config_lockUiMode" />
+   <java-symbol type="bool" name="config_reverseDefaultRotation" />
+diff --git a/packages/SystemUI/res/values-sw600dp-land/dimens.xml b/packages/SystemUI/res/values-sw600dp-land/dimens.xml
+index 055c3a641d1b0714d20519aac5639c9dbcddc35e..1306294e7a469979593d3f10910df6b24e7a2c71 100644
+--- a/packages/SystemUI/res/values-sw600dp-land/dimens.xml
++++ b/packages/SystemUI/res/values-sw600dp-land/dimens.xml
+@@ -47,7 +47,7 @@
+ 
+     <!-- Lockscreen shade transition values -->
+     <dimen name="lockscreen_shade_transition_by_tap_distance">200dp</dimen>
+-    <dimen name="lockscreen_shade_full_transition_distance">200dp</dimen>
++    <dimen name="lockscreen_shade_full_transition_distance">120dp</dimen>
+     <!-- Media transition distance = qs delay + qs distance   -->
+     <dimen name="lockscreen_shade_media_transition_distance">129.28dp</dimen>
+     <dimen name="lockscreen_shade_scrim_transition_distance">80dp</dimen>
+diff --git a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt b/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt
+index 966c2a112e65e2a33c91e00526c16255269750cf..a6a17a5a2cc7a9a5e063a1a884ea07d8a886855f 100644
+--- a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt
++++ b/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt
+@@ -26,15 +26,15 @@ data class SliderHapticFeedbackConfig(
+     /** Interpolator factor for progress-based vibration scale interpolations. Must be positive */
+     val progressInterpolatorFactor: Float = 1f,
+     /** Minimum vibration scale for vibrations based on slider progress */
+-    @FloatRange(from = 0.0, to = 1.0) val progressBasedDragMinScale: Float = 0.10f,
++    @FloatRange(from = 0.0, to = 1.0) val progressBasedDragMinScale: Float = 0.08f,
+     /** Maximum vibration scale for vibrations based on slider progress */
+-    @FloatRange(from = 0.0, to = 1.0) val progressBasedDragMaxScale: Float = 0.85f,
++    @FloatRange(from = 0.0, to = 1.0) val progressBasedDragMaxScale: Float = 0.92f,
+     /** Additional vibration scaling due to velocity */
+-    @FloatRange(from = 0.0, to = 1.0) val additionalVelocityMaxBump: Float = 0.25f,
++    @FloatRange(from = 0.0, to = 1.0) val additionalVelocityMaxBump: Float = 0.15f,
+     /** Additional time delta to wait between drag texture vibrations */
+-    @FloatRange(from = 0.0) val deltaMillisForDragInterval: Float = 0f,
++    @FloatRange(from = 0.0) val deltaMillisForDragInterval: Float = 42f,
+     /** Progress threshold beyond which a new drag texture is delivered */
+-    @FloatRange(from = 0.0, to = 1.0) val deltaProgressForDragThreshold: Float = 0.015f,
++    @FloatRange(from = 0.0, to = 1.0) val deltaProgressForDragThreshold: Float = 0.025f,
+     /** Number of low ticks in a drag texture composition. This is not expected to change */
+     val numberOfLowTicks: Int = 5,
+     /** Maximum velocity allowed for vibration scaling. This is not expected to change. */
+diff --git a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackProvider.kt b/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackProvider.kt
+index 3d091c6c84a1b6498b3e2001850e72b243443d54..812b755d42da49da906c971c13c59f2ded86dc1b 100644
+--- a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackProvider.kt
++++ b/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackProvider.kt
+@@ -65,7 +65,7 @@ class SliderHapticFeedbackProvider(
+     private var hasVibratedAtLowerBookend = false
+     private var hasVibratedAtUpperBookend = false
+ 
+-    private val doubleClickEffect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
++    private val clickEffect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+     private val textureClickEffect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_TEXTURE_TICK)
+ 
+     /** Time threshold to wait before making new API call. */
+@@ -110,7 +110,7 @@ class SliderHapticFeedbackProvider(
+             if (areAllPrimitivesSupported) {
+                 vibratorHelper.vibrate(composedClick, VIBRATION_ATTRIBUTES_PIPELINING)
+             } else {
+-                vibratorHelper.vibrate(doubleClickEffect, VIBRATION_ATTRIBUTES_PIPELINING)
++                vibratorHelper.vibrate(clickEffect, VIBRATION_ATTRIBUTES_PIPELINING)
+             }
+         }
+     }
+@@ -204,12 +204,7 @@ class SliderHapticFeedbackProvider(
+                 vibratorHelper.vibrate(composition.compose(), VIBRATION_ATTRIBUTES_PIPELINING)
+             } else {
+                 dragVibrationJob?.cancel()
+-                dragVibrationJob = CoroutineScope(Dispatchers.Default).launch {
+-                    repeat(config.numberOfLowTicks) {
+-                        vibratorHelper.vibrate(textureClickEffect, VIBRATION_ATTRIBUTES_PIPELINING)
+-                        delay(80)
+-                    }
+-                }
++                vibratorHelper.vibrate(textureClickEffect, VIBRATION_ATTRIBUTES_PIPELINING)
+             }
+         }
+     }
+diff --git a/services/core/java/com/android/server/clipboard/ClipboardService.java b/services/core/java/com/android/server/clipboard/ClipboardService.java
+index bc32fb18d07253bea9946977cae6207dbb0b799d..b0d683fe71337afe4ddd589aad7734d753f49886 100644
+--- a/services/core/java/com/android/server/clipboard/ClipboardService.java
++++ b/services/core/java/com/android/server/clipboard/ClipboardService.java
+@@ -1366,7 +1366,8 @@ public class ClipboardService extends SystemService {
+ 
+         // Shell can access the clipboard for testing purposes.
+         if (mPm.checkPermission(android.Manifest.permission.READ_CLIPBOARD_IN_BACKGROUND,
+-                    callingPackage) == PackageManager.PERMISSION_GRANTED) {
++                    callingPackage) == PackageManager.PERMISSION_GRANTED
++                || isBackgroundClipboardAllowlisted(userId, callingPackage)) {
+             allowed = true;
+         } else {
+             // The default IME is always allowed to access the clipboard.
+@@ -1447,6 +1448,29 @@ public class ClipboardService extends SystemService {
+         return (focusedDeviceId == intendingDeviceId) && mWm.isUidFocused(uid);
+     }
+ 
++    private boolean isBackgroundClipboardAllowlisted(int userId, String packageName) {
++        if (TextUtils.isEmpty(packageName)) {
++            return false;
++        }
++        final long identity = Binder.clearCallingIdentity();
++        try {
++            final String allowlist = Settings.Secure.getStringForUser(
++                    getContext().getContentResolver(),
++                    "clipboard_bg_allowlist",
++                    userId);
++            if (!TextUtils.isEmpty(allowlist)) {
++                for (String pkg : allowlist.split("[,;\\s]+")) {
++                    if (packageName.equals(pkg)) {
++                        return true;
++                    }
++                }
++            }
++        } finally {
++            Binder.restoreCallingIdentity(identity);
++        }
++        return false;
++    }
++
+     private boolean isDefaultIme(int userId, String packageName) {
+         String defaultIme = Settings.Secure.getStringForUser(getContext().getContentResolver(),
+                 Settings.Secure.DEFAULT_INPUT_METHOD, userId);
+@@ -1500,7 +1524,8 @@ public class ClipboardService extends SystemService {
+             return;
+         }
+         // Exclude special cases: IME, ContentCapture, Autofill.
+-        if (isDefaultIme(userId, callingPackage)) {
++        if (isDefaultIme(userId, callingPackage)
++                || isBackgroundClipboardAllowlisted(userId, callingPackage)) {
+             return;
+         }
+         if (mContentCaptureInternal != null
+diff --git a/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java b/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java
+index 1b850b32d8ba577fb6f170838aa8626d1636248a..68f0d247ca9394aff5f19254940b7ca8aebfb8ac 100644
+--- a/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java
++++ b/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java
+@@ -83,9 +83,9 @@ public class LockSettingsStrongAuth {
+      * Default and maximum timeout in milliseconds after which unlocking with weak auth times out,
+      * i.e. the user has to use a strong authentication method like password, PIN or pattern.
+      */
+-    public static final long DEFAULT_NON_STRONG_BIOMETRIC_TIMEOUT_MS = 24 * 60 * 60 * 1000; // 24h
++    public static final long DEFAULT_NON_STRONG_BIOMETRIC_TIMEOUT_MS = 72L * 60 * 60 * 1000; // 72h
+     public static final long DEFAULT_NON_STRONG_BIOMETRIC_IDLE_TIMEOUT_MS =
+-            4 * 60 * 60 * 1000; // 4h
++            72L * 60 * 60 * 1000; // 72h
+ 
+     private final RemoteCallbackList<IStrongAuthTracker> mTrackers = new RemoteCallbackList<>();
+     @VisibleForTesting
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index e6314397d80015c954cfa6bb19cd49d37f709834..8b96c4570a48a3e3914b457590e04e27ba2e900f 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -636,6 +636,83 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     int mShortPressOnSleepBehavior;
+     int mShortPressOnWindowBehavior;
+     boolean mStylusButtonsEnabled = true;
++
++    // Lenovo Tab Pen Plus (VID=0x17ef, PID=0x617f) customizable button actions
++    private static final int STYLUS_LENOVO_VENDOR_ID = 0x17ef;
++    private static final int STYLUS_LENOVO_PRODUCT_ID = 0x617f;
++
++    private static final String STYLUS_BTN_CUSTOM_ENABLED = "stylus_btn_custom_enabled";
++    private static final String STYLUS_BTN_HAPTIC_FEEDBACK = "stylus_btn_haptic_feedback";
++    private static final String[] STYLUS_BTN_ACTION_KEYS = {
++            "stylus_btn_single_action",
++            "stylus_btn_double_action",
++            "stylus_btn_triple_action",
++            "stylus_btn_long_action",
++            "stylus_btn_press_action",
++    };
++    private static final String[] STYLUS_BTN_APP_KEYS = {
++            "stylus_btn_single_app",
++            "stylus_btn_double_app",
++            "stylus_btn_triple_app",
++            "stylus_btn_long_app",
++            "stylus_btn_press_app",
++    };
++    private static final String[] STYLUS_BTN_CUSTOM_KEY_KEYS = {
++            "stylus_btn_single_key",
++            "stylus_btn_double_key",
++            "stylus_btn_triple_key",
++            "stylus_btn_long_key",
++            "stylus_btn_press_key",
++    };
++
++    private static final int STYLUS_ACTION_NOTHING = 0;
++    private static final int STYLUS_ACTION_PASSTHROUGH = 1;
++    private static final int STYLUS_ACTION_UNDO = 2;
++    private static final int STYLUS_ACTION_REDO = 3;
++    private static final int STYLUS_ACTION_COPY = 4;
++    private static final int STYLUS_ACTION_PASTE = 5;
++    private static final int STYLUS_ACTION_BACK = 6;
++    private static final int STYLUS_ACTION_HOME = 7;
++    private static final int STYLUS_ACTION_RECENTS = 8;
++    private static final int STYLUS_ACTION_LAST_APP = 9;
++    private static final int STYLUS_ACTION_SCREENSHOT = 10;
++    private static final int STYLUS_ACTION_PARTIAL_SCREENSHOT = 11;
++    private static final int STYLUS_ACTION_OPEN_NOTES = 12;
++    private static final int STYLUS_ACTION_PAGE_UP = 13;
++    private static final int STYLUS_ACTION_PAGE_DOWN = 14;
++    private static final int STYLUS_ACTION_DPAD_LEFT = 15;
++    private static final int STYLUS_ACTION_DPAD_RIGHT = 16;
++    private static final int STYLUS_ACTION_MEDIA_PLAY_PAUSE = 17;
++    private static final int STYLUS_ACTION_MEDIA_NEXT = 18;
++    private static final int STYLUS_ACTION_MEDIA_PREVIOUS = 19;
++    private static final int STYLUS_ACTION_VOLUME_UP = 20;
++    private static final int STYLUS_ACTION_VOLUME_DOWN = 21;
++    private static final int STYLUS_ACTION_SPLIT_SCREEN = 22;
++    private static final int STYLUS_ACTION_NOTIFICATIONS = 23;
++    private static final int STYLUS_ACTION_QS_PANEL = 24;
++    private static final int STYLUS_ACTION_SLEEP = 25;
++    private static final int STYLUS_ACTION_LAUNCH_APP = 26;
++    private static final int STYLUS_ACTION_CUSTOM_KEY = 27;
++
++    private static final int[] STYLUS_BTN_DEFAULT_ACTIONS = {
++            STYLUS_ACTION_BACK,               // Single click (0x0c0600 -> F17)
++            STYLUS_ACTION_UNDO,               // Double click (0x0c0601 -> F18)
++            STYLUS_ACTION_SCREENSHOT,         // Triple click (0x0c0602 -> F19)
++            STYLUS_ACTION_PARTIAL_SCREENSHOT, // Long press   (0x0c0603 -> F20)
++            STYLUS_ACTION_OPEN_NOTES,         // Hold + tap   (0x0c0604 -> F21)
++    };
++
++    private volatile boolean mStylusBtnCustomEnabled = true;
++    private volatile boolean mStylusBtnHapticFeedback = true;
++    private final int[] mStylusBtnActions = STYLUS_BTN_DEFAULT_ACTIONS.clone();
++    private final String[] mStylusBtnApps = new String[5];
++    private final int[] mStylusBtnCustomKeys = {
++            KeyEvent.KEYCODE_E,
++            KeyEvent.KEYCODE_E,
++            KeyEvent.KEYCODE_E,
++            KeyEvent.KEYCODE_E,
++            KeyEvent.KEYCODE_E,
++    };
+     boolean mKidsModeEnabled;
+     boolean mHasSoftInput = false;
+     boolean mUseTvRouting;
+@@ -1146,6 +1223,23 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             resolver.registerContentObserver(Settings.System.getUriFor(
+                     Settings.System.ANBI_ENABLED), false, this,
+                     UserHandle.USER_ALL);
++            resolver.registerContentObserver(Settings.System.getUriFor(
++                    STYLUS_BTN_CUSTOM_ENABLED), false, this,
++                    UserHandle.USER_ALL);
++            resolver.registerContentObserver(Settings.System.getUriFor(
++                    STYLUS_BTN_HAPTIC_FEEDBACK), false, this,
++                    UserHandle.USER_ALL);
++            for (int i = 0; i < STYLUS_BTN_ACTION_KEYS.length; i++) {
++                resolver.registerContentObserver(Settings.System.getUriFor(
++                        STYLUS_BTN_ACTION_KEYS[i]), false, this,
++                        UserHandle.USER_ALL);
++                resolver.registerContentObserver(Settings.System.getUriFor(
++                        STYLUS_BTN_APP_KEYS[i]), false, this,
++                        UserHandle.USER_ALL);
++                resolver.registerContentObserver(Settings.System.getUriFor(
++                        STYLUS_BTN_CUSTOM_KEY_KEYS[i]), false, this,
++                        UserHandle.USER_ALL);
++            }
+             updateSettings();
+         }
+ 
+@@ -2376,6 +2470,199 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         mInputManager.injectInputEvent(upEvent, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
+     }
+ 
++    private void triggerVirtualKeyChord(final int keyCode, final int metaState) {
++        if (keyCode <= KeyEvent.KEYCODE_UNKNOWN) {
++            return;
++        }
++        final long now = SystemClock.uptimeMillis();
++        final boolean hasCtrl = (metaState & KeyEvent.META_CTRL_ON) != 0;
++        final boolean hasShift = (metaState & KeyEvent.META_SHIFT_ON) != 0;
++        final boolean hasAlt = (metaState & KeyEvent.META_ALT_ON) != 0;
++
++        int activeMeta = 0;
++        if (hasCtrl) {
++            activeMeta |= KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
++            mInputManager.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
++                    KeyEvent.KEYCODE_CTRL_LEFT, 0, activeMeta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
++                    KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD),
++                    InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++        }
++        if (hasShift) {
++            activeMeta |= KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
++            mInputManager.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
++                    KeyEvent.KEYCODE_SHIFT_LEFT, 0, activeMeta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
++                    KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD),
++                    InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++        }
++        if (hasAlt) {
++            activeMeta |= KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON;
++            mInputManager.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
++                    KeyEvent.KEYCODE_ALT_LEFT, 0, activeMeta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
++                    KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD),
++                    InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++        }
++
++        final int keyMeta = activeMeta != 0 ? activeMeta : metaState;
++        mInputManager.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
++                keyCode, 0, keyMeta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
++                KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD),
++                InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++        mInputManager.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP,
++                keyCode, 0, keyMeta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
++                KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD),
++                InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++
++        if (hasAlt) {
++            activeMeta &= ~(KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON);
++            mInputManager.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP,
++                    KeyEvent.KEYCODE_ALT_LEFT, 0, activeMeta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
++                    KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD),
++                    InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++        }
++        if (hasShift) {
++            activeMeta &= ~(KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON);
++            mInputManager.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP,
++                    KeyEvent.KEYCODE_SHIFT_LEFT, 0, activeMeta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
++                    KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD),
++                    InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++        }
++        if (hasCtrl) {
++            activeMeta &= ~(KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON);
++            mInputManager.injectInputEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP,
++                    KeyEvent.KEYCODE_CTRL_LEFT, 0, activeMeta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
++                    KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD),
++                    InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
++        }
++    }
++
++    private boolean isLenovoStylusButtonEvent(KeyEvent event) {
++        final InputDevice device = event.getDevice();
++        return device != null
++                && device.getVendorId() == STYLUS_LENOVO_VENDOR_ID
++                && device.getProductId() == STYLUS_LENOVO_PRODUCT_ID;
++    }
++
++    private static boolean isStylusScreenOffAllowedAction(int action) {
++        return action == STYLUS_ACTION_MEDIA_PLAY_PAUSE
++                || action == STYLUS_ACTION_MEDIA_NEXT
++                || action == STYLUS_ACTION_MEDIA_PREVIOUS
++                || action == STYLUS_ACTION_VOLUME_UP
++                || action == STYLUS_ACTION_VOLUME_DOWN;
++    }
++
++    private void performStylusButtonAction(int action, String appPackage, int customKeyCode,
++            int deviceId, int displayId) {
++        final int targetDisplayId = displayId != INVALID_DISPLAY ? displayId : DEFAULT_DISPLAY;
++        switch (action) {
++            case STYLUS_ACTION_NOTHING:
++            case STYLUS_ACTION_PASSTHROUGH:
++                break;
++            case STYLUS_ACTION_UNDO:
++                triggerVirtualKeyChord(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON);
++                break;
++            case STYLUS_ACTION_REDO:
++                triggerVirtualKeyChord(KeyEvent.KEYCODE_Z,
++                        KeyEvent.META_CTRL_ON | KeyEvent.META_SHIFT_ON);
++                break;
++            case STYLUS_ACTION_COPY:
++                triggerVirtualKeyChord(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON);
++                break;
++            case STYLUS_ACTION_PASTE:
++                triggerVirtualKeyChord(KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON);
++                break;
++            case STYLUS_ACTION_BACK:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_BACK);
++                break;
++            case STYLUS_ACTION_HOME:
++                launchHomeFromHotKey(targetDisplayId);
++                break;
++            case STYLUS_ACTION_RECENTS:
++                toggleRecentApps();
++                break;
++            case STYLUS_ACTION_LAST_APP:
++                ActionUtils.switchToLastApp(mContext, mCurrentUserId);
++                break;
++            case STYLUS_ACTION_SCREENSHOT:
++                takeScreenshot(TAKE_SCREENSHOT_FULLSCREEN, SCREENSHOT_KEY_OTHER);
++                break;
++            case STYLUS_ACTION_PARTIAL_SCREENSHOT:
++                takeScreenshot(TAKE_SCREENSHOT_SELECTED_REGION, SCREENSHOT_KEY_OTHER);
++                break;
++            case STYLUS_ACTION_OPEN_NOTES:
++                mInputManagerInternal.handleKeyGestureInKeyGestureController(
++                        new KeyGestureEvent.Builder()
++                                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_OPEN_NOTES)
++                                .setDeviceId(deviceId)
++                                .setKeycodes(new int[]{KEYCODE_STYLUS_BUTTON_TAIL})
++                                .setModifierState(0)
++                                .build());
++                break;
++            case STYLUS_ACTION_PAGE_UP:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_PAGE_UP);
++                break;
++            case STYLUS_ACTION_PAGE_DOWN:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_PAGE_DOWN);
++                break;
++            case STYLUS_ACTION_DPAD_LEFT:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_DPAD_LEFT);
++                break;
++            case STYLUS_ACTION_DPAD_RIGHT:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_DPAD_RIGHT);
++                break;
++            case STYLUS_ACTION_MEDIA_PLAY_PAUSE:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
++                break;
++            case STYLUS_ACTION_MEDIA_NEXT:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_MEDIA_NEXT);
++                break;
++            case STYLUS_ACTION_MEDIA_PREVIOUS:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
++                break;
++            case STYLUS_ACTION_VOLUME_UP:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_VOLUME_UP);
++                break;
++            case STYLUS_ACTION_VOLUME_DOWN:
++                triggerVirtualKeypress(KeyEvent.KEYCODE_VOLUME_DOWN);
++                break;
++            case STYLUS_ACTION_SPLIT_SCREEN:
++                toggleSplitScreen();
++                break;
++            case STYLUS_ACTION_NOTIFICATIONS:
++                toggleNotificationPanel();
++                break;
++            case STYLUS_ACTION_QS_PANEL:
++                toggleQsPanel();
++                break;
++            case STYLUS_ACTION_SLEEP:
++                mPowerManager.goToSleep(SystemClock.uptimeMillis());
++                break;
++            case STYLUS_ACTION_LAUNCH_APP:
++                if (appPackage != null && !appPackage.isEmpty()) {
++                    try {
++                        Intent launchIntent = mContext.getPackageManager()
++                                .getLaunchIntentForPackage(appPackage);
++                        if (launchIntent != null) {
++                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
++                                    | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
++                            startActivityAsUser(launchIntent, UserHandle.CURRENT, targetDisplayId);
++                        } else {
++                            Slog.w(TAG, "Stylus button launch app not found: " + appPackage);
++                        }
++                    } catch (Exception e) {
++                        Slog.w(TAG, "Failed to launch stylus app: " + appPackage, e);
++                    }
++                }
++                break;
++            case STYLUS_ACTION_CUSTOM_KEY:
++                if (customKeyCode > KeyEvent.KEYCODE_UNKNOWN) {
++                    triggerVirtualKeypress(customKeyCode);
++                }
++                break;
++            default:
++                break;
++        }
++    }
++
+     private void performKeyAction(Action action, KeyEvent event) {
+         // By default, pass INVOCATION_TYPE_UNKNOWN to launch assistant.
+         performKeyAction(action, event, AssistUtils.INVOCATION_TYPE_UNKNOWN);
+@@ -3677,6 +3964,20 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             mStylusButtonsEnabled = Settings.Secure.getIntForUser(resolver,
+                     Secure.STYLUS_BUTTONS_ENABLED, 1, UserHandle.USER_CURRENT) == 1;
+             mInputManagerInternal.setStylusButtonMotionEventsEnabled(mStylusButtonsEnabled);
++            mStylusBtnCustomEnabled = Settings.System.getIntForUser(resolver,
++                    STYLUS_BTN_CUSTOM_ENABLED, 1, UserHandle.USER_CURRENT) != 0;
++            mStylusBtnHapticFeedback = Settings.System.getIntForUser(resolver,
++                    STYLUS_BTN_HAPTIC_FEEDBACK, 1, UserHandle.USER_CURRENT) != 0;
++            for (int i = 0; i < STYLUS_BTN_ACTION_KEYS.length; i++) {
++                mStylusBtnActions[i] = Settings.System.getIntForUser(resolver,
++                        STYLUS_BTN_ACTION_KEYS[i], STYLUS_BTN_DEFAULT_ACTIONS[i],
++                        UserHandle.USER_CURRENT);
++                mStylusBtnApps[i] = Settings.System.getStringForUser(resolver,
++                        STYLUS_BTN_APP_KEYS[i], UserHandle.USER_CURRENT);
++                mStylusBtnCustomKeys[i] = Settings.System.getIntForUser(resolver,
++                        STYLUS_BTN_CUSTOM_KEY_KEYS[i], KeyEvent.KEYCODE_E,
++                        UserHandle.USER_CURRENT);
++            }
+             mGlobalActionsOnLockEnable = Settings.System.getIntForUser(resolver,
+                     Settings.System.LOCKSCREEN_ENABLE_POWER_MENU, 1,
+                     UserHandle.USER_CURRENT) != 0;
+@@ -5863,6 +6164,48 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             case KeyEvent.KEYCODE_F20:
+             case KeyEvent.KEYCODE_F21:
+             case KeyEvent.KEYCODE_F22:
++                if (isLenovoStylusButtonEvent(event)) {
++                    if (keyCode == KeyEvent.KEYCODE_F22 || !mStylusButtonsEnabled) {
++                        // F22 is PEN_BT_DISCONNECT (sleep notification); always suppress.
++                        result &= ~ACTION_PASS_TO_USER;
++                        break;
++                    }
++                    if (mStylusBtnCustomEnabled) {
++                        final int slot = keyCode - KeyEvent.KEYCODE_F17;
++                        final int action;
++                        final String appPkg;
++                        final int customKey;
++                        synchronized (mLock) {
++                            action = mStylusBtnActions[slot];
++                            appPkg = mStylusBtnApps[slot];
++                            customKey = mStylusBtnCustomKeys[slot];
++                        }
++                        if (action == STYLUS_ACTION_PASSTHROUGH) {
++                            if (down && !canceled && interactive && mStylusBtnHapticFeedback
++                                    && event.getRepeatCount() == 0) {
++                                useHapticFeedback = true;
++                            }
++                            if (!enableNew25q2Keycodes()) {
++                                result &= ~ACTION_PASS_TO_USER;
++                            }
++                        } else {
++                            result &= ~ACTION_PASS_TO_USER;
++                            if (down && !canceled && event.getRepeatCount() == 0
++                                    && action != STYLUS_ACTION_NOTHING
++                                    && (interactive || isStylusScreenOffAllowedAction(action))) {
++                                if (mStylusBtnHapticFeedback) {
++                                    useHapticFeedback = true;
++                                }
++                                final int devId = event.getDeviceId();
++                                final int dispId = displayId;
++                                mHandler.post(() -> performStylusButtonAction(
++                                        action, appPkg, customKey, devId, dispId));
++                            }
++                        }
++                        break;
++                    }
++                }
++                // fall through for non-stylus devices or when customization is off
+             case KeyEvent.KEYCODE_F23:
+             case KeyEvent.KEYCODE_F24:
+                 if (!enableNew25q2Keycodes()) {
+diff --git a/services/core/java/com/android/server/wm/DisplayContent.java b/services/core/java/com/android/server/wm/DisplayContent.java
+index 535bdf6fdb0a651f4a48139b02287142c9d2fcc6..6b97ad36ed6fdb3330d7c66399cba56a56266e6c 100644
+--- a/services/core/java/com/android/server/wm/DisplayContent.java
++++ b/services/core/java/com/android/server/wm/DisplayContent.java
+@@ -4370,6 +4370,33 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+         return mImeInputTarget;
+     }
+ 
++    /**
++     * Returns an active IME input target on another display that falls back to {@code host}
++     * (e.g. a virtual display with {@link WindowManager#DISPLAY_IME_POLICY_FALLBACK_DISPLAY}
++     * showing its IME on the default display via {@link #mRemoteInsetsControlTarget}).
++     */
++    @Nullable
++    InputTarget getFallbackImeInputTarget(@Nullable InsetsControlTarget host) {
++        if (host == null || host != mRemoteInsetsControlTarget) {
++            return null;
++        }
++        final InputTarget[] result = new InputTarget[1];
++        mWmService.mRoot.forAllDisplays(dc -> {
++            if (result[0] != null || dc == this) {
++                return;
++            }
++            final InputTarget candidate = dc.getImeInputTarget();
++            if (candidate == null) {
++                return;
++            }
++            final WindowState win = candidate.getWindowState();
++            if (win != null && win.isAttached() && dc.getImeHost(win) == host) {
++                result[0] = candidate;
++            }
++        });
++        return result[0];
++    }
++
+     /** Returns the target which controls the visibility and animation of the IME window. */
+     @Nullable
+     InsetsControlTarget getImeControlTarget() {
+@@ -4525,11 +4552,16 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+                         targetWin.isVisible() /* visible */, false /* removed */, mDisplayId);
+             }
+         } else if (mImeControlTarget != null && mImeControlTarget == mRemoteInsetsControlTarget) {
+-            // TODO(b/421886264) Verify the case when the current display policy doesn't allow
+-            //  showing the IME and use default display remoteInsetsControlTarget instead.
+-            // The IME is not visible by definition of WindowInsets.Type.defaultVisible()
+-            mImeControlTarget.setImeInputTargetRequestedVisibility(false /* visible */,
+-                    null /* statsToken */);
++            // Do not force-hide the shared RemoteInsetsControlTarget when another display
++            // (e.g. a fallback-IME virtual display) is currently the active IME input target
++            // hosted by this remote target.
++            if (getFallbackImeInputTarget(mRemoteInsetsControlTarget) == null) {
++                // TODO(b/421886264) Verify the case when the current display policy doesn't allow
++                //  showing the IME and use default display remoteInsetsControlTarget instead.
++                // The IME is not visible by definition of WindowInsets.Type.defaultVisible()
++                mImeControlTarget.setImeInputTargetRequestedVisibility(false /* visible */,
++                        null /* statsToken */);
++            }
+         }
+         if (refreshImeSecureFlag(getPendingTransaction())) {
+             mWmService.requestTraversal();
+diff --git a/services/core/java/com/android/server/wm/ImeInsetsSourceProvider.java b/services/core/java/com/android/server/wm/ImeInsetsSourceProvider.java
+index 3ecc4aa63041fc659ddabf01b259ad25059d9af6..88d2cf6ba9daf653c0e0dc5d913649e187d099c0 100644
+--- a/services/core/java/com/android/server/wm/ImeInsetsSourceProvider.java
++++ b/services/core/java/com/android/server/wm/ImeInsetsSourceProvider.java
+@@ -374,6 +374,9 @@ final class ImeInsetsSourceProvider extends InsetsSourceProvider {
+             // IME input target to update IME request state. For example, switch from a task
+             // with showing IME to a split-screen task without showing IME.
+             InputTarget imeInputTarget = mDisplayContent.getImeInputTarget();
++            if (imeInputTarget == null) {
++                imeInputTarget = mDisplayContent.getFallbackImeInputTarget(target);
++            }
+             if (imeInputTarget != target && imeInputTarget != null
+                     && imeInputTarget.isRequestedVisible(WindowInsets.Type.ime())
+                     != target.isRequestedVisible(WindowInsets.Type.ime())) {
+@@ -512,10 +515,12 @@ final class ImeInsetsSourceProvider extends InsetsSourceProvider {
+             final IBinder windowToken;
+             if (controlTarget.getWindowToken() != null) {
+                 windowToken = controlTarget.getWindowToken();
+-            } else if (mDisplayContent.getImeInputTarget() != null) {
+-                windowToken = mDisplayContent.getImeInputTarget().getWindowToken();
+             } else {
+-                windowToken = null;
++                InputTarget imeInputTarget = mDisplayContent.getImeInputTarget();
++                if (imeInputTarget == null) {
++                    imeInputTarget = mDisplayContent.getFallbackImeInputTarget(controlTarget);
++                }
++                windowToken = imeInputTarget != null ? imeInputTarget.getWindowToken() : null;
+             }
+             ImeTracker.forLogging().onProgress(finalStatsToken,
+                     ImeTracker.PHASE_WM_POSTING_CHANGED_IME_VISIBILITY);
+diff --git a/services/core/java/com/android/server/wm/RootWindowContainer.java b/services/core/java/com/android/server/wm/RootWindowContainer.java
+index 930e1d173963a037b735190a3cbe6a8109e3de58..073de5b051a33c559bf5054a960ac686935fc4e1 100644
+--- a/services/core/java/com/android/server/wm/RootWindowContainer.java
++++ b/services/core/java/com/android/server/wm/RootWindowContainer.java
+@@ -1334,6 +1334,12 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
+                     : getDefaultTaskDisplayArea();
+         }
+ 
++        if (shouldDelaySetupWizardUntilUserUnlocked(userId, taskDisplayArea)) {
++            Slog.d(TAG, "Deferring primary home until user " + userId
++                    + " is unlocked during initial setup");
++            return false;
++        }
++
+         // When display content mode management flag is enabled, the task display area is marked as
+         // removed when switching from extended display to mirroring display. We need to restart the
+         // task display area before starting the home.
+@@ -1386,6 +1392,21 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
+         return true;
+     }
+ 
++    @VisibleForTesting
++    boolean shouldDelaySetupWizardUntilUserUnlocked(int userId,
++            TaskDisplayArea taskDisplayArea) {
++        if (taskDisplayArea != getDefaultTaskDisplayArea()
++                || !mService.mContext.getResources().getBoolean(
++                        com.android.internal.R.bool.config_delaySetupWizardUntilUserUnlocked)) {
++            return false;
++        }
++
++        final boolean deviceProvisioned = Settings.Global.getInt(
++                mService.mContext.getContentResolver(),
++                Settings.Global.DEVICE_PROVISIONED, 0) != 0;
++        return !deviceProvisioned && !StorageManager.isCeStorageUnlocked(userId);
++    }
++
+     /**
+      * This resolves the home activity info.
+      *
+diff --git a/services/core/java/com/android/server/wm/WindowManagerService.java b/services/core/java/com/android/server/wm/WindowManagerService.java
+index b6393802aa3a05a51ea618747e5ec183e7ebb73b..79e6cfb4ce58bddfa518dada11b8c7ccb66093be 100644
+--- a/services/core/java/com/android/server/wm/WindowManagerService.java
++++ b/services/core/java/com/android/server/wm/WindowManagerService.java
+@@ -8452,16 +8452,35 @@ public class WindowManagerService extends IWindowManager.Stub
+                     if (imeInputTargetWindow != null) {
+                         final InsetsControlTarget fallback = imeInputTarget.getDisplayContent()
+                                 .getImeHost(imeInputTargetWindow);
++                        final int currentDisplayId = imeInputTarget.getDisplayContent()
++                                .getDisplayId();
+                         if (imeInputTargetWindow != fallback) {
+                             // fallback should be the RemoteInsetsControlTarget of the
+                             // default display
+-                            final int currentDisplayId = imeInputTarget.getDisplayContent()
+-                                    .getDisplayId();
+                             mRoot.forAllDisplays(display -> {
+                                 if (display.getDisplayId() != currentDisplayId) {
+                                     display.setImeInputTarget(null /* target */);
+                                 }
+                             });
++                        } else {
++                            // Focus moved back to a local-IME display; clear any stale input
++                            // target on secondary displays sharing this display's remote target.
++                            final InsetsControlTarget localRemoteTarget =
++                                    imeInputTarget.getDisplayContent().mRemoteInsetsControlTarget;
++                            if (localRemoteTarget != null) {
++                                mRoot.forAllDisplays(display -> {
++                                    if (display.getDisplayId() == currentDisplayId) {
++                                        return;
++                                    }
++                                    final InputTarget other = display.getImeInputTarget();
++                                    final WindowState otherWin =
++                                            other != null ? other.getWindowState() : null;
++                                    if (otherWin != null
++                                            && display.getImeHost(otherWin) == localRemoteTarget) {
++                                        display.setImeInputTarget(null /* target */);
++                                    }
++                                });
++                            }
+                         }
+                     }
+                 }
+diff --git a/services/tests/mockingservicestests/src/com/android/server/crashrecovery/Android.bp b/services/tests/mockingservicestests/src/com/android/server/crashrecovery/Android.bp
+index 16adf8f8c7fed9dabdd13a5376df6c70bb41efc5..57cf2363ead374adb0ff7bdb6d5a54bbd65d4992 100644
+--- a/services/tests/mockingservicestests/src/com/android/server/crashrecovery/Android.bp
++++ b/services/tests/mockingservicestests/src/com/android/server/crashrecovery/Android.bp
+@@ -59,7 +59,7 @@ android_test {
+         "device-tests",
+         "mts-crashrecovery",
+     ],
+-    min_sdk_version: "36",
++    min_sdk_version: "35",
+ 
+     // Test coverage system runs on different devices. Need to
+     // compile for all architecture.
+diff --git a/services/tests/mockingservicestests/src/com/android/server/rollback/Android.bp b/services/tests/mockingservicestests/src/com/android/server/rollback/Android.bp
+index 7c02370ef75889a9c66f8b9f0e9dcb30efe53587..eca426380181cccd68239b919ff65125ccf8ced9 100644
+--- a/services/tests/mockingservicestests/src/com/android/server/rollback/Android.bp
++++ b/services/tests/mockingservicestests/src/com/android/server/rollback/Android.bp
+@@ -57,7 +57,7 @@ android_test {
+         "device-tests",
+         "mts-crashrecovery",
+     ],
+-    min_sdk_version: "36",
++    min_sdk_version: "35",
+ 
+     // Test coverage system runs on different devices. Need to
+     // compile for all architecture.
+diff --git a/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java b/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java
+index 2ee9305b93bc1055a5ca5dbf0745f49cca0c986d..d0e215357a353ded93252812020617764de2559f 100644
+--- a/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java
++++ b/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java
+@@ -82,6 +82,7 @@ import android.os.RemoteException;
+ import android.os.UserHandle;
+ import android.platform.test.annotations.EnableFlags;
+ import android.platform.test.annotations.Presubmit;
++import android.provider.Settings;
+ import android.util.Pair;
+ import android.view.DisplayInfo;
+ 
+@@ -1016,6 +1017,47 @@ public class RootWindowContainerTests extends WindowTestsBase {
+         assertTrue(secondDisplay.getTopRootTask().isActivityTypeHome());
+     }
+ 
++    @Test
++    public void testDelaySetupWizardUntilUserUnlocked_unprovisionedAndLocked() {
++        final Resources resources = mContext.getResources();
++        spyOn(resources);
++        doReturn(true).when(resources).getBoolean(
++                com.android.internal.R.bool.config_delaySetupWizardUntilUserUnlocked);
++        final int originalProvisioned = Settings.Global.getInt(mContext.getContentResolver(),
++                Settings.Global.DEVICE_PROVISIONED, 0);
++        try {
++            Settings.Global.putInt(mContext.getContentResolver(),
++                    Settings.Global.DEVICE_PROVISIONED, 0);
++
++            // An invalid user id has no unlocked CE storage in the host-side test environment.
++            assertTrue(mRootWindowContainer.shouldDelaySetupWizardUntilUserUnlocked(
++                    -1, mRootWindowContainer.getDefaultTaskDisplayArea()));
++        } finally {
++            Settings.Global.putInt(mContext.getContentResolver(),
++                    Settings.Global.DEVICE_PROVISIONED, originalProvisioned);
++        }
++    }
++
++    @Test
++    public void testDelaySetupWizardUntilUserUnlocked_provisionedDeviceNotDelayed() {
++        final Resources resources = mContext.getResources();
++        spyOn(resources);
++        doReturn(true).when(resources).getBoolean(
++                com.android.internal.R.bool.config_delaySetupWizardUntilUserUnlocked);
++        final int originalProvisioned = Settings.Global.getInt(mContext.getContentResolver(),
++                Settings.Global.DEVICE_PROVISIONED, 0);
++        try {
++            Settings.Global.putInt(mContext.getContentResolver(),
++                    Settings.Global.DEVICE_PROVISIONED, 1);
++
++            assertFalse(mRootWindowContainer.shouldDelaySetupWizardUntilUserUnlocked(
++                    -1, mRootWindowContainer.getDefaultTaskDisplayArea()));
++        } finally {
++            Settings.Global.putInt(mContext.getContentResolver(),
++                    Settings.Global.DEVICE_PROVISIONED, originalProvisioned);
++        }
++    }
++
+     /**
+      * Tests that home activities won't be started before booting when display added.
+      */
+diff --git a/tests/PackageWatchdog/Android.bp b/tests/PackageWatchdog/Android.bp
+index 61d4e02d6da8a91b7b964645334466eaf3186a24..b3d04a6a5a6404be80a7148c8c7460261a7d67b1 100644
+--- a/tests/PackageWatchdog/Android.bp
++++ b/tests/PackageWatchdog/Android.bp
+@@ -56,7 +56,7 @@ android_test {
+         "device-tests",
+         "mts-crashrecovery",
+     ],
+-    min_sdk_version: "36",
++    min_sdk_version: "35",
+ 
+     // Test coverage system runs on different devices. Need to
+     // compile for all architecture.

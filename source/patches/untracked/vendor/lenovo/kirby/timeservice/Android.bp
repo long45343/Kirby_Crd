@@ -1,0 +1,13 @@
+// Restore the stock Qualcomm Android-to-genoff/RTC writeback receiver.
+// Re-sign with this ROM's platform key so seapp_contexts selects
+// vendor_timeservice_app; do not reuse the stock oat/vdex files.
+android_app_import {
+    name: "TimeService",
+    owner: "lenovo",
+    apk: "TimeService.apk",
+    certificate: "platform",
+    dex_preopt: {
+        enabled: false,
+    },
+    soc_specific: true,
+}

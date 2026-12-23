@@ -1,0 +1,15 @@
+/.local/
+__pycache__/
+*.pyc
+*.zip
+*.tar.gz
+*.img
+*.apk
+*.exe
+*.dll
+*.ko
+*.pem
+*.pk8
+*.so
+*.bin
+*.log

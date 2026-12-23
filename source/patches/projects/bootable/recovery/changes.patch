@@ -1,0 +1,724 @@
+diff --git a/fastboot/fastboot.cpp b/fastboot/fastboot.cpp
+index 13b35938063b1a254726f018440fb16b6dd98f3f..f6298a0569f3724e61f9c42e0821778f0d0481a0 100644
+--- a/fastboot/fastboot.cpp
++++ b/fastboot/fastboot.cpp
+@@ -37,12 +37,24 @@ static const std::vector<std::pair<std::string, Device::BuiltinAction>> kFastboo
+   { "Power off", Device::SHUTDOWN_FROM_FASTBOOT },
+ };
+ 
++static std::string GetFastbootProductName() {
++  std::string lineage_device = android::base::GetProperty("ro.lineage.device", "");
++  std::string product_device = android::base::GetProperty("ro.product.device", "");
++  if (lineage_device.empty()) {
++    return product_device;
++  }
++  if (product_device.empty() || product_device == lineage_device) {
++    return lineage_device;
++  }
++  return lineage_device + " (" + product_device + ")";
++}
++
+ void FillDefaultFastbootLines(std::vector<std::string>& title_lines) {
+   std::string bootloader_version = android::base::GetProperty("ro.bootloader", "");
+   std::string baseband_version = android::base::GetProperty("ro.build.expect.baseband", "");
+   std::string hw_version = android::base::GetProperty(
+       "ro.boot.hardware.revision", android::base::GetProperty("ro.revision", ""));
+-  title_lines.push_back("Product name - " + android::base::GetProperty("ro.product.device", ""));
++  title_lines.push_back("Product name - " + GetFastbootProductName());
+   if (!android::base::EqualsIgnoreCase(bootloader_version, "unknown")) {
+     title_lines.push_back("Bootloader version - " + bootloader_version);
+   }
+diff --git a/install/Android.bp b/install/Android.bp
+index c9fe1c98968aed95980277b6865b6bfc5127def6..db66b217b0329a8e12995ce04862acf0dc79d05a 100644
+--- a/install/Android.bp
++++ b/install/Android.bp
+@@ -71,6 +71,15 @@ cc_test_host {
+     ],
+ }
+ 
++cc_test_host {
++    name: "updater_output_host_test",
++    srcs: [
++        "updater_output.cpp",
++        "updater_output_test.cpp",
++    ],
++    local_include_dirs: ["include"],
++}
++
+ cc_defaults {
+     name: "libspl_check_defaults",
+     static_libs: [
+@@ -110,6 +119,7 @@ cc_library_static {
+         "virtiofs_install.cpp",
+         "install.cpp",
+         "snapshot_utils.cpp",
++        "updater_output.cpp",
+         "wipe_data.cpp",
+         "wipe_device.cpp",
+         "spl_check.cpp",
+diff --git a/install/adb_install.cpp b/install/adb_install.cpp
+index 24b937b3d6deeebd101147b2c3db43d5fa831707..4d2cd391bec155c4f74a1347461f080dba5514f2 100644
+--- a/install/adb_install.cpp
++++ b/install/adb_install.cpp
+@@ -353,12 +353,20 @@ static void CreateMinadbdServiceAndExecuteCommands(
+ }
+ 
+ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinAction* reboot_action) {
++  constexpr useconds_t kUsbDisconnectDwellUs = 300000;
+   // Save the usb state to restore after the sideload operation.
+   std::string usb_state = android::base::GetProperty("sys.usb.state", "none");
+-  // Clean up state and stop adbd.
+-  if (usb_state != "none" && !SetUsbConfig("none")) {
+-    LOG(ERROR) << "Failed to clear USB config";
+-    return INSTALL_ERROR;
++  // Clean up state and stop adbd, then leave a brief disconnect dwell so the host xHCI
++  // reliably re-enumerates when adb and sideload share the same VID:PID (18D1:D001).
++  if (usb_state != "none") {
++    if (!SetUsbConfig("none")) {
++      LOG(ERROR) << "Failed to clear USB config";
++      return INSTALL_ERROR;
++    }
++    usleep(kUsbDisconnectDwellUs);
++  } else {
++    (void)android::base::WriteStringToFile("none\n", "/config/usb_gadget/g1/UDC");
++    usleep(kUsbDisconnectDwellUs);
+   }
+ 
+   RecoveryUI* ui = device->GetUI();
+@@ -402,6 +410,7 @@ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinActi
+   }
+ 
+   if (usb_state != "none") {
++    usleep(kUsbDisconnectDwellUs);
+     if (!SetUsbConfig(usb_state)) {
+       LOG(ERROR) << "Failed to set USB config to " << usb_state;
+     }
+diff --git a/install/install.cpp b/install/install.cpp
+index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da565eaceea 100644
+--- a/install/install.cpp
++++ b/install/install.cpp
+@@ -27,6 +27,7 @@
+ #include <unistd.h>
+ 
+ #include <algorithm>
++#include <array>
+ #include <atomic>
+ #include <chrono>
+ #include <condition_variable>
+@@ -45,6 +46,7 @@
+ #include <android-base/stringprintf.h>
+ #include <android-base/strings.h>
+ #include <android-base/unique_fd.h>
++#include <selinux/selinux.h>
+ 
+ #include "bootloader_message/bootloader_message.h"
+ #include "install/snapshot_utils.h"
+@@ -57,6 +59,7 @@
+ #include "otautil/sysutil.h"
+ #include "otautil/verifier.h"
+ #include "private/setup_commands.h"
++#include "private/updater_output.h"
+ #include "recovery_ui/device.h"
+ #include "recovery_ui/ui.h"
+ #include "recovery_utils/roots.h"
+@@ -84,6 +87,120 @@ static constexpr auto&& RELEASE_KEYS_TAG = "release-keys";
+ // If brick packages are smaller than |MEMORY_PACKAGE_LIMIT|, read the entire package into memory
+ static constexpr size_t MEMORY_PACKAGE_LIMIT = 1024 * 1024;
+ 
++// A verified non-A/B updater already executes as Recovery and can write raw block devices. Some
++// add-on installers instead update mounted filesystems, which the production user Recovery policy
++// deliberately blocks. Devices may opt in to a tightly bracketed permissive interval for a
++// package that passed whole-file signature verification. A guardian process restores Enforcing if
++// the Recovery process exits unexpectedly while the updater is running.
++class ScopedVerifiedNonAbUpdaterPermissive {
++ public:
++  ScopedVerifiedNonAbUpdaterPermissive(bool enabled, int updater_pipe_read_fd,
++                                       int updater_pipe_write_fd) {
++    if (!enabled) {
++      ready_ = true;
++      return;
++    }
++
++    int enforcing = security_getenforce();
++    if (enforcing == 0) {
++      ready_ = true;
++      return;
++    }
++    if (enforcing != 1) {
++      PLOG(ERROR) << "Failed to read SELinux enforcement state";
++      return;
++    }
++
++    if (!android::base::Pipe(&guardian_read_, &guardian_write_)) {
++      PLOG(ERROR) << "Failed to create SELinux guardian pipe";
++      return;
++    }
++
++    guardian_pid_ = fork();
++    if (guardian_pid_ == -1) {
++      PLOG(ERROR) << "Failed to fork SELinux guardian";
++      guardian_read_.reset();
++      guardian_write_.reset();
++      return;
++    }
++    if (guardian_pid_ == 0) {
++      CloseInheritedUpdaterPipeFdsForGuardian(updater_pipe_read_fd, updater_pipe_write_fd);
++      guardian_write_.reset();
++      char value;
++      while (TEMP_FAILURE_RETRY(read(guardian_read_.get(), &value, sizeof(value))) > 0) {
++      }
++      _exit(security_setenforce(1) == 0 ? EXIT_SUCCESS : EXIT_FAILURE);
++    }
++
++    guardian_read_.reset();
++    if (security_setenforce(0) != 0) {
++      PLOG(ERROR) << "Failed to make verified non-A/B updater interval permissive";
++      guardian_write_.reset();
++      WaitForGuardian();
++      return;
++    }
++
++    LOG(INFO) << "SELinux permissive interval started for verified non-A/B updater";
++    enforcement_changed_ = true;
++    ready_ = true;
++  }
++
++  ~ScopedVerifiedNonAbUpdaterPermissive() {
++    Restore();
++  }
++
++  bool ready() const {
++    return ready_;
++  }
++
++  bool Restore() {
++    if (restore_complete_) {
++      return restoration_succeeded_;
++    }
++
++    const bool must_restore_enforcing = enforcement_changed_;
++    if (enforcement_changed_) {
++      if (security_setenforce(1) != 0) {
++        PLOG(ERROR) << "Failed to restore SELinux Enforcing after non-A/B updater";
++      } else {
++        LOG(INFO) << "SELinux Enforcing restored after verified non-A/B updater";
++      }
++      enforcement_changed_ = false;
++    }
++    guardian_write_.reset();
++    WaitForGuardian();
++
++    if (must_restore_enforcing && security_getenforce() != 1) {
++      LOG(ERROR) << "SELinux did not return to Enforcing after verified non-A/B updater";
++      restoration_succeeded_ = false;
++    }
++    restore_complete_ = true;
++    return restoration_succeeded_;
++  }
++
++ private:
++  void WaitForGuardian() {
++    if (guardian_pid_ <= 0) {
++      return;
++    }
++    int status;
++    if (TEMP_FAILURE_RETRY(waitpid(guardian_pid_, &status, 0)) == -1) {
++      PLOG(ERROR) << "Failed to wait for SELinux guardian";
++    } else if (!WIFEXITED(status) || WEXITSTATUS(status) != EXIT_SUCCESS) {
++      LOG(ERROR) << "SELinux guardian failed to restore Enforcing";
++    }
++    guardian_pid_ = -1;
++  }
++
++  bool ready_ = false;
++  bool enforcement_changed_ = false;
++  bool restore_complete_ = false;
++  bool restoration_succeeded_ = true;
++  pid_t guardian_pid_ = -1;
++  android::base::unique_fd guardian_read_;
++  android::base::unique_fd guardian_write_;
++};
++
+ static std::condition_variable finish_log_temperature;
+ static bool isInStringList(const std::string& target_token, const std::string& str_list,
+                            const std::string& deliminator);
+@@ -388,7 +505,7 @@ static bool PerformPowerwashIfRequired(ZipArchiveHandle zip, Device *device) {
+ }
+ 
+ // If the package contains an update binary, extract it and run it.
+-static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
++static InstallResult TryUpdateBinary(Package* package, bool package_verified, bool* wipe_cache,
+                                      std::vector<std::string>* log_buffer, int retry_count,
+                                      int* max_temperature, Device* device) {
+   auto ui = device->GetUI();
+@@ -396,7 +513,8 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+   auto zip = package->GetZipArchiveHandle();
+   bool has_metadata = ReadMetadataFromPackage(zip, &metadata);
+ 
+-  const bool package_is_ab = has_metadata && get_value(metadata, "ota-type") == OtaTypeToString(OtaType::AB);
++  const bool package_is_ab =
++      has_metadata && get_value(metadata, "ota-type") == OtaTypeToString(OtaType::AB);
+   if (package_is_ab && !IsCancelUpdateSafe(device)) {
+     if (!IsCancelUpdateSafe(device)) {
+       if (!ask_to_cancel_ota(device)) {
+@@ -525,6 +643,23 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+     return INSTALL_CORRUPT;
+   }
+ 
++  const bool allow_verified_nonab_permissive =
++      !package_is_ab && package_verified &&
++      android::base::GetBoolProperty("ro.recovery.allow_verified_nonab_permissive", false);
++  ScopedVerifiedNonAbUpdaterPermissive updater_selinux_scope(allow_verified_nonab_permissive,
++                                                             pipe_read.get(), pipe_write.get());
++  if (!updater_selinux_scope.ready()) {
++    log_buffer->push_back(android::base::StringPrintf("error: %d", kUpdateBinaryCommandFailure));
++    return INSTALL_ERROR;
++  }
++
++  android::base::unique_fd updater_output_read, updater_output_write;
++  if (!package_is_ab && !android::base::Pipe(&updater_output_read, &updater_output_write)) {
++    PLOG(ERROR) << "Failed to create updater output pipe";
++    log_buffer->push_back(android::base::StringPrintf("error: %d", kUpdateBinaryCommandFailure));
++    return INSTALL_ERROR;
++  }
++
+   pid_t pid = fork();
+   if (pid == -1) {
+     PLOG(ERROR) << "Failed to fork update binary";
+@@ -536,6 +671,15 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+     umask(022);
+     pipe_read.reset();
+ 
++    if (!package_is_ab) {
++      updater_output_read.reset();
++      if (dup2(updater_output_write.get(), STDOUT_FILENO) == -1 ||
++          dup2(updater_output_write.get(), STDERR_FILENO) == -1) {
++        _exit(EXIT_FAILURE);
++      }
++      updater_output_write.reset();
++    }
++
+     // Convert the std::string vector to a NULL-terminated char* vector suitable for execv.
+     auto chr_args = StringVectorToNullTerminatedArray(args);
+     execv(chr_args[0], chr_args.data());
+@@ -546,6 +690,39 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+     _exit(EXIT_FAILURE);
+   }
+   pipe_write.reset();
++  updater_output_write.reset();
++
++  std::atomic<bool> fatal_updater_output(false);
++  std::atomic<bool> updater_finished(false);
++  std::thread updater_output_logger;
++  if (!package_is_ab) {
++    updater_output_logger = std::thread(
++        [fd = std::move(updater_output_read), &fatal_updater_output, &updater_finished]() mutable {
++          static constexpr size_t kScanCarryBytes = 64;
++          std::string carry;
++          bool read_succeeded =
++              ConsumeUpdaterOutput(fd.get(), updater_finished, [&](std::string_view output) {
++                if (!android::base::WriteFully(STDOUT_FILENO, output.data(), output.size())) {
++                  PLOG(ERROR) << "Failed to copy updater output into Recovery log";
++                }
++
++                std::string scan_buffer = carry;
++                scan_buffer.append(output);
++                if (UpdaterOutputHasFatalError(scan_buffer)) {
++                  fatal_updater_output.store(true);
++                }
++                if (scan_buffer.size() > kScanCarryBytes) {
++                  carry = scan_buffer.substr(scan_buffer.size() - kScanCarryBytes);
++                } else {
++                  carry = std::move(scan_buffer);
++                }
++              });
++          if (!read_succeeded) {
++            PLOG(ERROR) << "Failed to read updater output";
++            fatal_updater_output.store(true);
++          }
++        });
++  }
+ 
+   std::atomic<bool> logger_finished(false);
+   std::thread temperature_logger(log_max_temperature, max_temperature, std::ref(logger_finished));
+@@ -613,14 +790,29 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+ 
+   int status;
+   waitpid(pid, &status, 0);
++  updater_finished.store(true);
++
++  if (updater_output_logger.joinable()) {
++    updater_output_logger.join();
++  }
++  bool updater_selinux_restored = updater_selinux_scope.Restore();
+ 
+   logger_finished.store(true);
+   finish_log_temperature.notify_one();
+   temperature_logger.join();
+ 
++  if (!updater_selinux_restored) {
++    log_buffer->push_back(android::base::StringPrintf("error: %d", kUpdateBinaryCommandFailure));
++    return INSTALL_ERROR;
++  }
+   if (retry_update) {
+     return INSTALL_RETRY;
+   }
++  if (fatal_updater_output.load()) {
++    LOG(ERROR) << "Updater emitted a fatal write or permission error";
++    log_buffer->push_back(android::base::StringPrintf("error: %d", kUpdateBinaryCommandFailure));
++    return INSTALL_ERROR;
++  }
+   if (WIFEXITED(status)) {
+     if (WEXITSTATUS(status) != EXIT_SUCCESS) {
+       LOG(ERROR) << "Error in " << package_path << " (status " << WEXITSTATUS(status) << ")";
+@@ -652,14 +844,14 @@ static InstallResult VerifyAndInstallPackage(Package* package, bool* wipe_cache,
+   ui->SetProgressType(RecoveryUI::DETERMINATE);
+   ui->ShowProgress(VERIFICATION_PROGRESS_FRACTION, VERIFICATION_PROGRESS_TIME);
+ 
+-  /*
+-  if (!verify_package(package, ui)) {
++  // Verify package.
++  bool package_verified = verify_package(package, ui);
++  if (!package_verified) {
+     log_buffer->push_back(android::base::StringPrintf("error: %d", kZipVerificationFailure));
+     if (!ui->IsTextVisible() || !ask_to_continue_unverified(ui->GetDevice())) {
+         return INSTALL_CORRUPT;
+     }
+   }
+-   */
+ 
+   // Verify and install the contents of the package.
+   ui->Print("Installing update...\n");
+@@ -667,8 +859,8 @@ static InstallResult VerifyAndInstallPackage(Package* package, bool* wipe_cache,
+     ui->Print("Retry attempt: %d\n", retry_count);
+   }
+   ui->SetEnableReboot(false);
+-  auto result =
+-      TryUpdateBinary(package, wipe_cache, log_buffer, retry_count, max_temperature, device);
++  auto result = TryUpdateBinary(package, package_verified, wipe_cache, log_buffer, retry_count,
++                                max_temperature, device);
+   ui->SetEnableReboot(true);
+   ui->Print("\n");
+ 
+diff --git a/minui/graphics_drm_qti.cpp b/minui/graphics_drm_qti.cpp
+index aa7dadb64a424fc8a5da624dc1b12303bdba7c16..13d4120b8759b90b11d7deee4736b1d2efc8b836 100644
+--- a/minui/graphics_drm_qti.cpp
++++ b/minui/graphics_drm_qti.cpp
+@@ -47,11 +47,13 @@
+ #include <poll.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <sys/mman.h>
+ #include <sys/types.h>
+ #include <unistd.h>
+ 
+ #include <memory>
++#include <vector>
+ 
+ #include <android-base/macros.h>
+ #include <android-base/properties.h>
+@@ -164,6 +166,48 @@ static int find_plane_prop_id(uint32_t obj_id, const char* prop_name, Plane* pla
+   return 0;
+ }
+ 
++static int find_crtc_index(const drmModeRes* resources, uint32_t crtc_id) {
++  for (int i = 0; i < resources->count_crtcs; ++i) {
++    if (resources->crtcs[i] == crtc_id) {
++      return i;
++    }
++  }
++  return -1;
++}
++
++static uint64_t get_object_prop_value(int fd, uint32_t object_id, uint32_t object_type,
++                                      const char* prop_name, bool* found) {
++  uint64_t value = 0;
++  drmModeObjectProperties* props = drmModeObjectGetProperties(fd, object_id, object_type);
++  if (!props) {
++    if (found) *found = false;
++    return 0;
++  }
++
++  for (uint32_t i = 0; i < props->count_props; ++i) {
++    drmModePropertyRes* prop = drmModeGetProperty(fd, props->props[i]);
++    if (!prop) {
++      continue;
++    }
++    if (!strcmp(prop->name, prop_name)) {
++      value = props->prop_values[i];
++      if (found) *found = true;
++      drmModeFreeProperty(prop);
++      drmModeFreeObjectProperties(props);
++      return value;
++    }
++    drmModeFreeProperty(prop);
++  }
++
++  drmModeFreeObjectProperties(props);
++  if (found) *found = false;
++  return 0;
++}
++
++static uint64_t get_plane_type(int fd, uint32_t plane_id, bool* found) {
++  return get_object_prop_value(fd, plane_id, DRM_MODE_OBJECT_PLANE, "type", found);
++}
++
+ static int atomic_add_prop_to_plane(Plane* plane_res, drmModeAtomicReq* req, uint32_t obj_id,
+                                     const char* prop_name, uint64_t value) {
+   uint32_t prop_id;
+@@ -283,13 +327,14 @@ int MinuiBackendDrmQti::AtomicPopulatePlane(int plane, drmModeAtomicReqPtr atomi
+   int zpos = 0;
+ 
+   src_y = 0;
+-  src_w = width / number_of_lms;
+-  src_h = height;
+   crtc_y = 0;
+-  crtc_w = width / number_of_lms;
++  src_h = height;
+   crtc_h = height;
+   src_x = (width / number_of_lms) * plane;
+-  crtc_x = (width / number_of_lms) * plane;
++  crtc_x = src_x;
++  src_w = (plane == static_cast<int>(number_of_lms) - 1) ? width - src_x
++                                                         : width / number_of_lms;
++  crtc_w = src_w;
+ 
+   /* populate z-order property required for 4 layer mixer */
+   if (number_of_lms == 4) zpos = plane >> 1;
+@@ -555,8 +600,9 @@ void MinuiBackendDrmQti::Blank(bool blank, DrmConnector index) {
+ 
+   if (!ret) ret = drmModeAtomicCommit(drm_fd, atomic_req, DRM_MODE_ATOMIC_ALLOW_MODESET, NULL);
+ 
+-  if (!ret) {
+-    printf("Atomic Commit failed, rc = %d\n", ret);
++  if (ret) {
++    fprintf(stderr, "Atomic commit failed in Blank(%d), rc=%d errno=%d\n", blank, ret, errno);
++  } else {
+     current_blank_state = blank;
+   }
+ 
+@@ -702,7 +748,7 @@ void MinuiBackendDrmQti::DisableNonMainCrtcs(int fd, drmModeRes* resources,
+     drmModeFreeCrtc(crtc);
+   }
+ 
+-  if (!drmModeAtomicCommit(drm_fd, atomic_req, DRM_MODE_ATOMIC_ALLOW_MODESET, NULL))
++  if (drmModeAtomicCommit(drm_fd, atomic_req, DRM_MODE_ATOMIC_ALLOW_MODESET, NULL))
+     printf("Atomic Commit failed in DisableNonMainCrtcs\n");
+ 
+   drmModeAtomicFree(atomic_req);
+@@ -731,11 +777,14 @@ void MinuiBackendDrmQti::UpdatePlaneFB(DrmConnector index) {
+ 
+   /* Commit changes */
+   int32_t ret;
+-  ret = drmModeAtomicCommit(drm_fd, atomic_req, DRM_MODE_ATOMIC_ALLOW_MODESET, NULL);
++  ret = drmModeAtomicCommit(drm_fd, atomic_req, 0, NULL);
+ 
+   drmModeAtomicFree(atomic_req);
+ 
+-  if (ret) printf("Atomic commit failed ret=%d\n", ret);
++  if (ret) {
++    fprintf(stderr, "UpdatePlaneFB commit failed ret=%d errno=%d fb_id=%u\n", ret, errno,
++            drm[index].GRSurfaceDrms[drm[index].current_buffer]->fb_id);
++  }
+ }
+ 
+ GRSurface* MinuiBackendDrmQti::Init() {
+@@ -809,6 +858,14 @@ GRSurface* MinuiBackendDrmQti::Init() {
+     }
+   }
+ 
++  int main_crtc_index = find_crtc_index(res, drm[DRM_MAIN].monitor_crtc->crtc_id);
++  if (main_crtc_index < 0) {
++    fprintf(stderr, "Failed to resolve main CRTC index for crtc_id=%u\n",
++            drm[DRM_MAIN].monitor_crtc->crtc_id);
++    drmModeFreeResources(res);
++    return NULL;
++  }
++
+   DisableNonMainCrtcs(drm_fd, res, drm[DRM_MAIN].monitor_crtc);
+ 
+   drmModeFreeResources(res);
+@@ -863,9 +920,70 @@ GRSurface* MinuiBackendDrmQti::Init() {
+     }
+   }
+ 
++  std::vector<uint32_t> compatible_primary_planes;
++  std::vector<uint32_t> compatible_overlay_planes;
++  std::vector<uint32_t> compatible_fallback_planes;
++
++  for (uint32_t i = 0; i < plane_options->count_planes; ++i) {
++    drmModePlane* plane = drmModeGetPlane(drm_fd, plane_options->planes[i]);
++    if (!plane) {
++      continue;
++    }
++
++    bool compatible = plane->possible_crtcs & (1u << main_crtc_index);
++    if (!compatible) {
++      drmModeFreePlane(plane);
++      continue;
++    }
++
++    bool type_found = false;
++    uint64_t plane_type = get_plane_type(drm_fd, plane->plane_id, &type_found);
++    if (type_found && plane_type == DRM_PLANE_TYPE_CURSOR) {
++      drmModeFreePlane(plane);
++      continue;
++    }
++
++    if (type_found && plane_type == DRM_PLANE_TYPE_PRIMARY) {
++      compatible_primary_planes.push_back(plane->plane_id);
++    } else if (type_found && plane_type == DRM_PLANE_TYPE_OVERLAY) {
++      compatible_overlay_planes.push_back(plane->plane_id);
++    } else {
++      compatible_fallback_planes.push_back(plane->plane_id);
++    }
++    drmModeFreePlane(plane);
++  }
++
++  std::vector<uint32_t> selected_plane_ids;
++  selected_plane_ids.reserve(compatible_primary_planes.size() + compatible_overlay_planes.size() +
++                             compatible_fallback_planes.size());
++  if (number_of_lms == 2 && !compatible_primary_planes.empty() &&
++      !compatible_overlay_planes.empty()) {
++    selected_plane_ids.push_back(compatible_primary_planes.front());
++    selected_plane_ids.push_back(compatible_overlay_planes.front());
++  } else {
++    selected_plane_ids.insert(selected_plane_ids.end(), compatible_primary_planes.begin(),
++                              compatible_primary_planes.end());
++    selected_plane_ids.insert(selected_plane_ids.end(), compatible_overlay_planes.begin(),
++                              compatible_overlay_planes.end());
++    selected_plane_ids.insert(selected_plane_ids.end(), compatible_fallback_planes.begin(),
++                              compatible_fallback_planes.end());
++  }
++
++  if (selected_plane_ids.empty()) {
++    fprintf(stderr, "No compatible planes found for crtc_id=%u\n",
++            drm[DRM_MAIN].monitor_crtc->crtc_id);
++    return NULL;
++  }
++
++  if (selected_plane_ids.size() < number_of_lms) {
++    fprintf(stderr, "Only %zu compatible planes found for %u-LM topology, reducing plane count\n",
++            selected_plane_ids.size(), number_of_lms);
++    number_of_lms = selected_plane_ids.size();
++  }
++
+   /* Set plane resources */
+   for (uint32_t i = 0; i < number_of_lms; ++i) {
+-    plane_res[i].plane = drmModeGetPlane(drm_fd, plane_options->planes[i]);
++    plane_res[i].plane = drmModeGetPlane(drm_fd, selected_plane_ids[i]);
+     if (!plane_res[i].plane) return NULL;
+   }
+ 
+diff --git a/recovery_main.cpp b/recovery_main.cpp
+index ad0691956165c82803bd40b1a50d62062e3f595e..5283387cfad3feb3b6cf790a327556b4e88c25ea 100644
+--- a/recovery_main.cpp
++++ b/recovery_main.cpp
+@@ -529,9 +529,17 @@ int main(int argc, char** argv) {
+ 
+   Device::BuiltinAction next_recovery_action = Device::NO_ACTION;
+   while (true) {
+-    // We start adbd in recovery for the device with userdebug build or a unlocked bootloader.
+-    std::string usb_config =
+-        fastboot ? "fastboot" : IsRoDebuggable() || IsDeviceUnlocked() ? "adb" : "none";
++    // Some devices expose an unlocked bootloader in normal operation. Allow
++    // those products to require an explicit physical menu action before
++    // exposing root recovery ADB, even on userdebug builds.
++    const bool require_physical_adb = android::base::GetBoolProperty(
++        "ro.recovery.adb.require_physical_enable", false);
++    const bool physical_adb_enabled =
++        !android::base::GetBoolProperty("ro.adb.secure.recovery", true);
++    const bool start_recovery_adb =
++        physical_adb_enabled ||
++        (!require_physical_adb && (IsRoDebuggable() || IsDeviceUnlocked()));
++    std::string usb_config = fastboot ? "fastboot" : start_recovery_adb ? "adb" : "none";
+     std::string usb_state = android::base::GetProperty("sys.usb.state", "none");
+     if (fastboot) {
+       device->PreFastboot();
+diff --git a/recovery_ui/screen_ui.cpp b/recovery_ui/screen_ui.cpp
+index a574cb55a65ac14e237858ca5e94754eeef9bf98..34c90cecd1c560c121a7ecdd60937a040457578b 100644
+--- a/recovery_ui/screen_ui.cpp
++++ b/recovery_ui/screen_ui.cpp
+@@ -976,46 +976,52 @@ void ScreenRecoveryUI::BattMonitorThreadLoop() {
+   auto batt_monitor = std::make_unique<android::BatteryMonitor>();
+   batt_monitor->init(config.get());
+ 
+-  bool is_first_call = true;
++  // Some power-supply drivers appear only after their remote processor is ready. Keep trying at
++  // the normal five-second polling cadence for a bounded interval, without blocking the UI lock.
++  constexpr size_t kMaxBatteryInitRetries = 24;
++  size_t battery_init_retries = 0;
++  bool battery_capacity_ever_available = false;
+ 
+   while (!batt_monitor_thread_stopped_) {
++    android::BatteryProperty prop;
++    android::status_t status =
++        batt_monitor->getProperty(android::BATTERY_PROP_CAPACITY, &prop);
++    if (status != android::OK && !battery_capacity_ever_available &&
++        battery_init_retries < kMaxBatteryInitRetries && !batt_monitor_thread_stopped_) {
++      ++battery_init_retries;
++      LOG(WARNING) << "Reinitializing battery info (attempt " << battery_init_retries << "/"
++                   << kMaxBatteryInitRetries << ")";
++      auto retry_monitor = std::make_unique<android::BatteryMonitor>();
++      retry_monitor->init(config.get());
++      status = retry_monitor->getProperty(android::BATTERY_PROP_CAPACITY, &prop);
++      if (status == android::OK) {
++        batt_monitor = std::move(retry_monitor);
++      }
++    }
++    if (status == android::OK) {
++      battery_capacity_ever_available = true;
++    } else {
++      // If we can't read battery percentage, it may be a device without battery. In this
++      // situation, use 100 as a fake battery percentage.
++      prop.valueInt64 = 100;
++    }
++
++    auto charge_status = static_cast<BatteryStatus>(batt_monitor->getChargeStatus());
++    // Treat unknown status as on charger.
++    bool charging = (charge_status != BatteryStatus::DISCHARGING &&
++                     charge_status != BatteryStatus::NOT_CHARGING &&
++                     charge_status != BatteryStatus::FULL);
++    int32_t batt_capacity = static_cast<int32_t>(prop.valueInt64);
++
+     bool redraw = false;
+     {
+       std::lock_guard<std::mutex> lg(updateMutex);
+ 
+-      auto charge_status = static_cast<BatteryStatus>(batt_monitor->getChargeStatus());
+-      // Treat unknown status as on charger.
+-      bool charging = (charge_status != BatteryStatus::DISCHARGING &&
+-                       charge_status != BatteryStatus::NOT_CHARGING &&
+-                       charge_status != BatteryStatus::FULL);
+       if (charging_ != charging) {
+         charging_ = charging;
+         redraw = true;
+       }
+ 
+-      android::BatteryProperty prop;
+-      android::base::Timer t;
+-      android::status_t status;
+-      while (t.duration() < 5s) {
+-        status = batt_monitor->getProperty(android::BATTERY_PROP_CAPACITY, &prop);
+-        if (status == android::OK || !is_first_call) {
+-          break;
+-        }
+-
+-        LOG(WARNING) << "Trying again for reinitializing battery info";
+-        if (redraw) update_screen_locked();
+-        batt_monitor->init(config.get());
+-        std::this_thread::sleep_for(100ms);
+-      }
+-      is_first_call = false;
+-
+-      // If we can't read battery percentage, it may be a device without battery. In this
+-      // situation, use 100 as a fake battery percentage.
+-      if (status != android::OK) {
+-        prop.valueInt64 = 100;
+-      }
+-
+-      int32_t batt_capacity = static_cast<int32_t>(prop.valueInt64);
+       if (batt_capacity_ != batt_capacity) {
+         batt_capacity_ = batt_capacity;
+         redraw = true;

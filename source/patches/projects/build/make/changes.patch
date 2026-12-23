@@ -1,0 +1,16 @@
+diff --git a/tools/releasetools/common.py b/tools/releasetools/common.py
+index d95e25f8fa3a726fbf28262eed92f14053c250d9..aec89ccf1f4b975141c16d6a55dde6fdafbbf671 100644
+--- a/tools/releasetools/common.py
++++ b/tools/releasetools/common.py
+@@ -1105,6 +1105,11 @@ class PartitionBuildProps(object):
+     """
+     data = ''
+     partition_map = PartitionMapFromTargetFiles(input_file)
++    if name not in partition_map:
++      # Partitions shipped only as prebuilt images (e.g. BOARD_PREBUILT_*_DLKMIMAGE)
++      # have no unpacked tree in target_files, so there is no build.prop to read.
++      logger.warning("Failed to find partition %s in target files", name)
++      return ""
+     for prop_file in ['{}/etc/build.prop'.format(partition_map[name]),
+                       '{}/build.prop'.format(partition_map[name])]:
+       try:

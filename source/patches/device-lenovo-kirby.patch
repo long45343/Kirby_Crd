@@ -1,0 +1,947 @@
+diff --git a/BoardConfig.mk b/BoardConfig.mk
+index 072c5e7bdde5f3218a802e97319f76e9bdaff777..8ca94b4f80a6eebf2be12cf64fef2b54501a274c 100644
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -9,6 +9,9 @@ DEVICE_PATH := device/lenovo/kirby
+ # A/B
+ AB_OTA_UPDATER := true
+ 
++# Use the crDroid Soong bootanimation module with the exact F v9 ZIP.
++TARGET_BOOTANIMATION := device/lenovo/kirby/prebuilt/bootanimation.zip
++
+ # PRODUCT_BUILD_PROP_OVERRIDES exposes the Stock SKU through the app-facing
+ # product-property resolution order. Accept both the canonical Lineage device
+ # codename and that runtime SKU when Recovery checks an A/B OTA package.
+@@ -34,8 +37,8 @@ AB_OTA_PARTITIONS += \
+ TARGET_ARCH := arm64
+ TARGET_ARCH_VARIANT := armv8-2a-dotprod
+ TARGET_CPU_ABI := arm64-v8a
+-TARGET_CPU_VARIANT := generic
+-TARGET_CPU_VARIANT_RUNTIME := kryo300
++TARGET_CPU_VARIANT := cortex-a76
++TARGET_CPU_VARIANT_RUNTIME := cortex-a76
+ 
+ # Audio
+ AUDIO_FEATURE_ENABLED_DLKM := true
+@@ -102,7 +105,7 @@ BOARD_FLASH_BLOCK_SIZE := 262144  # BOARD_KERNEL_PAGESIZE * 64
+ # Kernel cmdline / bootconfig
+ # Keep these stock-compatible. ZUI 16.1.11 kernel/recovery hangs before USB
+ # transport when debug panic/first-stage console boot parameters are added.
+-BOARD_KERNEL_CMDLINE := video=vfb:640x400,bpp=32,memsize=3072000 nosoftlockup
++BOARD_KERNEL_CMDLINE := video=vfb:640x400,bpp=32,memsize=3072000 nosoftlockup rcutree.enable_rcu_lazy=1 kfence.sample_interval=0
+ BOARD_BOOTCONFIG := \
+     androidboot.hardware=qcom \
+     androidboot.memcg=1 \
+@@ -120,6 +123,7 @@ TARGET_KERNEL_ARCH := arm64
+ TARGET_KERNEL_CONFIG := gki_defconfig
+ TARGET_KERNEL_CONFIG_EXT := $(DEVICE_PATH)/kernel/source_gki_tb321fu.config
+ TARGET_KERNEL_VERSION := 6.1
++KERNEL_LTO := thin
+ TARGET_KERNEL_IMAGE_ONLY := true
+ TARGET_KERNEL_SKIP_DTBS := true
+ # Keep host BPF tooling on the host libc. The Lineage kernel task injects an
+@@ -137,6 +141,7 @@ BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true
+ BOARD_RECOVERY_IMAGE_PREPARE += mkdir -p $(TARGET_RECOVERY_ROOT_OUT)/vendor/firmware_mnt
+ TARGET_RECOVERY_FSTAB_GENRULE := tb321fu_recovery_fstab
+ TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
++TARGET_RECOVERY_DEFAULT_ROTATION := ROTATION_RIGHT
+ TARGET_RECOVERY_USES_QTI_DRM := true
+ # Recovery's QTI minui selector is a Soong config, so publish it directly from
+ # the device tree instead of carrying a build/make export patch.
+@@ -182,7 +187,7 @@ BOARD_QTI_DYNAMIC_PARTITIONS_SIZE := 13954449408    # SUPER_SIZE - 4 MiB overhea
+ # Slot-A runtime headroom required by MindTheGapps 16.0 sideload.
+ BOARD_SYSTEMIMAGE_PARTITION_SIZE := 1258291200      # 1200 MiB (0x4B000000)
+ BOARD_PRODUCTIMAGE_PARTITION_SIZE := 1610612736     # 1536 MiB (0x60000000)
+-BOARD_SYSTEM_EXTIMAGE_PARTITION_SIZE := 671088640   # 640 MiB  (0x28000000)
++BOARD_SYSTEM_EXTIMAGE_PARTITION_SIZE := 1342177280   # 1280 MiB (0x50000000)，取自 v9 payload.bin 实测值
+ 
+ # Preserve the exact ZUI 16.1.11.187 / Linux 6.1.68 DLKM pair in every
+ # target-files package. Omitting these images makes releasetools remove both
+@@ -236,8 +241,9 @@ DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
+     device/lenovo/kirby/configs/vintf/compatibility_matrix.xml
+ 
+ # Security patches
+-BOOT_SECURITY_PATCH := 2025-11-05
+-VENDOR_SECURITY_PATCH := 2025-11-05
++BOOT_SECURITY_PATCH := 2026-11-05
++INIT_BOOT_SECURITY_PATCH := 2026-11-05
++VENDOR_SECURITY_PATCH := 2026-11-05
+ 
+ # Verified Boot
+ BOARD_AVB_ENABLE := true
+@@ -315,7 +321,7 @@ BOARD_AVB_ALGORITHM := $(TB321FU_AVB_TOP_LEVEL_ALGORITHM)
+ # 1762300800. Keep our device-local AVB rollback floor pinned there until the
+ # branch timestamp reaches or exceeds stock, otherwise the bootloader can reject
+ # images before first-stage init executes.
+-TB321FU_AVB_STOCK_ROLLBACK_FLOOR := 1762300800
++TB321FU_AVB_STOCK_ROLLBACK_FLOOR := 1770249600
+ 
+ BOARD_AVB_BOOT_KEY_PATH := $(TB321FU_AVB_BOOT_KEY_PATH)
+ BOARD_AVB_BOOT_ALGORITHM := $(TB321FU_AVB_BOOT_ALGORITHM)
+@@ -324,7 +330,7 @@ BOARD_AVB_BOOT_ROLLBACK_INDEX_LOCATION := 3
+ 
+ BOARD_AVB_RECOVERY_KEY_PATH := $(TB321FU_AVB_RECOVERY_KEY_PATH)
+ BOARD_AVB_RECOVERY_ALGORITHM := $(TB321FU_AVB_RECOVERY_ALGORITHM)
+-BOARD_AVB_RECOVERY_ROLLBACK_INDEX := $(TB321FU_AVB_STOCK_ROLLBACK_FLOOR)
++BOARD_AVB_RECOVERY_ROLLBACK_INDEX := 1
+ BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 1
+ 
+ # vbmeta_system chains: system, system_ext, product
+diff --git a/device.mk b/device.mk
+index 43a219f0bf0621969ac4d6df0309ec8e4ad02e64..e27d0978c9771b459942d119aad98ed8b08db820 100644
+--- a/device.mk
++++ b/device.mk
+@@ -118,9 +118,11 @@ PRODUCT_PACKAGES += \
+     init.target.rc \
+     libtb321fu_camera_sigpipe_guard \
+     tb321fu_folio_init.rc \
++    tb321fu_game_mode_init.rc \
+     tb321fu_power_init.rc \
+     tb321fu_wifi_init.rc \
+     tb321fu_wifi_boot_enable_guard.sh \
++    init.kirby.game_mode.sh \
+     ueventd.qcom.rc \
+     vndservicemanager
+ 
+@@ -128,6 +130,7 @@ PRODUCT_COPY_FILES += \
+     $(LOCAL_PATH)/init/fstab.qcom:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.qcom \
+     $(LOCAL_PATH)/prebuilt/vendor_ramdisk/lib/modules/modules.load.recovery:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/modules/modules.load.recovery \
+     $(LOCAL_PATH)/prebuilt/recovery/vendor/etc/charger_fw_fstab.qti:recovery/root/vendor/etc/charger_fw_fstab.qti \
++    $(LOCAL_PATH)/prebuilt/recovery/vendor/etc/charger_fw_fstab.qti:$(TARGET_COPY_OUT_VENDOR)/etc/charger_fw_fstab.qti \
+     $(LOCAL_PATH)/init/init.recovery.qcom.rc:recovery/root/init.recovery.qcom.rc
+ 
+ # Early userspace still probes the legacy text linker config path during the
+@@ -159,6 +162,7 @@ DEVICE_PACKAGE_OVERLAYS += \
+ 
+ PRODUCT_PACKAGES += \
+     FrameworksResOverlayTB321FU \
++    NetworkStackOverlayTB321FU \
+     SettingsResOverlayTB321FU \
+     WifiResOverlayTB321FU
+ 
+@@ -177,10 +181,13 @@ PRODUCT_BUILD_PVMFW_IMAGE := false
+ PRODUCT_BUILD_SYSTEM_DLKM_IMAGE := false
+ PRODUCT_BUILD_VENDOR_DLKM_IMAGE := false
+ 
+-# Power
++# Power & display cpuset task profiles
+ PRODUCT_PACKAGES += \
+     android.hardware.power-service-qti
+ 
++PRODUCT_COPY_FILES += \
++    $(LOCAL_PATH)/configs/task_profiles.json:$(TARGET_COPY_OUT_VENDOR)/etc/task_profiles.json
++
+ # Folio case
+ PRODUCT_PACKAGES += \
+     tb321fu_hall_lid_bridge
+@@ -269,7 +276,8 @@ PRODUCT_COPY_FILES += \
+ PRODUCT_COPY_FILES += \
+     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml \
+     $(LOCAL_PATH)/input/NVTCapacitivePen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/NVTCapacitivePen.idc \
+-    $(LOCAL_PATH)/input/NVTCapacitiveTouchScreen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/NVTCapacitiveTouchScreen.idc
++    $(LOCAL_PATH)/input/NVTCapacitiveTouchScreen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/NVTCapacitiveTouchScreen.idc \
++    $(LOCAL_PATH)/input/Vendor_17ef_Product_617f.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_17ef_Product_617f.kl
+ 
+ # WiFi
+ PRODUCT_PACKAGES += \
+diff --git a/init/Android.bp b/init/Android.bp
+index f929852b03aa85584768721490d1f7d907cb9bdb..f7be572ebe597eea1ffa2c744ed0f03dc3da45a4 100644
+--- a/init/Android.bp
++++ b/init/Android.bp
+@@ -28,6 +28,12 @@ sh_binary {
+     vendor: true,
+ }
+ 
++sh_binary {
++    name: "init.kirby.game_mode.sh",
++    src: "init.kirby.game_mode.sh",
++    vendor: true,
++}
++
+ prebuilt_etc {
+     name: "tb321fu_folio_init.rc",
+     src: "tb321fu_folio_init.rc",
+@@ -35,6 +41,13 @@ prebuilt_etc {
+     system_ext_specific: true,
+ }
+ 
++prebuilt_etc {
++    name: "tb321fu_game_mode_init.rc",
++    src: "tb321fu_game_mode_init.rc",
++    sub_dir: "init",
++    system_ext_specific: true,
++}
++
+ prebuilt_etc {
+     name: "tb321fu_power_init.rc",
+     src: "tb321fu_power_init.rc",
+diff --git a/init/fstab.qcom b/init/fstab.qcom
+index 8973fc1bd002877518d0e94820e3b9756d18ced8..d7128e6a11bb2a8b06574e77ecacbe8e2596d1d4 100644
+--- a/init/fstab.qcom
++++ b/init/fstab.qcom
+@@ -41,7 +41,10 @@ odm                                                     /odm
+ /dev/block/bootdevice/by-name/lenovocust                /lenovocust             ext4    noatime,nosuid,nodev,barrier=1                       wait,formattable
+ 
+ # Userdata
+-/dev/block/bootdevice/by-name/userdata                  /data                   f2fs    noatime,nosuid,nodev,discard,reserve_root=32768,resgid=1065,fsync_mode=nobarrier,inlinecrypt   latemount,wait,check,formattable,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized+wrappedkey_v0,keydirectory=/metadata/vold/metadata_encryption,metadata_encryption=aes-256-xts:wrappedkey_v0,quota,reservedsize=128M,sysfs_path=/sys/devices/platform/soc/1d84000.ufshc,checkpoint=fs
++/dev/block/bootdevice/by-name/userdata                  /data                   f2fs    noatime,nosuid,nodev,discard,reserve_root=32768,resgid=1065,fsync_mode=nobarrier,inlinecrypt,atgc,gc_merge   latemount,wait,check,formattable,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized+wrappedkey_v0,keydirectory=/metadata/vold/metadata_encryption,metadata_encryption=aes-256-xts:wrappedkey_v0,quota,reservedsize=128M,sysfs_path=/sys/devices/platform/soc/1d84000.ufshc,checkpoint=fs
++
++# ZRAM (12 GiB RAM + 6 GiB ZRAM)
++/dev/block/zram0                                        none                    swap    defaults                                             zramsize=6442450944
+ 
+ # Misc
+ /dev/block/by-name/misc                                 /misc                   emmc    defaults                                             defaults
+diff --git a/init/init.recovery.qcom.rc b/init/init.recovery.qcom.rc
+index 529a22ed04aa0ae3431859c31b33122a80a50564..7f2d0f66d887009d8d9b57ee55ebc62aba992173 100644
+--- a/init/init.recovery.qcom.rc
++++ b/init/init.recovery.qcom.rc
+@@ -20,30 +20,27 @@ on init
+ 
+ on property:ro.boot.usbcontroller=*
+     setprop sys.usb.controller ${ro.boot.usbcontroller}
+-    wait /sys/bus/platform/devices/a600000.ssusb/mode
++    wait /sys/bus/platform/devices/a600000.ssusb/mode 5
+     write /sys/bus/platform/devices/a600000.ssusb/mode peripheral
+-    wait /sys/class/udc/${ro.boot.usbcontroller} 1
++    wait /sys/class/udc/${ro.boot.usbcontroller} 5
+ 
+ on boot
++    # /config, usb_gadget/g1, and /dev/usb-ffs/{adb,fastboot} are already set up
++    # by bootable/recovery/etc/init.rc during `on fs`; do not re-mount them here.
+     setprop sys.usb.configfs 1
+     setprop sys.usb.controller a600000.dwc3
+-    mount configfs none /config
+-    mkdir /config/usb_gadget/g1 0770 shell shell
+-    write /config/usb_gadget/g1/idVendor 0x18D1
+-    write /config/usb_gadget/g1/idProduct 0xD001
+-    mkdir /config/usb_gadget/g1/strings/0x409 0770 shell shell
+-    write /config/usb_gadget/g1/strings/0x409/serialnumber ${ro.serialno}
+-    write /config/usb_gadget/g1/strings/0x409/manufacturer ${ro.product.manufacturer}
+-    write /config/usb_gadget/g1/strings/0x409/product ${ro.product.model}
+-    mkdir /config/usb_gadget/g1/functions/ffs.adb 0770 shell shell
+-    mkdir /config/usb_gadget/g1/configs/b.1 0777 shell shell
+-    write /config/usb_gadget/g1/configs/b.1/MaxPower 0x384
+-    mkdir /config/usb_gadget/g1/configs/b.1/strings/0x409 0770 shell shell
+-    mkdir /dev/usb-ffs 0775 shell shell
+-    mkdir /dev/usb-ffs/adb 0770 shell shell
+-    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+     setprop sys.tb321fu.recovery_usb_boot 1
+ 
++on property:sys.usb.config=adb
++    wait /sys/bus/platform/devices/a600000.ssusb/mode 2
++    write /sys/bus/platform/devices/a600000.ssusb/mode peripheral
++    wait /sys/class/udc/a600000.dwc3 5
++
++on property:sys.usb.config=sideload
++    wait /sys/bus/platform/devices/a600000.ssusb/mode 2
++    write /sys/bus/platform/devices/a600000.ssusb/mode peripheral
++    wait /sys/class/udc/a600000.dwc3 5
++
+ on property:init.svc.recovery=running
+     setprop sys.tb321fu.recovery_usb_boot 1
+     setprop sys.usb.configfs 1
+diff --git a/init/init.target.rc b/init/init.target.rc
+index 7949f63ef153612b495b20d0f14cf0a78555d20b..404d5603baa1107a7eee7095398e3a35769dff18 100644
+--- a/init/init.target.rc
++++ b/init/init.target.rc
+@@ -17,10 +17,38 @@ on init
+     setprop sys.usb.controller ${ro.boot.usbcontroller}
+     setprop vendor.usb.controller ${ro.boot.usbcontroller}
+ 
++    # Create display and SurfaceFlinger cpusets expected by QTI composer & post_boot
++    mkdir /dev/cpuset/display
++    copy /dev/cpuset/cpus /dev/cpuset/display/cpus
++    copy /dev/cpuset/mems /dev/cpuset/display/mems
++    chown system system /dev/cpuset/display
++    chown system system /dev/cpuset/display/tasks
++    chown system system /dev/cpuset/display/cgroup.procs
++    chmod 0664 /dev/cpuset/display/tasks
++    chmod 0664 /dev/cpuset/display/cgroup.procs
++    mkdir /dev/cpuset/sf
++    copy /dev/cpuset/cpus /dev/cpuset/sf/cpus
++    copy /dev/cpuset/mems /dev/cpuset/sf/mems
++    chown system system /dev/cpuset/sf
++    chown system system /dev/cpuset/sf/tasks
++    chown system system /dev/cpuset/sf/cgroup.procs
++    chmod 0664 /dev/cpuset/sf/tasks
++    chmod 0664 /dev/cpuset/sf/cgroup.procs
++
+     # Create lenovocust symlinks
+     wait /dev/block/bootdevice/by-name/lenovocust
+     mkdir /lenovocust 0771 system system
+ 
++# Off-mode charger skips on fs/post-fs/early-boot/boot, so mount modem
++# firmware and boot ADSP here before on charger starts vendor.charger.
++on init && property:ro.bootmode=charger
++    mount_all /vendor/etc/charger_fw_fstab.qti --early
++    wait_for_prop vendor.all.modules.ready 1
++    start vendor.pd_mapper
++    wait /sys/kernel/boot_adsp/boot 5
++    write /sys/kernel/boot_adsp/boot 1
++    wait /sys/class/power_supply/battery/capacity 10
++
+ on fs
+     start hwservicemanager
+     mount_all /vendor/etc/fstab.qcom --early
+@@ -49,6 +77,8 @@ on post-fs-data
+     mkdir /mnt/vendor/persist/factory
+     mkdir /mnt/vendor/persist/factory/audio
+     restorecon_recursive /mnt/vendor/persist/factory/audio
++    restorecon /mnt/vendor/persist/factory/vibcali_l
++    restorecon /mnt/vendor/persist/factory/vibcali_r
+     chmod 0777 /mnt/vendor/persist/factory/audio
+     chmod 0664 /mnt/vendor/persist/factory/audio/aw_cali.bin
+     chown system system /mnt/vendor/persist/factory/audio/aw_cali.bin
+@@ -57,6 +87,8 @@ on post-fs-data
+ on boot
+     # Repeat after persist is visible so existing calibration files get relabeled.
+     restorecon_recursive /mnt/vendor/persist/factory/audio
++    restorecon /mnt/vendor/persist/factory/vibcali_l
++    restorecon /mnt/vendor/persist/factory/vibcali_r
+     chmod 0777 /mnt/vendor/persist/factory/audio
+     chmod 0664 /mnt/vendor/persist/factory/audio/aw_cali.bin
+     chown system system /mnt/vendor/persist/factory/audio/aw_cali.bin
+@@ -87,3 +119,54 @@ on property:init.svc.vendor.per_mgr=running
+ 
+ on property:sys.shutdown.requested=*
+     stop vendor.per_proxy
++
++on property:mmd.enabled_aconfig=false
++    write /sys/block/zram0/comp_algorithm lz4
++    swapon_all /vendor/etc/fstab.qcom
++
++on property:vendor.post_boot.parsed=1
++    write /proc/sys/vm/swappiness 80
++    write /sys/block/sda/queue/read_ahead_kb 256
++    write /sys/block/dm-0/queue/read_ahead_kb 256
++    write /sys/block/dm-1/queue/read_ahead_kb 256
++    write /sys/block/dm-2/queue/read_ahead_kb 256
++    write /proc/sys/kernel/sched_schedstats 0
++    write /dev/cpuset/background/cpus 0-1
++    write /dev/cpuset/system-background/cpus 0-1
++    write /dev/cpuctl/background/cpu.uclamp.max 25
++    write /dev/cpuctl/system-background/cpu.uclamp.max 50
++    write /proc/sys/walt/input_boost/input_boost_freq "1017600 1017600 1190400 1190400 1190400 0 0 0"
++    write /proc/sys/walt/input_boost/input_boost_ms 40
++    start vendor.kirby_game_mode_0
++
++service vendor.kirby_game_mode_0 /vendor/bin/sh /vendor/bin/init.kirby.game_mode.sh 0
++    class main
++    user root
++    group root
++    seclabel u:r:vendor_qti_init_shell:s0
++    disabled
++    oneshot
++
++service vendor.kirby_game_mode_1 /vendor/bin/sh /vendor/bin/init.kirby.game_mode.sh 1
++    class main
++    user root
++    group root
++    seclabel u:r:vendor_qti_init_shell:s0
++    disabled
++    oneshot
++
++service vendor.kirby_game_mode_2 /vendor/bin/sh /vendor/bin/init.kirby.game_mode.sh 2
++    class main
++    user root
++    group root
++    seclabel u:r:vendor_qti_init_shell:s0
++    disabled
++    oneshot
++
++service vendor.kirby_game_mode_3 /vendor/bin/sh /vendor/bin/init.kirby.game_mode.sh 3
++    class main
++    user root
++    group root
++    seclabel u:r:vendor_qti_init_shell:s0
++    disabled
++    oneshot
+diff --git a/kernel/source_gki_tb321fu.config b/kernel/source_gki_tb321fu.config
+index 62817652e3b0c58b3613100446c8607059fbd8f5..16b5b2702aaafbaf5f33a957e945f2b95e9e5439 100644
+--- a/kernel/source_gki_tb321fu.config
++++ b/kernel/source_gki_tb321fu.config
+@@ -7,3 +7,15 @@
+ # Keep CFG80211 vendor-owned, but make RFKILL built-in so the vendor WLAN
+ # modules can resolve their existing dependency without packaging GKI modules.
+ CONFIG_RFKILL=y
++
++# Enable TCP BBR congestion control and FQ pacing by default (KMI-safe).
++CONFIG_TCP_CONG_ADVANCED=y
++CONFIG_TCP_CONG_CUBIC=y
++CONFIG_TCP_CONG_BBR=y
++CONFIG_DEFAULT_BBR=y
++CONFIG_NET_SCH_DEFAULT=y
++CONFIG_DEFAULT_FQ=y
++
++# Tier 2 Option A: disable UBSAN runtime traps and enable power-efficient workqueues (KMI-safe).
++# CONFIG_UBSAN is not set
++CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y
+diff --git a/lineage_kirby.mk b/lineage_kirby.mk
+index ee4343a266aaf9e4125f6b5bd3a99227a29c13b4..199b2b759b8efb05c52ebcda7ff4cffeee0aa9bd 100644
+--- a/lineage_kirby.mk
++++ b/lineage_kirby.mk
+@@ -11,9 +11,18 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
+ # Inherit device tree
+ $(call inherit-product, device/lenovo/kirby/device.mk)
+ 
+-# Inherit LineageOS product config
++# MindTheGapps：v9 基线包含 GApps（system_ext/product 内有 GmsCore、GSF、SpeechServices 等）。
++# 上游改写后的设备树丢了这行继承，这里补回以与 v9 对齐。
++$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
++
++# Inherit LineageOS product config (disable crDroid SF blur override -> =1)
++TARGET_SUPPORTS_BLUR := false
++TARGET_DISABLE_MATLOG := true
+ $(call inherit-product, vendor/lineage/config/common_full_tablet_wifionly.mk)
+ 
++# v9 基线为平板特性：决定 ro.build.characteristics 与 4 个 tablet RRO 的生成
++PRODUCT_CHARACTERISTICS := tablet
++
+ PRODUCT_NAME := lineage_kirby
+ PRODUCT_DEVICE := kirby
+ # Match the Stock vendor/ODM identity and the Prime Video HD/L1 allowlist key.
+@@ -32,16 +41,14 @@ PRODUCT_EXTRA_RECOVERY_KEYS += \
+ 
+ # M8.467: gen_build_prop derives ro.product.locale from ProductLocales[0].
+ # Keep ja_JP first rather than adding a duplicate ro.product.locale property.
+-PRODUCT_LOCALES := ja_JP $(filter-out ja_JP,$(PRODUCT_LOCALES))
++PRODUCT_LOCALES := zh_CN ja_JP $(filter-out zh_CN ja_JP,$(PRODUCT_LOCALES))
+ 
+ # Keep the lunch/OTA/output identity on kirby, but expose the Stock SKU to
+ # app-facing product properties. Prime Video's accepted HD/L1 runtime used
+ # TB321FU here; the simultaneous M9.413 change to kirby regressed it to SD/L3.
+ PRODUCT_BUILD_PROP_OVERRIDES += \
+     DeviceName=TB321FU \
+-    DeviceProduct=TB321FU \
+-    BuildDesc="TB321FU-user 14 UKQ1.240826.001 TB321FU_CN_OPEN_USER_Q00002.0_W_ZUI_17.5.10.106_ST_260113 release-keys" \
+-    BuildFingerprint=Lenovo/TB321FU_PRC/TB321FU:14/UKQ1.240826.001/TB321FU_CN_OPEN_USER_Q00002.0_W_ZUI_17.5.10.106_ST_260113:user/release-keys
++    DeviceProduct=TB321FU
+ 
+ # Keep app-visible build tags consistent with the stock release-key identity
+ # used above. The final unofficial profile remains userdebug, but Lineage's
+@@ -49,12 +56,22 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
+ # this block changes only identity-facing tags and does not reopen ADB.
+ PRODUCT_SYSTEM_PROPERTIES += \
+     ro.build.tags=release-keys \
+-    ro.system.build.tags=release-keys
++    ro.system.build.tags=release-keys \
++    ro.config.zui.devicetype=PAD \
++    pm.dexopt.install=speed-profile \
++    pm.dexopt.install-fast=speed-profile \
++    pm.dexopt.install-bulk=speed-profile \
++    pm.dexopt.install-bulk-secondary=speed-profile \
++    pm.dexopt.install-bulk-downgraded=speed-profile \
++    pm.dexopt.install-bulk-secondary-downgraded=speed-profile
+ 
++# Override crdroid.mk ro.surface_flinger.supports_background_blur=1; SF blur forces
++# full-frame GPU client composition through linear FramebufferSurface buffers.
+ PRODUCT_PRODUCT_PROPERTIES += \
+     remote_provisioning.hostname=remoteprovisioning.googleapis.com \
+     ro.build.tags=release-keys \
+-    ro.product.build.tags=release-keys
++    ro.product.build.tags=release-keys \
++    ro.surface_flinger.supports_background_blur=0
+ 
+ PRODUCT_SYSTEM_EXT_PROPERTIES += \
+     ro.build.tags=release-keys \
+@@ -69,3 +86,5 @@ PRODUCT_ODM_PROPERTIES += \
+ 
+ # Keep init_boot ramdisk as close to stock as possible.
+ PRODUCT_PACKAGES := $(filter-out toolbox_ramdisk,$(PRODUCT_PACKAGES))
++
++# The exact F v9 ZIP is selected with TARGET_BOOTANIMATION in BoardConfig.mk.
+diff --git a/overlay/FrameworksResOverlayTB321FU/res/values/config.xml b/overlay/FrameworksResOverlayTB321FU/res/values/config.xml
+index 24261233a5e8690f3c7f474210d49a5947dc82ae..e7a8ab860d565923d126e534a9a77698c91c891c 100644
+--- a/overlay/FrameworksResOverlayTB321FU/res/values/config.xml
++++ b/overlay/FrameworksResOverlayTB321FU/res/values/config.xml
+@@ -23,7 +23,7 @@
+         allowing explicit user/developer selection of higher panel modes.
+     -->
+     <integer name="config_defaultPeakRefreshRate">120</integer>
+-    <integer name="config_defaultRefreshRate">120</integer>
++    <integer name="config_defaultRefreshRate">0</integer>
+ 
+     <!-- Disable WiFi Always On Scanning -->
+     <bool name="config_wifiScanAlwaysAvailable">false</bool>
+@@ -50,4 +50,80 @@
+         powered/charging state once Android is alive.
+     -->
+     <bool name="config_unplugTurnsOnScreen">true</bool>
++    <!--
++        R12 brightness curve calibration:
++        - Remove duplicate trailing backlight=255 (stock 650 nits requires KTZ8866 HBM reg 0x15 boost),
++          keeping 14 strictly monotonic points matching actual hbm=0 panel PWM (0..255 -> 0..550 nits).
++        - Lift dim indoor auto-brightness (40-2500 lux) while keeping dark-room (<5 lux) at 8 nits.
++    -->
++    <bool name="config_automatic_brightness_available">true</bool>
++    <integer name="config_autoBrightnessBrighteningLightDebounce">1200</integer>
++    <integer name="config_autoBrightnessDarkeningLightDebounce">3000</integer>
++    <integer-array name="config_autoBrightnessLevels">
++        <item>5</item><item>15</item><item>40</item><item>100</item>
++        <item>180</item><item>400</item><item>550</item><item>1000</item>
++        <item>1500</item><item>2000</item><item>2500</item><item>3000</item>
++        <item>4000</item><item>5000</item>
++    </integer-array>
++    <integer-array name="config_autoBrightnessDisplayValuesNits">
++        <item>8</item><item>15</item><item>40</item><item>85</item><item>135</item>
++        <item>180</item><item>240</item><item>290</item><item>350</item><item>410</item>
++        <item>460</item><item>500</item><item>525</item><item>550</item><item>550</item>
++    </integer-array>
++    <integer-array name="config_screenBrightnessBacklight">
++        <item>0</item><item>6</item><item>15</item><item>36</item><item>51</item>
++        <item>61</item><item>76</item><item>92</item><item>107</item><item>138</item>
++        <item>173</item><item>214</item><item>245</item><item>255</item>
++    </integer-array>
++    <integer-array name="config_screenBrightnessNits">
++        <item>0</item><item>8</item><item>30</item><item>70</item><item>100</item>
++        <item>120</item><item>150</item><item>180</item><item>210</item><item>270</item>
++        <item>340</item><item>420</item><item>480</item><item>550</item>
++    </integer-array>
++    <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.45</item>
++    <item name="config_screenBrightnessSettingMaximumFloat" format="float" type="dimen">1</item>
++    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.0019311</item>
++    <integer name="config_screenBrightnessSettingDefault">115</integer>
++    <integer name="config_screenBrightnessSettingMinimum">1</integer>
++    <!-- Mainland China NTP servers for Wi-Fi-only TB321FU (cannot match values-mcc460). -->
++    <string-array translatable="false" name="config_ntpServers">
++        <item>ntp://ntp.aliyun.com</item>
++        <item>ntp://ntp.tencent.com</item>
++        <item>ntp://ntp.ntsc.ac.cn</item>
++    </string-array>
++    <!--
++        R12 crisp haptic tuning for dual AW86937 LRAs:
++        Shorten sluggish AOSP default notification buzz ([0, 350, 250, 350] = 950ms)
++        and tighten fallback patterns to match crisp linear-motor feel.
++    -->
++    <integer-array name="config_defaultNotificationVibePattern">
++        <item>0</item>
++        <item>32</item>
++        <item>65</item>
++        <item>32</item>
++    </integer-array>
++    <integer-array name="config_notificationFallbackVibePattern">
++        <item>0</item>
++        <item>28</item>
++        <item>60</item>
++        <item>28</item>
++    </integer-array>
++    <integer-array name="config_doubleClickVibePattern">
++        <item>0</item>
++        <item>20</item>
++        <item>60</item>
++        <item>20</item>
++    </integer-array>
++    <integer-array name="config_longPressVibePattern">
++        <item>0</item>
++        <item>20</item>
++    </integer-array>
++    <integer-array name="config_virtualKeyVibePattern">
++        <item>0</item>
++        <item>14</item>
++    </integer-array>
++    <integer-array name="config_clockTickVibePattern">
++        <item>0</item>
++        <item>8</item>
++    </integer-array>
+ </resources>
+diff --git a/overlay/SettingsResOverlayTB321FU/res/values/lineage_config.xml b/overlay/SettingsResOverlayTB321FU/res/values/lineage_config.xml
+index 69159ce10116f05e37c7b043790ca489d4f4782c..90b225d5330cd7364c471fde6d2a5f1547465f93 100644
+--- a/overlay/SettingsResOverlayTB321FU/res/values/lineage_config.xml
++++ b/overlay/SettingsResOverlayTB321FU/res/values/lineage_config.xml
+@@ -8,4 +8,5 @@
+     -->
+     <bool name="config_show_peak_refresh_rate_switch">true</bool>
+     <bool name="config_show_min_refresh_rate_switch">true</bool>
++    <integer name="config_vibration_supported_intensity_levels">3</integer>
+ </resources>
+diff --git a/product.prop b/product.prop
+index 1ffc8b088341fc290b8bbacc054643e654fc5271..a89a857d8d709fbd4b4c72c0bb089b0adf765871 100644
+--- a/product.prop
++++ b/product.prop
+@@ -30,10 +30,36 @@ ro.config.vc_call_vol_steps=7
+ ro.config.media_vol_steps=25
+ bluetooth.hfp.client=1
+ camera.disable_zsl_mode=1
+-ro.vendor.extension_library=libqti-perfd-client.so
+ wifi.interface=wlan0
+ 
+ # TB321FU CameraX video recording needs the AIDL GraphicBufferSource persistent
+ # input-surface fallback. The device has no media.omx service, and C2 AIDL
+ # input-surface mode is not selected for the vendor HIDL C2 path.
+ debug.stagefright.c2inputsurface=-1
++
++# F v9 portrait-panel boot animation and ADB + MTP coexistence.
++# Do not also set ro.surface_flinger.primary_display_orientation: that would
++# rotate the logical panel twice.
++ro.bootanim.set_orientation_logical_0=ORIENTATION_90
++sys.usb.mtp.batchcancel=1
++
++# USAP pool & LMKD PSI tuning
++dalvik.vm.usap_pool_enabled=true
++ro.lmk.psi_partial_stall_ms=70
++ro.lmk.psi_complete_stall_ms=700
++ro.lmk.thrashing_limit=100
++ro.lmk.thrashing_limit_decay=10
++ro.lmk.swap_free_low_percentage=10
++
++# HWUI (ZUXOS 184)
++ro.hwui.texture_cache_size=72
++ro.hwui.layer_cache_size=48
++ro.hwui.r_buffer_cache_size=8
++ro.hwui.path_cache_size=32
++ro.hwui.gradient_cache_size=1
++ro.hwui.drop_shadow_cache_size=6
++ro.hwui.texture_cache_flushrate=0.4
++ro.hwui.text_small_cache_width=1024
++ro.hwui.text_small_cache_height=1024
++ro.hwui.text_large_cache_width=2048
++ro.hwui.text_large_cache_height=1024
+diff --git a/proprietary-files.txt b/proprietary-files.txt
+index c7a1fc6f28a9da60261e3a8335a95ff2ed1212d3..9ff948df3513fae57bcac9d4309d804fbbb9bdde 100644
+--- a/proprietary-files.txt
++++ b/proprietary-files.txt
+@@ -503,6 +503,7 @@ vendor/lib64/libaudio_log_utils.so
+ vendor/lib64/libqmi_cci.so
+ vendor/lib64/libqmi_common_so.so
+ vendor/lib64/libllvm-glnext.so
++vendor/lib64/libllvm-qcom.so
+ 
+ # ---- Shell scripts ---------------------------------------------------------
+ 
+@@ -815,3 +816,51 @@ vendor/lib64/libqcc_file_agent.so
+ vendor/lib64/vendor.qti.hardware.qccsyshal@1.0.so
+ vendor/lib64/vendor.qti.hardware.qccsyshal@1.1.so
+ vendor/lib64/vendor.qti.hardware.qccsyshal@1.2.so
++
++# ---- F v9 dual-motor RichTap payload ----
++vendor/lib64/vendor.qti.hardware.vibrator.impl.so
++vendor/etc/aac_richtap_l.config
++vendor/etc/aac_richtap_r.config
++vendor/firmware/100_Haptic_Right_RTP.bin
++vendor/firmware/101_Haptic_Right_RTP.bin
++vendor/firmware/102_Haptic_Right_RTP.bin
++vendor/firmware/103_Haptic_Right_RTP.bin
++vendor/firmware/104_Haptic_Right_RTP.bin
++vendor/firmware/105_Haptic_Right_RTP.bin
++vendor/firmware/106_Haptic_Right_RTP.bin
++vendor/firmware/107_Haptic_Right_RTP.bin
++vendor/firmware/108_Haptic_Right_RTP.bin
++vendor/firmware/109_Haptic_Right_RTP.bin
++vendor/firmware/110_Haptic_Right_RTP.bin
++vendor/firmware/111_Haptic_Right_RTP.bin
++vendor/firmware/112_Haptic_Right_RTP.bin
++vendor/firmware/113_Haptic_Right_RTP.bin
++vendor/firmware/114_Haptic_Right_RTP.bin
++vendor/firmware/115_Haptic_Right_RTP.bin
++vendor/firmware/116_Haptic_Right_RTP.bin
++vendor/firmware/117_Haptic_Right_RTP.bin
++vendor/firmware/118_Haptic_Right_RTP.bin
++vendor/firmware/119_Haptic_Right_RTP.bin
++vendor/firmware/144_Haptic_Left_RTP.bin
++vendor/firmware/144_Haptic_Right_RTP.bin
++vendor/firmware/145_Haptic_Left_RTP.bin
++vendor/firmware/145_Haptic_Right_RTP.bin
++vendor/firmware/146_Haptic_Left_RTP.bin
++vendor/firmware/146_Haptic_Right_RTP.bin
++vendor/firmware/147_Haptic_Left_RTP.bin
++vendor/firmware/147_Haptic_Right_RTP.bin
++vendor/firmware/148_Haptic_Left_RTP.bin
++vendor/firmware/148_Haptic_Right_RTP.bin
++vendor/firmware/149_Haptic_Left_RTP.bin
++vendor/firmware/149_Haptic_Right_RTP.bin
++vendor/firmware/150_Haptic_Left_RTP.bin
++vendor/firmware/150_Haptic_Right_RTP.bin
++vendor/firmware/aw8697_haptic.bin
++vendor/firmware/aw8697_rtp.bin
++vendor/firmware/haptic_ram.bin
++vendor/firmware/haptic_rtp.bin
++vendor/firmware/haptic_rtp_auto_sin.bin
++vendor/firmware/haptic_rtp_dual_test.bin
++vendor/firmware/haptic_rtp_lighthouse.bin
++vendor/firmware/haptic_rtp_osc_24K_5s.bin
++vendor/firmware/haptic_rtp_silk.bin
+diff --git a/recovery_ui.cpp b/recovery_ui.cpp
+index be2e1e029928eb484a8d611815dad02a7cee50ad..8bf75ca1051be8c2d84fb2600af1392b4e805ed2 100644
+--- a/recovery_ui.cpp
++++ b/recovery_ui.cpp
+@@ -102,6 +102,11 @@ class KirbyRecoveryDevice : public Device {
+   bool adb_enabled_ = false;
+ };
+ 
++class KirbyScreenRecoveryUI : public ScreenRecoveryUI {
++ public:
++  KirbyScreenRecoveryUI() { touch_screen_allowed_ = false; }
++};
++
+ Device* make_device() {
+-  return new KirbyRecoveryDevice(new ScreenRecoveryUI);
++  return new KirbyRecoveryDevice(new KirbyScreenRecoveryUI);
+ }
+diff --git a/sepolicy/system_ext/private/property.te b/sepolicy/system_ext/private/property.te
+index b074a9da5032d8c29d4ff613c175f2b4115df781..38ff7205e3765c7a60b71be27caff22f8326bf6a 100644
+--- a/sepolicy/system_ext/private/property.te
++++ b/sepolicy/system_ext/private/property.te
+@@ -1 +1,2 @@
+ system_internal_prop(tb321fu_recovery_adb_prop)
++system_internal_prop(tb321fu_game_mode_prop)
+diff --git a/sepolicy/system_ext/private/property_contexts b/sepolicy/system_ext/private/property_contexts
+index 57f2c9cfc33370cd238c476891bfce2569cbee89..d912e2db4d4a925f4b4d661eefdb172c75a93b1d 100644
+--- a/sepolicy/system_ext/private/property_contexts
++++ b/sepolicy/system_ext/private/property_contexts
+@@ -1,2 +1,3 @@
+ ro.adb.secure.recovery u:object_r:tb321fu_recovery_adb_prop:s0 exact bool
+ ro.recovery.adb.require_physical_enable u:object_r:tb321fu_recovery_adb_prop:s0 exact bool
++sys.kirby.game_mode u:object_r:tb321fu_game_mode_prop:s0 exact int
+diff --git a/sepolicy/vendor/file_contexts b/sepolicy/vendor/file_contexts
+index 80475ef2ae31b2ec4389efa5363ae3013d9a16ef..e314e522a69bd3e92a2eacffc9c63858910ae6d1 100644
+--- a/sepolicy/vendor/file_contexts
++++ b/sepolicy/vendor/file_contexts
+@@ -4,6 +4,7 @@
+ /vendor/bin/hw/vendor\.dolby\.media\.c2@1\.0-service        u:object_r:mediacodec_exec:s0
+ /vendor/bin/hw/vendor\.dolby\.media\.c2@1\.0-service-vision u:object_r:mediacodec_exec:s0
+ /vendor/bin/tb321fu_wifi_boot_enable_guard\.sh              u:object_r:vendor_tb321fu_wifi_boot_guard_file:s0
++/vendor/bin/init\.kirby\.game_mode\.sh                     u:object_r:vendor_qti_init_shell_exec:s0
+ 
+ # TB321FU is UFS (1d84000.ufshc), not the QTI reference eMMC path. Keep the
+ # rawdump partition typed precisely for Recovery maintenance and crash-dump
+@@ -12,3 +13,6 @@
+ /dev/block/sda14                                            u:object_r:vendor_rawdump_block_device:s0
+ 
+ /mnt/vendor/persist/factory/audio(/.*)?                    u:object_r:vendor_awinic_audio_persist_file:s0
++/mnt/vendor/persist/factory/vibcali(_l|_r)?                 u:object_r:vendor_persist_haptics_file:s0
++/dev/aw8697_haptic_l                            u:object_r:vendor_haptic_device:s0
++/dev/aw8697_haptic_r                            u:object_r:vendor_haptic_device:s0
+diff --git a/source_patches/lineage-23.2/070-frameworks_native.patch b/source_patches/lineage-23.2/070-frameworks_native.patch
+index 7443b421e73693ae9dead8006183185415095858..248e93482c61e3a2911b56205fd056ed19bf5706 100644
+--- a/source_patches/lineage-23.2/070-frameworks_native.patch
++++ b/source_patches/lineage-23.2/070-frameworks_native.patch
+@@ -1,5 +1,5 @@
+ diff --git a/libs/gui/IGraphicBufferProducer.cpp b/libs/gui/IGraphicBufferProducer.cpp
+-index 786a2aed2d..3534df5bc4 100644
++index 786a2ae..3534df5 100644
+ --- a/libs/gui/IGraphicBufferProducer.cpp
+ +++ b/libs/gui/IGraphicBufferProducer.cpp
+ @@ -957,7 +957,9 @@ public:
+@@ -12,8 +12,21 @@ index 786a2aed2d..3534df5bc4 100644
+  
+      status_t setLegacyBufferDrop(bool drop) override {
+          return mBase->setLegacyBufferDrop(drop);
++diff --git a/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp b/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp
++index 4424a04..6c1a6ce 100644
++--- a/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp
+++++ b/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp
++@@ -348,7 +348,7 @@ void DisplayColorProfile::getBestColorMode(Dataspace dataspace, RenderIntent int
++         *outMode = iter->second.colorMode;
++         *outIntent = iter->second.renderIntent;
++     } else {
++-        ALOGI("map unknown (%s)/(%s) to default color mode",
+++        ALOGV("map unknown (%s)/(%s) to default color mode",
++               dataspaceDetails(static_cast<android_dataspace_t>(dataspace)).c_str(),
++               decodeRenderIntent(intent).c_str());
++         *outDataspace = Dataspace::UNKNOWN;
+ diff --git a/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp b/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
+-index d6028bf4cf..2674e428e7 100644
++index d6028bf..2674e42 100644
+ --- a/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
+ +++ b/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
+ @@ -16,6 +16,7 @@
+@@ -73,7 +86,7 @@ index d6028bf4cf..2674e428e7 100644
+      const int status = native_window_set_usage(mNativeWindow.get(), usageFlags);
+      ALOGE_IF(status != NO_ERROR, "Unable to set BQ usage bits for protected content: %d", status);
+ diff --git a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
+-index 709dd9b7d0..a8ba854939 100644
++index 709dd9b..a8ba854 100644
+ --- a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
+ +++ b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
+ @@ -21,7 +21,10 @@
+@@ -124,7 +137,7 @@ index 709dd9b7d0..a8ba854939 100644
+          hwcBuffer = mCurrentBuffer; // HWC hasn't previously seen this buffer in this slot
+      }
+ diff --git a/services/surfaceflinger/surfaceflinger.rc b/services/surfaceflinger/surfaceflinger.rc
+-index dfdd4aa38c..067df293dd 100644
++index dfdd4aa..067df29 100644
+ --- a/services/surfaceflinger/surfaceflinger.rc
+ +++ b/services/surfaceflinger/surfaceflinger.rc
+ @@ -1,5 +1,6 @@
+diff --git a/source_patches/lineage-23.2/README.md b/source_patches/lineage-23.2/README.md
+index 22682d01afe2916b697dbed6de01dad2437d8cda..62f814b16539b9584e72c25c60552dcf8ff642ba 100644
+--- a/source_patches/lineage-23.2/README.md
++++ b/source_patches/lineage-23.2/README.md
+@@ -9,7 +9,7 @@ documented maintained patch sets. Until then, keeping the patch stack in the
+ device tree makes a source refresh reproducible.
+ 
+ Do not remove the applied stack as the first step of an upstream refresh.
+-First fetch only the network objects for the 25 manifested patch carriers,
++First fetch only the network objects for the 26 manifested patch carriers,
+ then test the old patches against the new manifest targets in temporary Git
+ indexes. This discovers non-fast-forward movement, upstream/patch path overlap,
+ and patch conflicts without changing any project worktree:
+@@ -22,7 +22,7 @@ repo sync -n -c --no-tags --no-clone-bundle --fail-fast -j4 \
+   hardware/qcom-caf/sm8650/audio/pal \
+   hardware/qcom-caf/sm8650/audio/primary-hal \
+   hardware/qcom-caf/sm8650/display \
+-  packages/apps/Glimpse packages/apps/SetupWizard \
++  packages/apps/crDroidSettings packages/apps/Glimpse packages/apps/SetupWizard \
+   packages/modules/Wifi packages/modules/Bluetooth \
+   system/core system/sepolicy vendor/lineage \
+   vendor/qcom/opensource/libvmmem \
+@@ -50,7 +50,7 @@ worktrees have been synced to their reviewed new targets.
+ After the preflight and every overlap/rebase review pass, use the guarded
+ preparation mode. It records every pre-sync HEAD under one timestamped backup
+ ref and refuses success unless all listed source repositories are clean. Then
+-sync only the same 25 projects:
++sync only the same 26 projects:
+ 
+ ```bash
+ device/lenovo/kirby/tools/tb321fu_source_patch_stack.sh prepare-sync
+@@ -62,7 +62,7 @@ repo sync -c -d --no-tags --no-clone-bundle --fail-fast -j4 \
+   hardware/qcom-caf/sm8650/audio/pal \
+   hardware/qcom-caf/sm8650/audio/primary-hal \
+   hardware/qcom-caf/sm8650/display \
+-  packages/apps/Glimpse packages/apps/SetupWizard \
++  packages/apps/crDroidSettings packages/apps/Glimpse packages/apps/SetupWizard \
+   packages/modules/Wifi packages/modules/Bluetooth \
+   system/core system/sepolicy vendor/lineage \
+   vendor/qcom/opensource/libvmmem \
+@@ -169,10 +169,10 @@ Current identity and baseline:
+ ```text
+ base_ref=per-repository manifest.tsv base_commit
+ initial_export_date=2026-07-19
+-last_validated=2026-08-25
++last_validated=2026-12-04
+ product_device=kirby
+ runtime_sku=TB321FU
+-current_manifest_rows=25
++current_manifest_rows=27
+ last_upstream_tracking_trial=M9.718
+ ```
+ 
+diff --git a/source_patches/lineage-23.2/manifest.tsv b/source_patches/lineage-23.2/manifest.tsv
+index 91f56b9e7e9621281d6d55475ab05667486170c4..3c478d9e0bcba34b4551e208e872b7abe66de45e 100644
+--- a/source_patches/lineage-23.2/manifest.tsv
++++ b/source_patches/lineage-23.2/manifest.tsv
+@@ -4,6 +4,8 @@
+ 040|external/libdrm|040-external_libdrm.patch|abd25312f278da5cbeeca6a9b5fc1c5ea6dabc23|generic_patch|libgbm build/install hygiene retained as source patch, not runtime device config.
+ 050|frameworks/av|050-frameworks_av.patch|d92cfd6a292548b40b570476dda13e6c4412e1f2|runtime_patch|CCodec input-surface null safety plus legacy Codec2 fence and BufferQueue 2.0 ABI symbols required by the curated Stock QTI/Dolby libraries.
+ 060|frameworks/base|060-frameworks_base.patch|68ee585f54bc11b13a250f0365d12c0b9c2e5cf2|generic_patch|BP4A APEX test min-SDK contract plus a default-off primary-Home defer until CE unlock for device overlays; obsolete TB321FU audio and SoundTrigger bring-up bypasses retired at M9.558.
++061|frameworks/base|061-frameworks_base_landscape_unlock_drag.patch|68ee585f54bc11b13a250f0365d12c0b9c2e5cf2|generic_patch|Landscape tablets drag from keyguard to full shade over 200dp in values-sw600dp-land; retune to 120dp so unlocking on 16:10 panels does not require an excessive swipe.
++062|packages/apps/crDroidSettings|062-packages_apps_crDroidSettings_qs_rows_landscape.patch|c4148f669dff1491af900397d9279d5a2c3e8897|generic_patch|Landscape quick settings rows were hard-capped at 3 in crDroid Settings; raise the slider to 5 so the landscape grid can match the portrait range (SystemUI itself clamps only the lower bound).
+ 070|frameworks/native|070-frameworks_native.patch|9a9d8be6865c1d6ebd10321375b082314de5ecf6|runtime_patch|SurfaceFlinger linear/reused client-target compatibility plus the default-off TB321FU secure client-target display-heap compatibility branch and generic build/startup fixes; QTI composer experiments, disabled protected-target/overlay branches, and traces are excluded.
+ 075|hardware/qcom-caf/common|075-hardware_qcom-caf_common.patch|1805784d14b386fce6127f2f06b5a16a3e9b94ed|generic_patch|Use stock MSM UAPI headers for QTI userspace libraries when the active source-GKI tree intentionally builds Image only.
+ 078|hardware/qcom-caf/sm8650/audio/graphservices|078-hardware_qcom-caf_sm8650_audio_graphservices.patch|49a735ba16fe132dbb2075590ff51603eafb68f7|generic_patch|Define the QTI AudioReach GSL exported header module consumed by the PAL build graph.
+diff --git a/vendor.prop b/vendor.prop
+index 97bc1bef615470b01052e660ab69e5b6122e1f51..c0401d3ffd9725dea834ad14bd05144b9e273b02 100644
+--- a/vendor.prop
++++ b/vendor.prop
+@@ -49,11 +49,12 @@ ro.boot.vendor.overlay.theme=
+ ro.camera.enableCamera2API=1
+ 
+ # Dalvik
++dalvik.vm.heapstartsize=16m
++dalvik.vm.heapgrowthlimit=384m
+ dalvik.vm.heapsize=512m
+-dalvik.vm.heapmaxfree=8m
+-dalvik.vm.heapminfree=512k
+-dalvik.vm.heapstartsize=8m
+-dalvik.vm.heaptargetutilization=0.75
++dalvik.vm.heaptargetutilization=0.6
++dalvik.vm.heapminfree=8m
++dalvik.vm.heapmaxfree=48m
+ 
+ # Display
+ debug.sf.auto_latch_unsignaled=0
+@@ -68,6 +69,31 @@ debug.sf.hw=0
+ debug.sf.latch_unsignaled=1
+ debug.sf.late.app.duration=13666666
+ debug.sf.late.sf.duration=10500000
++# Per-refresh-rate WorkDuration overrides for 90/120/144/165Hz panels
++debug.sf.early.app.duration.90=13666666
++debug.sf.early.sf.duration.90=11000000
++debug.sf.earlyGl.app.duration.90=13666666
++debug.sf.earlyGl.sf.duration.90=11000000
++debug.sf.late.app.duration.90=11666666
++debug.sf.late.sf.duration.90=8000000
++debug.sf.early.app.duration.120=12500000
++debug.sf.early.sf.duration.120=9500000
++debug.sf.earlyGl.app.duration.120=12500000
++debug.sf.earlyGl.sf.duration.120=9500000
++debug.sf.late.app.duration.120=10000000
++debug.sf.late.sf.duration.120=6500000
++debug.sf.early.app.duration.144=10333333
++debug.sf.early.sf.duration.144=8500000
++debug.sf.earlyGl.app.duration.144=10333333
++debug.sf.earlyGl.sf.duration.144=8500000
++debug.sf.late.app.duration.144=8333333
++debug.sf.late.sf.duration.144=5500000
++debug.sf.early.app.duration.165=9500000
++debug.sf.early.sf.duration.165=7500000
++debug.sf.earlyGl.app.duration.165=9500000
++debug.sf.earlyGl.sf.duration.165=7500000
++debug.sf.late.app.duration.165=7100000
++debug.sf.late.sf.duration.165=5000000
+ debug.sf.always_send_client_target_buffer=1
+ debug.sf.force_linear_client_target=1
+ debug.sf.enable_hwc_vds=0
+@@ -85,19 +111,19 @@ ro.surface_flinger.clear_slots_with_set_layer_buffer=false
+ ro.surface_flinger.display_update_imminent_timeout_ms=1000
+ ro.surface_flinger.enable_frame_rate_override=false
+ ro.surface_flinger.force_hwc_copy_for_virtual_displays=true
+-ro.surface_flinger.has_HDR_display=false
++ro.surface_flinger.has_HDR_display=true
+ ro.surface_flinger.has_wide_color_display=false
+ ro.surface_flinger.max_frame_buffer_acquired_buffers=3
+ ro.surface_flinger.max_virtual_display_dimension=4096
+ ro.surface_flinger.protected_contents=true
+-ro.surface_flinger.set_idle_timer_ms=0
+-ro.surface_flinger.set_launcher_timer_ms=0
+-ro.surface_flinger.set_pen_timer_ms=0
+-ro.surface_flinger.set_refresh_timer_ms=0
+-ro.surface_flinger.set_touch_timer_ms=0
++ro.surface_flinger.set_idle_timer_ms=2000
++ro.surface_flinger.set_launcher_timer_ms=30000
++ro.surface_flinger.set_pen_timer_ms=10000
++ro.surface_flinger.set_refresh_timer_ms=200
++ro.surface_flinger.set_touch_timer_ms=2000
+ ro.surface_flinger.supports_background_blur=0
+ ro.surface_flinger.use_color_management=false
+-ro.surface_flinger.use_content_detection_for_refresh_rate=false
++ro.surface_flinger.use_content_detection_for_refresh_rate=true
+ ro.surface_flinger.wcg_composition_dataspace=0
+ vendor.display.comp_mask=0
+ vendor.display.disable_3d_adaptive_tm=1
+@@ -118,7 +144,7 @@ vendor.display.enable_display_extensions=0
+ vendor.display.enable_dpps_dynamic_fps=0
+ vendor.display.enable_early_wakeup=1
+ vendor.display.enable_fb_scaling=0
+-vendor.display.enable_hdr10_gpu_target=0
++vendor.display.enable_hdr10_gpu_target=1
+ vendor.display.enable_inline_writeback=1
+ vendor.display.enable_latch_media_content=1
+ vendor.display.enable_optimize_refresh=0
+@@ -135,12 +161,12 @@ vendor.display.thermal.version=1
+ vendor.display.timed_render_enable=1
+ vendor.display.use_smooth_motion=0
+ vendor.display.vds_allow_hwc=1
+-vendor.display.disable_hdr_lut_gen=1
++vendor.display.disable_hdr_lut_gen=0
+ vendor.display.disable_idle_fps_switch=1
+ vendor.display.disable_idle_time_hdr=1
+ vendor.display.disable_idle_time_video=1
+ vendor.display.enable_qsync_idle=0
+-vendor.display.hwc_disable_hdr=1
++vendor.display.hwc_disable_hdr=0
+ debug.display.tb321fu_force_client_target_split=1
+ debug.display.tb321fu_secure_video_fullscreen_only=0
+ debug.display.tb321fu_secure_video_windowed_guard=1
+@@ -233,3 +259,11 @@ ro.odm.lenovo.supported_csr_type=tee,widevine,strongbox
+ drm.service.enabled=true
+ vendor.wv.oemcrypto.debug.enable_hlos_data_path=true
+ vendor.wv.oemcrypto.debug.enable_prov40=true
++
++# F v9 USB gadget / MTP contract.
++vendor.usb.controller=a600000.dwc3
++vendor.usb.use_ffs_mtp=1
++vendor.usb.use_gadget_hal=1
++
++# QTI perf extension library (moved from product.prop so vendor HALs can read it)
++ro.vendor.extension_library=libqti-perfd-client.so

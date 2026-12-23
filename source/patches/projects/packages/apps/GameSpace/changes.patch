@@ -1,0 +1,102 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index ba85c5fc21e263b02b04a5b4397cc819267de748..ff8343b4eda4fc299a787bd9a719b8a473c6031a 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -40,8 +40,6 @@
+     <uses-permission android:name="android.permission.BLUETOOTH" />
+     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+     <uses-permission android:name="android.permission.MODIFY_PHONE_STATE" />
+-    <uses-permission android:name="android.permission.INJECT_EVENTS" />
+-    <uses-permission android:name="android.permission.MONITOR_INPUT" />
+     <uses-permission android:name="android.permission.DELETE_CACHE_FILES" />
+     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+diff --git a/app/src/main/java/io/chaldeaprjkt/gamespace/GameSpace.kt b/app/src/main/java/io/chaldeaprjkt/gamespace/GameSpace.kt
+index a5ecb84fbbeb39b897d5e524401f9d79a5780edd..1deebf8334a0d56728be5b85fcadcdffde5faf9f 100644
+--- a/app/src/main/java/io/chaldeaprjkt/gamespace/GameSpace.kt
++++ b/app/src/main/java/io/chaldeaprjkt/gamespace/GameSpace.kt
+@@ -17,6 +17,7 @@
+ package io.chaldeaprjkt.gamespace
+ 
+ import android.app.Application
++import android.os.SystemProperties
+ import android.util.Log
+ import dagger.hilt.android.HiltAndroidApp
+ 
+@@ -28,5 +29,11 @@ class GameSpace : Hilt_GameSpace() {
+     override fun onCreate() {
+         super.onCreate()
+         Log.d(TAG, "Application created")
++        // Recover hardware game tuning if GameSpace died mid-session without stopGameSession().
++        try {
++            SystemProperties.set("sys.kirby.game_mode", "0")
++        } catch (e: Exception) {
++            Log.w(TAG, "Failed to reset sys.kirby.game_mode", e)
++        }
+     }
+ }
+diff --git a/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/SessionService.kt b/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/SessionService.kt
+index 1a018062b00811e1a59856235165b3c9807332d1..6eaba3ec533d02a5d2ab9a209b088c31c6c572c7 100644
+--- a/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/SessionService.kt
++++ b/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/SessionService.kt
+@@ -153,6 +153,7 @@ class SessionService : Hilt_SessionService() {
+     private fun stopGameSession() {
+         Log.i(TAG, "Stopping game session")
+ 
++        gameModeUtils.applyHardwareGameMode(0)
+         sidebar.onGameLeave()
+         session.unregister()
+         callListener.destroy()
+@@ -185,6 +186,7 @@ class SessionService : Hilt_SessionService() {
+         val preferred = userGame?.mode ?: GameModeUtils.defaultPreferredMode
+         
+         gameModeUtils.activeGame = userGame
++        gameModeUtils.applyHardwareGameMode(preferred)
+         
+         val availableModes = gameManager.getAvailableGameModes(app)
+         if (availableModes.contains(preferred)) {
+diff --git a/app/src/main/java/io/chaldeaprjkt/gamespace/utils/GameModeUtils.kt b/app/src/main/java/io/chaldeaprjkt/gamespace/utils/GameModeUtils.kt
+index 02317611a4ed8ed9e737c0136fa9d6f2c13d6b7b..101241c134a5b8089e0abe72e5d5e95307e6745d 100644
+--- a/app/src/main/java/io/chaldeaprjkt/gamespace/utils/GameModeUtils.kt
++++ b/app/src/main/java/io/chaldeaprjkt/gamespace/utils/GameModeUtils.kt
+@@ -23,6 +23,8 @@ import android.content.pm.PackageManager
+ import android.os.IDeviceIdleController
+ import android.os.RemoteException
+ import android.os.ServiceManager
++import android.os.SystemProperties
++import android.util.Log
+ import android.provider.Settings
+ import io.chaldeaprjkt.gamespace.R
+ import io.chaldeaprjkt.gamespace.data.GameConfig
+@@ -56,7 +58,22 @@ class GameModeUtils @Inject constructor(private val context: Context) {
+         )
+     }
+ 
++    fun applyHardwareGameMode(mode: Int) {
++        val propVal = when (mode) {
++            GameManager.GAME_MODE_STANDARD -> "1"
++            GameManager.GAME_MODE_PERFORMANCE -> "2"
++            GameManager.GAME_MODE_BATTERY -> "3"
++            else -> "0"
++        }
++        try {
++            SystemProperties.set(PROP_KIRBY_GAME_MODE, propVal)
++        } catch (e: Exception) {
++            Log.w(TAG, "Failed to set $PROP_KIRBY_GAME_MODE=$propVal", e)
++        }
++    }
++
+     fun setActiveGameMode(systemSettings: SystemSettings, mode: Int) {
++        applyHardwareGameMode(mode)
+         val packageName = activeGame?.packageName ?: return
+         manager?.setGameMode(packageName, mode)
+         activeGame = setGameModeFor(packageName, systemSettings, mode)
+@@ -147,6 +164,8 @@ class GameModeUtils @Inject constructor(private val context: Context) {
+         )
+ 
+     companion object {
++        private const val TAG = "GameModeUtils"
++        const val PROP_KIRBY_GAME_MODE = "sys.kirby.game_mode"
+         const val defaultPreferredMode = GameManager.GAME_MODE_STANDARD
+         const val ACTION_ANGLE_FOR_ANDROID = "android.app.action.ANGLE_FOR_ANDROID"
+         private const val DRIVER_SELECTION_PACKAGES = "angle_gl_driver_selection_pkgs"

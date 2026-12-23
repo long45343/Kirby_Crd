@@ -1,0 +1,143 @@
+diff --git a/system/audio_bluetooth_hw/Android.bp b/system/audio_bluetooth_hw/Android.bp
+index 1b8e850160f5cf20d45d9ab56b4b1410ce1d9a44..5b7c5153c28e2f5d489a67ff514fe6c14d27fd12 100644
+--- a/system/audio_bluetooth_hw/Android.bp
++++ b/system/audio_bluetooth_hw/Android.bp
+@@ -35,6 +35,12 @@ cc_library_shared {
+         "utils.cc",
+     ],
+     header_libs: ["libhardware_headers"],
++    include_dirs: [
++        // aidl_session must come before session to prevent HIDL headers from
++        // shadowing identically-named AIDL session headers in device_port_proxy.cc
++        "hardware/interfaces/bluetooth/audio/utils/aidl_session",
++        "hardware/interfaces/bluetooth/audio/utils/session",
++    ],
+     shared_libs: [
+         "libaudioutils",
+         "libbase",
+diff --git a/system/conf/interop_database.conf b/system/conf/interop_database.conf
+index b4bafb345af0e86b7392c0e8919ea19dc1a040f8..e5f3dc1042e13978320315e1c944c42b68fa5883 100644
+--- a/system/conf/interop_database.conf
++++ b/system/conf/interop_database.conf
+@@ -964,4 +964,11 @@ FC:98:16 = Address_Based
+ # Instead they prefer to initiate SMP over BR/EDR pairing themselves.
+ # This IOP feature stops outgoing SMP over BR/EDR pairing with such devices.
+ [INTEROP_DISABLE_OUTGOING_BR_SMP]
+-b8:de:5e = Address_Based
+\ No newline at end of file
++b8:de:5e = Address_Based
++
++# Lenovo Tab Pen Plus / Pro and Wireless KB require a low-latency 12.5 ms
++# BLE connection interval (aligned with stock ZUXOS 184).
++[INTEROP_COM_CONN_INTERVAL]
++Lenovo Tab Pen Plus = Name_Based
++Lenovo Tab Pen Pro = Name_Based
++Lenovo Wireless KB = Name_Based
+diff --git a/system/device/include/interop.h b/system/device/include/interop.h
+index 09dd99355e6f5f0a1c71d87758443e251f8a78a0..2e2868b913803ad147b205c2586517c762999856 100644
+--- a/system/device/include/interop.h
++++ b/system/device/include/interop.h
+@@ -386,6 +386,9 @@ typedef enum {
+ 
+   INTEROP_HFP_SEND_OK_FOR_CLCC_AFTER_VOIP_CALL_END,
+ 
++  // Force low-latency 12.5ms BLE connection interval for Lenovo stylus/KB (stock ZUXOS 184 alignment).
++  INTEROP_COM_CONN_INTERVAL,
++
+   END_OF_INTEROP_LIST
+ } interop_feature_t;
+ 
+diff --git a/system/device/src/interop.cc b/system/device/src/interop.cc
+index ece90ac737cb055d1e0b3584b8262f72b7001816..43f623416f34fc14a19983e6c1b9c5538e60f9b3 100644
+--- a/system/device/src/interop.cc
++++ b/system/device/src/interop.cc
+@@ -398,6 +398,7 @@ static const char* interop_feature_string_(const interop_feature_t feature) {
+     CASE_RETURN_STR(INTEROP_REMAIN_PERIPHERAL_ON_ACCEPT_CONNECTION_REQUEST);
+     CASE_RETURN_STR(INTEROP_DISABLE_OUTGOING_BR_SMP);
+     CASE_RETURN_STR(INTEROP_HFP_SEND_OK_FOR_CLCC_AFTER_VOIP_CALL_END);
++    CASE_RETURN_STR(INTEROP_COM_CONN_INTERVAL);
+   }
+   return UNKNOWN_INTEROP_FEATURE;
+ }
+diff --git a/system/gd/hci/acl_manager/le_impl.h b/system/gd/hci/acl_manager/le_impl.h
+index 3d699bddf40aafbba3ebc38dfd7f4b4bd2264da7..24f63dfb9286243be0e2970894937939b153901c 100644
+--- a/system/gd/hci/acl_manager/le_impl.h
++++ b/system/gd/hci/acl_manager/le_impl.h
+@@ -30,6 +30,7 @@
+ 
+ #include "common/bind.h"
+ #include "common/le_conn_params.h"
++#include "device/include/interop.h"
+ #include "hci/acl_manager/assembler.h"
+ #include "hci/acl_manager/classic_acl_count_provider.h"
+ #include "hci/acl_manager/le_acl_connection.h"
+@@ -866,6 +867,25 @@ public:
+     update_connectability_state_after_armed(status.GetStatus());
+   }
+ 
++  bool has_com_conn_interval_device() {
++    auto matches = [this](const AddressWithType& addr_with_type) {
++      auto name = storage_module_.GetDeviceByLegacyKey(addr_with_type.GetAddress()).GetName();
++      return name.has_value() &&
++             interop_match_name(INTEROP_COM_CONN_INTERVAL, name->c_str());
++    };
++    for (const auto& addr_with_type : direct_connections_) {
++      if (matches(addr_with_type)) {
++        return true;
++      }
++    }
++    for (const auto& addr_with_type : accept_list) {
++      if (matches(addr_with_type)) {
++        return true;
++      }
++    }
++    return false;
++  }
++
+   void arm_connectability() {
+     if (connectability_state_ != ConnectabilityState::DISARMED) {
+       log::error("Attempting to re-arm le connection state machine in unexpected state:{}",
+@@ -928,7 +948,11 @@ public:
+       }
+     }
+ 
+-    if (com::android::bluetooth::flags::initial_conn_params_p1()) {
++    if (has_com_conn_interval_device()) {
++      conn_interval_min = 0x000a;  // 12.5 ms (aligned with stock ZUXOS 184)
++      conn_interval_max = 0x000a;
++      log::info("Using INTEROP_COM_CONN_INTERVAL (12.5ms) for accept/direct list");
++    } else if (com::android::bluetooth::flags::initial_conn_params_p1()) {
+       if (prefer_relaxed_connection_interval) {
+         conn_interval_min = LeConnectionParameters::GetMinConnIntervalRelaxed();
+         conn_interval_max = LeConnectionParameters::GetMaxConnIntervalRelaxed();
+diff --git a/system/stack/l2cap/l2c_ble_conn_params.cc b/system/stack/l2cap/l2c_ble_conn_params.cc
+index 62dc30367d6986dd744eee427ab0bc949be29504..918d96180b896f8391dc6b75d99be1330ed087d5 100644
+--- a/system/stack/l2cap/l2c_ble_conn_params.cc
++++ b/system/stack/l2cap/l2c_ble_conn_params.cc
+@@ -29,7 +29,10 @@
+ #include <bluetooth/types/address.h>
+ #include <com_android_bluetooth_flags.h>
+ 
++#include "btif/include/btif_storage.h"
+ #include "common/le_conn_params.h"
++#include "device/include/interop.h"
++#include "stack/include/bt_name.h"
+ #include "hci/controller.h"
+ #include "hci/event_checkers.h"
+ #include "hci/hci_interface.h"
+@@ -351,6 +354,15 @@ void l2cble_start_conn_update(tL2C_LCB* p_lcb) {
+            acl_peer_supports_ble_connection_parameters_request(p_lcb->remote_bd_addr))) {
+         if (com_android_bluetooth_flags_initial_conn_params_p1() &&
+             (p_lcb->conn_update_mask & L2C_BLE_AGGRESSIVE_INITIAL_PARAM)) {
++          char remote_name[BD_NAME_LEN + 1] = {};
++          if (btif_storage_get_stored_remote_name(p_lcb->remote_bd_addr, remote_name) &&
++              interop_match_name(INTEROP_COM_CONN_INTERVAL, remote_name)) {
++            log::info("Keeping initial low-latency conn params for INTEROP_COM_CONN_INTERVAL device {}",
++                      p_lcb->remote_bd_addr);
++            p_lcb->conn_update_mask &= ~(L2C_BLE_AGGRESSIVE_INITIAL_PARAM | L2C_BLE_NEW_CONN_PARAM);
++            p_lcb->conn_update_mask |= L2C_BLE_NOT_DEFAULT_PARAM;
++            return;
++          }
+           log::info("Relaxing aggressive initial connection parameters. addr={}",
+                     p_lcb->remote_bd_addr);
+           p_lcb->min_interval = LeConnectionParameters::GetMinConnIntervalRelaxed();

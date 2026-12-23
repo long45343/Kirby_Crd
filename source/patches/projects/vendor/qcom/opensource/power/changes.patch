@@ -1,0 +1,22 @@
+diff --git a/PowerHintSession.cpp b/PowerHintSession.cpp
+index fddc3471034923c9d84a7591b282d4327c26e75b..a79d815c5aec8864558ed39201c968a33845b1d5 100644
+--- a/PowerHintSession.cpp
++++ b/PowerHintSession.cpp
+@@ -183,7 +183,7 @@ std::shared_ptr<aidl::android::hardware::power::IPowerHintSession> setPowerHintS
+ }
+ 
+ int64_t getSessionPreferredRate() {
+-    return 16666666L;
++    return 8333333L;
+ }
+ 
+ void setSessionActivity(PowerHintSessionImpl* session, bool flag) {
+@@ -271,7 +271,7 @@ void PowerHintSessionImpl::hintLowCpuUtil() {
+ }
+ 
+ double PowerHintSessionImpl::nextSupportedFPS(double fps) {
+-    const std::vector<double> supportedFPS = {30.0, 60.0, 90.0, 120.0, 144.0};
++    const std::vector<double> supportedFPS = {30.0, 60.0, 90.0, 120.0, 144.0, 165.0};
+     auto it = std::lower_bound(supportedFPS.begin(), supportedFPS.end(), fps);
+     if (it == supportedFPS.end()) {
+         it = supportedFPS.end() - 1;

@@ -1,0 +1,40 @@
+diff --git a/config.mk b/config.mk
+index d2af1b2c88cdf526089f87fba4bb8c3bf88be0e3..467c02a3454feca3f73ddedfb748787fb218b28f 100644
+--- a/config.mk
++++ b/config.mk
+@@ -25,12 +25,9 @@ endif
+ PRODUCT_COPY_FILES += \
+     vendor/addons/prebuilt/product/etc/sysconfig/ambient_data.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/ambient_data.xml \
+     vendor/addons/prebuilt/product/etc/sysconfig/contextual_search.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/contextual_search.xml \
+-    vendor/addons/prebuilt/product/etc/sysconfig/dialer_experience.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/dialer_experience.xml \
+-    vendor/addons/prebuilt/product/etc/sysconfig/google.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/google.xml \
+     vendor/addons/prebuilt/product/etc/sysconfig/google_build.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/google_build.xml \
+     vendor/addons/prebuilt/product/etc/sysconfig/google-hiddenapi-package-whitelist.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/google-hiddenapi-package-whitelist.xml \
+     vendor/addons/prebuilt/product/etc/sysconfig/google-initial-package-stopped-states.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/google-initial-package-stopped-states.xml \
+-    vendor/addons/prebuilt/product/etc/sysconfig/nexus.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/nexus.xml \
+     vendor/addons/prebuilt/product/etc/sysconfig/nga.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/nga.xml \
+     vendor/addons/prebuilt/product/etc/sysconfig/pixel_2017-initial-package-stopped-states.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/pixel_2017-initial-package-stopped-states.xml \
+     vendor/addons/prebuilt/product/etc/sysconfig/preinstalled-packages-product-pixel-2017-and-newer.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/preinstalled-packages-product-pixel-2017-and-newer.xml \
+diff --git a/sdk/ax_sandbox/server/src/com/android/server/wm/AxSandboxService.java b/sdk/ax_sandbox/server/src/com/android/server/wm/AxSandboxService.java
+index 513d592e0e714a9e987457477cf17b2fc7e4dda5..db5b8801307363ed64dd16a2127283f518a27649 100644
+--- a/sdk/ax_sandbox/server/src/com/android/server/wm/AxSandboxService.java
++++ b/sdk/ax_sandbox/server/src/com/android/server/wm/AxSandboxService.java
+@@ -116,17 +116,7 @@ public final class AxSandboxService extends SystemService {
+     }
+ 
+     public void systemReadyInternal() {
+-        mAppLockRepository.init();
+-        mAppHideRepository.init();
+-        mIsolationRepository.init();
+-        mSpoofRepository.init();
+-
+-        try {
+-            IntentFilter filter = new IntentFilter(Intent.ACTION_PACKAGE_FULLY_REMOVED);
+-            filter.addDataScheme("package");
+-            mContext.registerReceiverAsUser(mPackageRemovedReceiver, UserHandle.ALL, filter, null, mAtms.mH);
+-        } catch (Exception ignored) {
+-        }
++        // Stripped: keep inert singleton only (no config loading, no app hiding/locking/spoofing).
+     }
+ 
+     public boolean isAppLocked(String packageName, int userId) {

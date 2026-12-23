@@ -1,0 +1,161 @@
+diff --git a/media/codec2/sfplugin/CCodec.cpp b/media/codec2/sfplugin/CCodec.cpp
+index ea44e121d48ede933496fda2ce003ba4c7de3d36..1c6f46d43a9c502767767ab3f1043c5fe26a0bec 100644
+--- a/media/codec2/sfplugin/CCodec.cpp
++++ b/media/codec2/sfplugin/CCodec.cpp
+@@ -2187,6 +2187,12 @@ void CCodec::createInputSurface() {
+     }
+ 
+     sp<PersistentSurface> persistentSurface = CreateCompatibleInputSurface();
++    if (persistentSurface == nullptr) {
++        ALOGE("Failed to create compatible input surface");
++        mCallback->onInputSurfaceCreationFailed(UNKNOWN_ERROR);
++        return;
++    }
++
+     PersistentSurface::SurfaceType surfaceType = persistentSurface->getType();
+     if (surfaceType == PersistentSurface::TYPE_AIDLSOURCE) {
+         ::ndk::SpAIBinder aidlTarget = persistentSurface->getAidlTarget();
+@@ -2335,6 +2341,12 @@ void CCodec::initiateSetInputSurface(const sp<PersistentSurface> &surface) {
+ }
+ 
+ void CCodec::setInputSurface(const sp<PersistentSurface> &surface) {
++    if (surface == nullptr) {
++        ALOGE("Failed to set input surface: null persistent surface");
++        mCallback->onInputSurfaceDeclined(BAD_VALUE);
++        return;
++    }
++
+     sp<AMessage> outputFormat;
+     uint64_t usage = 0;
+     {
+diff --git a/media/codec2/vndk/C2Fence.cpp b/media/codec2/vndk/C2Fence.cpp
+index c095035c1dc295ea19b4953e3362ff26e1ae6362..79eee82a2e4398ccfeea5574de6faed335e2695b 100644
+--- a/media/codec2/vndk/C2Fence.cpp
++++ b/media/codec2/vndk/C2Fence.cpp
+@@ -791,6 +791,10 @@ native_handle_t* _C2FenceFactory::CreateNativeHandle(const C2Fence& fence) {
+     return fence.mImpl? fence.mImpl->createNativeHandle() : nullptr;
+ }
+ 
++C2Fence _C2FenceFactory::CreateFromNativeHandle(const native_handle_t* handle) {
++    return CreateFromNativeHandle(handle, false);
++}
++
+ C2Fence _C2FenceFactory::CreateFromNativeHandle(
+         const native_handle_t* handle, bool takeOwnership) {
+     if (!handle) {
+diff --git a/media/codec2/vndk/include/C2FenceFactory.h b/media/codec2/vndk/include/C2FenceFactory.h
+index d8e1bb3f261b0fbfeae71c3664b395d0e4cdacc6..a3e238f5bfecbe962a956d9dcfb03d05472310e3 100644
+--- a/media/codec2/vndk/include/C2FenceFactory.h
++++ b/media/codec2/vndk/include/C2FenceFactory.h
+@@ -67,8 +67,6 @@ struct _C2FenceFactory {
+      * \param validate          If true, the fence fd will be validated to ensure
+      *                          it is a valid pending sync fence fd.
+      */
+-    // Keep the legacy one-argument ABI for vendor Codec2 implementations that
+-    // were built before fence validation became an explicit parameter.
+     static C2Fence CreateSyncFence(int fenceFd);
+     static C2Fence CreateSyncFence(int fenceFd, bool validate);
+ 
+@@ -172,8 +170,9 @@ struct _C2FenceFactory {
+      *                         In either case the caller is responsible for
+      *                         deleting the native handle.
+      */
++    static C2Fence CreateFromNativeHandle(const native_handle_t* handle);
+     static C2Fence CreateFromNativeHandle(
+-            const native_handle_t* handle, bool takeOwnership = false);
++            const native_handle_t* handle, bool takeOwnership);
+ };
+ 
+ #endif // STAGEFRIGHT_CODEC2_FENCE_FACTORY_H_
+diff --git a/media/module/bqhelper/Android.bp b/media/module/bqhelper/Android.bp
+index 6fd30032be994be9dfe9c390cc918965e76513bb..5ee8a26f61da7d3c53ad2e6d358bc0035b1f9c80 100644
+--- a/media/module/bqhelper/Android.bp
++++ b/media/module/bqhelper/Android.bp
+@@ -47,12 +47,14 @@ cc_defaults {
+         "libui",
+         "libutils",
+         "android.hardware.graphics.bufferqueue@1.0",
++        "android.hardware.graphics.bufferqueue@2.0",
+     ],
+ 
+     export_shared_lib_headers: [
+         "libhidlmemory",
+         "libstagefright_foundation",
+         "android.hardware.graphics.bufferqueue@1.0",
++        "android.hardware.graphics.bufferqueue@2.0",
+     ],
+ 
+     cflags: [
+diff --git a/media/module/bqhelper/flagged_files/DeprecatedGraphicBufferSource.inc b/media/module/bqhelper/flagged_files/DeprecatedGraphicBufferSource.inc
+index 8d4c8c513f3b4f6052560f60069320403f4be3f3..efdd384d33478276aa35cafb8c91335975bc8c5e 100644
+--- a/media/module/bqhelper/flagged_files/DeprecatedGraphicBufferSource.inc
++++ b/media/module/bqhelper/flagged_files/DeprecatedGraphicBufferSource.inc
+@@ -35,6 +35,7 @@
+ #include <gui/BufferItem.h>
+ #include <gui/BufferQueue.h>
+ #include <gui/bufferqueue/1.0/WGraphicBufferProducer.h>
++#include <gui/bufferqueue/2.0/B2HGraphicBufferProducer.h>
+ #include <gui/IGraphicBufferProducer.h>
+ #include <gui/IGraphicBufferConsumer.h>
+ #include <media/hardware/HardwareAPI.h>
+@@ -405,6 +406,12 @@ GraphicBufferSource::getHGraphicBufferProducer_V1_0() const {
+     return new TWGraphicBufferProducer(getIGraphicBufferProducer());
+ }
+ 
++sp<::android::hardware::graphics::bufferqueue::V2_0::IGraphicBufferProducer>
++GraphicBufferSource::getHGraphicBufferProducer() const {
++    return new ::android::hardware::graphics::bufferqueue::V2_0::utils::
++            B2HGraphicBufferProducer(getIGraphicBufferProducer());
++}
++
+ status_t GraphicBufferSource::start() {
+     Mutex::Autolock autoLock(mMutex);
+     ALOGV("--> start; available=%zu, submittable=%zd",
+diff --git a/media/module/bqhelper/flagged_files/GraphicBufferSource.inc b/media/module/bqhelper/flagged_files/GraphicBufferSource.inc
+index 368c97902ee911539d24159014e300a56459eb06..628d64c2f0a876bdcc7caf24f171721fdfcbbf7d 100644
+--- a/media/module/bqhelper/flagged_files/GraphicBufferSource.inc
++++ b/media/module/bqhelper/flagged_files/GraphicBufferSource.inc
+@@ -35,6 +35,7 @@
+ #include <gui/BufferQueue.h>
+ #include <gui/Surface.h>
+ #include <gui/bufferqueue/1.0/WGraphicBufferProducer.h>
++#include <gui/bufferqueue/2.0/B2HGraphicBufferProducer.h>
+ #include <media/hardware/HardwareAPI.h>
+ #include <media/hardware/MetadataBufferType.h>
+ #include <ui/GraphicBuffer.h>
+@@ -328,6 +329,12 @@ GraphicBufferSource::getHGraphicBufferProducer_V1_0() const {
+     return new TWGraphicBufferProducer(getIGraphicBufferProducer());
+ }
+ 
++sp<::android::hardware::graphics::bufferqueue::V2_0::IGraphicBufferProducer>
++GraphicBufferSource::getHGraphicBufferProducer() const {
++    return new ::android::hardware::graphics::bufferqueue::V2_0::utils::
++            B2HGraphicBufferProducer(getIGraphicBufferProducer());
++}
++
+ status_t GraphicBufferSource::start() {
+     Mutex::Autolock autoLock(mMutex);
+     ALOGV("--> start; available=%zu, submittable=%zd", mAvailableBuffers.size(),
+diff --git a/media/module/bqhelper/include/media/stagefright/bqhelper/GraphicBufferSource.h b/media/module/bqhelper/include/media/stagefright/bqhelper/GraphicBufferSource.h
+index 1521ef31df70ed4128a6dcb2b8466da7a66b92e0..e3f6b3388a72db160bafa252848d98a4eb338a53 100644
+--- a/media/module/bqhelper/include/media/stagefright/bqhelper/GraphicBufferSource.h
++++ b/media/module/bqhelper/include/media/stagefright/bqhelper/GraphicBufferSource.h
+@@ -28,6 +28,7 @@
+ #include <media/stagefright/foundation/ALooper.h>
+ #include <media/stagefright/bqhelper/ComponentWrapper.h>
+ #include <android/hardware/graphics/bufferqueue/1.0/IGraphicBufferProducer.h>
++#include <android/hardware/graphics/bufferqueue/2.0/IGraphicBufferProducer.h>
+ 
+ namespace android {
+ 
+@@ -104,6 +105,10 @@ public:
+     sp<::android::hardware::graphics::bufferqueue::V1_0::IGraphicBufferProducer>
+         getHGraphicBufferProducer_V1_0() const;
+ 
++    // Compatibility entry point for vendor Codec2 implementations built before Android 16.
++    sp<::android::hardware::graphics::bufferqueue::V2_0::IGraphicBufferProducer>
++        getHGraphicBufferProducer() const;
++
+     // This is called when component transitions to running state, which means
+     // we can start handing it buffers.  If we already have buffers of data
+     // sitting in the BufferQueue, this will send them to the codec.

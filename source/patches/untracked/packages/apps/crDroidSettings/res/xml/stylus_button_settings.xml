@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 crDroid Android Project (kirby stylus customization)
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:key="stylus_button_settings_screen"
+    android:title="@string/stylus_button_settings_title">
+
+    <com.crdroid.settings.preferences.SystemSettingSwitchPreference
+        android:key="stylus_btn_custom_enabled"
+        android:icon="@drawable/ic_pencil"
+        android:title="@string/stylus_button_enable_title"
+        android:summary="@string/stylus_button_enable_summary"
+        android:defaultValue="true" />
+
+    <com.crdroid.settings.preferences.SystemSettingSwitchPreference
+        android:key="stylus_btn_haptic_feedback"
+        android:icon="@drawable/ic_touch_app"
+        android:title="@string/stylus_button_haptic_title"
+        android:summary="@string/stylus_button_haptic_summary"
+        android:dependency="stylus_btn_custom_enabled"
+        android:defaultValue="true" />
+
+    <PreferenceCategory
+        android:key="stylus_gestures_category"
+        android:title="@string/stylus_button_gestures_title"
+        android:dependency="stylus_btn_custom_enabled">
+
+        <ListPreference
+            android:key="stylus_btn_single_action"
+            android:icon="@drawable/ic_single_tap"
+            android:title="@string/stylus_gesture_single_title"
+            android:dialogTitle="@string/stylus_gesture_single_title"
+            android:entries="@array/stylus_button_action_entries"
+            android:entryValues="@array/stylus_button_action_values"
+            android:persistent="false" />
+
+        <Preference
+            android:key="stylus_btn_single_extra"
+            android:icon="@drawable/ic_key"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="stylus_btn_double_action"
+            android:icon="@drawable/ic_double_tap"
+            android:title="@string/stylus_gesture_double_title"
+            android:dialogTitle="@string/stylus_gesture_double_title"
+            android:entries="@array/stylus_button_action_entries"
+            android:entryValues="@array/stylus_button_action_values"
+            android:persistent="false" />
+
+        <Preference
+            android:key="stylus_btn_double_extra"
+            android:icon="@drawable/ic_key"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="stylus_btn_triple_action"
+            android:icon="@drawable/ic_buttons"
+            android:title="@string/stylus_gesture_triple_title"
+            android:dialogTitle="@string/stylus_gesture_triple_title"
+            android:entries="@array/stylus_button_action_entries"
+            android:entryValues="@array/stylus_button_action_values"
+            android:persistent="false" />
+
+        <Preference
+            android:key="stylus_btn_triple_extra"
+            android:icon="@drawable/ic_key"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="stylus_btn_long_action"
+            android:icon="@drawable/ic_touch_app"
+            android:title="@string/stylus_gesture_long_title"
+            android:dialogTitle="@string/stylus_gesture_long_title"
+            android:entries="@array/stylus_button_action_entries"
+            android:entryValues="@array/stylus_button_action_values"
+            android:persistent="false" />
+
+        <Preference
+            android:key="stylus_btn_long_extra"
+            android:icon="@drawable/ic_key"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="stylus_btn_press_action"
+            android:icon="@drawable/ic_drawing"
+            android:title="@string/stylus_gesture_press_title"
+            android:dialogTitle="@string/stylus_gesture_press_title"
+            android:entries="@array/stylus_button_action_entries"
+            android:entryValues="@array/stylus_button_action_values"
+            android:persistent="false" />
+
+        <Preference
+            android:key="stylus_btn_press_extra"
+            android:icon="@drawable/ic_key"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <Preference
+        android:key="stylus_button_footer_info"
+        android:summary="@string/stylus_button_footer_summary"
+        android:selectable="false"
+        android:persistent="false" />
+
+</PreferenceScreen>

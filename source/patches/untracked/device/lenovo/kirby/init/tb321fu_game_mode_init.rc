@@ -1,0 +1,11 @@
+on property:sys.kirby.game_mode=0
+    start vendor.kirby_game_mode_0
+
+on property:sys.kirby.game_mode=1
+    start vendor.kirby_game_mode_1
+
+on property:sys.kirby.game_mode=2
+    start vendor.kirby_game_mode_2
+
+on property:sys.kirby.game_mode=3
+    start vendor.kirby_game_mode_3

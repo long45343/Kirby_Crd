@@ -1,0 +1,2 @@
+# Allow GameSpace (system_app) to drive native SM8650 game WALT/cpufreq tuning.
+set_prop(system_app, tb321fu_game_mode_prop)

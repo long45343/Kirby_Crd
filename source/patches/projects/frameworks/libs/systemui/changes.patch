@@ -1,0 +1,144 @@
+diff --git a/msdllib/src/com/google/android/msdl/data/repository/MSDLRepositoryImpl.kt b/msdllib/src/com/google/android/msdl/data/repository/MSDLRepositoryImpl.kt
+index 81979a2b0ae4e11607fc5a8ec36717031584f0d1..3d8a4eef6f942c79437918c0d2d20e5e2fa7ea57 100644
+--- a/msdllib/src/com/google/android/msdl/data/repository/MSDLRepositoryImpl.kt
++++ b/msdllib/src/com/google/android/msdl/data/repository/MSDLRepositoryImpl.kt
+@@ -34,14 +34,10 @@ internal class MSDLRepositoryImpl : MSDLRepository {
+ 
+     companion object {
+         // Timings and amplitudes that recreate a composition of three SPIN primitives as a waveform
+-        private val SPIN_TIMINGS = longArrayOf(20, 20, 3, 43, 20, 20, 3)
+-        private val SPIN_AMPLITUDES = intArrayOf(40, 80, 40, 0, 40, 80, 40)
+         private const val SPIN_DELAY = 56L
+-        private const val SPIN_BREAK = 10
+-        private val SPIN_WAVEFORM_TIMINGS =
+-            SPIN_TIMINGS + SPIN_DELAY + SPIN_TIMINGS + SPIN_DELAY + SPIN_TIMINGS
+-        private val SPIN_WAVEFORM_AMPLITUDES =
+-            SPIN_AMPLITUDES + SPIN_BREAK + SPIN_AMPLITUDES + SPIN_BREAK + SPIN_AMPLITUDES
++        // Crisp triple-pulse fallback replacing the sluggish ~360ms spin waveform
++        private val SPIN_WAVEFORM_TIMINGS = longArrayOf(0, 18, 55, 18, 55, 24)
++        private val SPIN_WAVEFORM_AMPLITUDES = intArrayOf(0, 220, 0, 220, 0, 255)
+ 
+         private val HAPTIC_DATA: Map<HapticToken, MSDLHapticData> =
+             mapOf(
+@@ -92,11 +88,7 @@ internal class MSDLRepositoryImpl : MSDLRepository {
+                                     delayMillis = 114,
+                                 ),
+                             ),
+-                            VibrationEffect.createWaveform(
+-                                longArrayOf(10, 10, 10, 114, 10, 10, 10, 114, 10, 10, 10),
+-                                intArrayOf(10, 255, 20, 0, 10, 255, 20, 0, 10, 255, 20),
+-                                -1,
+-                            ),
++                            VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK),
+                         )
+                     },
+                 HapticToken.POSITIVE_CONFIRMATION_HIGH_EMPHASIS to
+@@ -114,11 +106,7 @@ internal class MSDLRepositoryImpl : MSDLRepository {
+                                     delayMillis = 114,
+                                 ),
+                             ),
+-                            VibrationEffect.createWaveform(
+-                                longArrayOf(10, 10, 10, 114, 10, 10, 10),
+-                                intArrayOf(10, 255, 20, 0, 10, 255, 20),
+-                                -1,
+-                            ),
++                            VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK),
+                         )
+                     },
+                 HapticToken.POSITIVE_CONFIRMATION_MEDIUM_EMPHASIS to
+@@ -136,11 +124,7 @@ internal class MSDLRepositoryImpl : MSDLRepository {
+                                     delayMillis = 52,
+                                 ),
+                             ),
+-                            VibrationEffect.createWaveform(
+-                                longArrayOf(10, 10, 10, 52, 10, 10, 10),
+-                                intArrayOf(10, 255, 20, 0, 10, 255, 20),
+-                                -1,
+-                            ),
++                            VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK),
+                         )
+                     },
+                 HapticToken.POSITIVE_CONFIRMATION_LOW_EMPHASIS to
+@@ -158,11 +142,7 @@ internal class MSDLRepositoryImpl : MSDLRepository {
+                                     delayMillis = 52,
+                                 ),
+                             ),
+-                            VibrationEffect.createWaveform(
+-                                longArrayOf(5, 52, 10, 10, 10),
+-                                intArrayOf(100, 0, 10, 255, 20),
+-                                -1,
+-                            ),
++                            VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK),
+                         )
+                     },
+                 HapticToken.NEUTRAL_CONFIRMATION_HIGH_EMPHASIS to
+@@ -175,11 +155,7 @@ internal class MSDLRepositoryImpl : MSDLRepository {
+                                     delayMillis = 0,
+                                 )
+                             ),
+-                            VibrationEffect.createWaveform(
+-                                longArrayOf(50, 100, 100, 50),
+-                                intArrayOf(5, 50, 20, 10),
+-                                -1,
+-                            ),
++                            VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK),
+                         )
+                     },
+                 HapticToken.NEUTRAL_CONFIRMATION_MEDIUM_EMPHASIS to
+@@ -257,7 +233,7 @@ internal class MSDLRepositoryImpl : MSDLRepository {
+                                     delayMillis = 0,
+                                 )
+                             ),
+-                            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK),
++                            VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK),
+                         )
+                     },
+                 HapticToken.DRAG_INDICATOR_CONTINUOUS to
+@@ -270,11 +246,7 @@ internal class MSDLRepositoryImpl : MSDLRepository {
+                                     delayMillis = 0,
+                                 )
+                             },
+-                            VibrationEffect.createWaveform(
+-                                longArrayOf(10, 20, 20, 10),
+-                                intArrayOf(10, 30, 50, 10),
+-                                -1,
+-                            ),
++                            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK),
+                         )
+                     },
+                 HapticToken.DRAG_INDICATOR_DISCRETE to
+diff --git a/msdllib/src/com/google/android/msdl/domain/MSDLPlayerImpl.kt b/msdllib/src/com/google/android/msdl/domain/MSDLPlayerImpl.kt
+index 606f634b76c8a0cb643e2dfb12054363cafc8d8d..f4ead47b8dc0a11a5124f6c6905ef6d15dd88b7c 100644
+--- a/msdllib/src/com/google/android/msdl/domain/MSDLPlayerImpl.kt
++++ b/msdllib/src/com/google/android/msdl/domain/MSDLPlayerImpl.kt
+@@ -28,6 +28,8 @@ import com.google.android.msdl.logging.MSDLEvent
+ import com.google.android.msdl.logging.MSDLHistoryLogger
+ import com.google.android.msdl.logging.MSDLHistoryLoggerImpl
+ import java.util.concurrent.Executor
++import kotlin.math.pow
++import kotlin.math.roundToInt
+ 
+ /**
+  * Implementation of the MSDLPlayer.
+@@ -76,7 +78,20 @@ internal class MSDLPlayerImpl(
+             val composition: HapticComposition? = hapticData?.get() as? HapticComposition
+             val effect =
+                 if (useHapticFallbackForToken[token] == true) {
+-                    composition?.fallbackEffect
++                    if (
++                        token == MSDLToken.DRAG_INDICATOR_CONTINUOUS &&
++                            properties is InteractionProperties.DynamicVibrationScale
++                    ) {
++                        // Scale amplitude and pulse length smoothly with slider position/scale.
++                        // Keep raw amplitude <= 185 so HIGH system scale (1.40x) stays progressive
++                        // across the full slider range instead of clipping flat at 50%.
++                        val normalized = properties.scale.coerceIn(0f, 1f)
++                        val amp = (24 + (161 * normalized.pow(1.2f))).roundToInt().coerceIn(24, 185)
++                        val durationMs = (8 + (6 * normalized).roundToInt()).toLong()
++                        VibrationEffect.createOneShot(durationMs, amp)
++                    } else {
++                        composition?.fallbackEffect
++                    }
+                 } else {
+                     when (properties) {
+                         is InteractionProperties.DynamicVibrationScale -> {

@@ -1,0 +1,15 @@
+diff --git a/arm64/Android.bp b/arm64/Android.bp
+index 5646a290ebbc54e03301777f4b776adca354c811..e942c16561d8ebc7ef4db7108db2d65b74dc8a81 100644
+--- a/arm64/Android.bp
++++ b/arm64/Android.bp
+@@ -106,10 +106,3 @@ android_app_import {
+     },
+     product_specific: true,
+ }
+-
+-cc_prebuilt_library_shared {
+-    name: "libjni_latinimegoogle",
+-    srcs: ["proprietary/product/lib64/libjni_latinimegoogle.so"],
+-    prefer: true,
+-    product_specific: true,
+-}

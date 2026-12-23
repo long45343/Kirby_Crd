@@ -1,0 +1,5 @@
+* text=auto eol=lf
+source/** -text
+*.patch -text
+*.sh text eol=lf
+source/apply.sh -text

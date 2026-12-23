@@ -1,0 +1,14 @@
+diff --git a/src/co/aospa/sense/SenseService.kt b/src/co/aospa/sense/SenseService.kt
+index 075905e0b4abd15d0cc7076afd3aa66c8a620651..59ba0c73935a593e88099e9a6302cf3b33ead6ae 100644
+--- a/src/co/aospa/sense/SenseService.kt
++++ b/src/co/aospa/sense/SenseService.kt
+@@ -637,8 +637,7 @@ class SenseService : Service() {
+         private const val TAG = "SenseService"
+         private const val ALARM_FAIL_TIMEOUT_LOCKOUT = "co.aospa.sense.ACTION_LOCKOUT_RESET"
+         private const val ALARM_TIMEOUT_FREEZED = "co.aospa.sense.freezedtimeout"
+-        private const val DEFAULT_IDLE_TIMEOUT_MS = (3600000 * 4 // 4 hours
+-                ).toLong()
++        private const val DEFAULT_IDLE_TIMEOUT_MS = 3600000L * 72 // 72 hours
+         private const val FAIL_LOCKOUT_TIMEOUT_MS: Long = 30000 // 30 seconds
+         private const val MAX_FAILED_ATTEMPTS_LOCKOUT_PERMANENT = 10
+         private const val MAX_FAILED_ATTEMPTS_LOCKOUT_TIMED = 5
