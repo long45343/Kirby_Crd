@@ -1,2 +1,4 @@
 # Allow GameSpace (system_app) to drive native SM8650 game WALT/cpufreq tuning.
 set_prop(system_app, tb321fu_game_mode_prop)
+# Allow LegionParts (system_app) to toggle folio hall lid sleep/wake bridge.
+set_prop(system_app, tb321fu_folio_prop)

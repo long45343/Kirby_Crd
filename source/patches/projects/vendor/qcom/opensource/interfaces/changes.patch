@@ -1,5 +1,5 @@
 diff --git a/display/mapper/2.0/Android.bp b/display/mapper/2.0/Android.bp
-index 72082823b9284689865f6f1d22a0e595a4bd281f..2f585670190a39c9cbed26973774bccc6e7db4f1 100644
+index 7208282..2f58567 100644
 --- a/display/mapper/2.0/Android.bp
 +++ b/display/mapper/2.0/Android.bp
 @@ -2,6 +2,7 @@
@@ -11,7 +11,7 @@ index 72082823b9284689865f6f1d22a0e595a4bd281f..2f585670190a39c9cbed26973774bccc
      system_ext_specific: true,
      srcs: [
 diff --git a/display/mapper/3.0/Android.bp b/display/mapper/3.0/Android.bp
-index 8117717fb0c1a52dc7789a903cbff63dbb466371..8d8eb920d1f86bb7d8ac46ff341891ae926f00cd 100644
+index 8117717..8d8eb92 100644
 --- a/display/mapper/3.0/Android.bp
 +++ b/display/mapper/3.0/Android.bp
 @@ -2,6 +2,7 @@
@@ -23,7 +23,7 @@ index 8117717fb0c1a52dc7789a903cbff63dbb466371..8d8eb920d1f86bb7d8ac46ff341891ae
      system_ext_specific: true,
      srcs: [
 diff --git a/display/mapper/4.0/Android.bp b/display/mapper/4.0/Android.bp
-index c4ee016a1bc130b2c669ee9e07ff0ea284e2dd72..564e54976d8df54733b626a2b4e19e1b947b41b1 100644
+index c4ee016..564e549 100644
 --- a/display/mapper/4.0/Android.bp
 +++ b/display/mapper/4.0/Android.bp
 @@ -2,6 +2,7 @@
@@ -35,7 +35,7 @@ index c4ee016a1bc130b2c669ee9e07ff0ea284e2dd72..564e54976d8df54733b626a2b4e19e1b
      system_ext_specific: true,
      srcs: [
 diff --git a/display/mapperextensions/1.0/Android.bp b/display/mapperextensions/1.0/Android.bp
-index c52ac8c0f241d24a520972a8401c4787f680795a..4ea1817715232b010af6824caa8c565ca8da5298 100644
+index c52ac8c..4ea1817 100644
 --- a/display/mapperextensions/1.0/Android.bp
 +++ b/display/mapperextensions/1.0/Android.bp
 @@ -2,6 +2,7 @@
@@ -47,7 +47,7 @@ index c52ac8c0f241d24a520972a8401c4787f680795a..4ea1817715232b010af6824caa8c565c
      system_ext_specific: true,
      srcs: [
 diff --git a/display/mapperextensions/1.1/Android.bp b/display/mapperextensions/1.1/Android.bp
-index e5e27bfef8632d2815f55e96a99135efbf7ed460..0b88478316f3c42ec630e6023f4dd314c3cde8a5 100644
+index e5e27bf..0b88478 100644
 --- a/display/mapperextensions/1.1/Android.bp
 +++ b/display/mapperextensions/1.1/Android.bp
 @@ -2,6 +2,7 @@
@@ -59,7 +59,7 @@ index e5e27bfef8632d2815f55e96a99135efbf7ed460..0b88478316f3c42ec630e6023f4dd314
      system_ext_specific: true,
      srcs: [
 diff --git a/display/mapperextensions/1.2/Android.bp b/display/mapperextensions/1.2/Android.bp
-index 778ee1afd441e3a4bf4c5416c479b44aa6fd8a77..a136633fe40b417fb20cc73400b1cf664442ad49 100644
+index 778ee1a..a136633 100644
 --- a/display/mapperextensions/1.2/Android.bp
 +++ b/display/mapperextensions/1.2/Android.bp
 @@ -2,6 +2,7 @@
@@ -71,7 +71,7 @@ index 778ee1afd441e3a4bf4c5416c479b44aa6fd8a77..a136633fe40b417fb20cc73400b1cf66
      root: "vendor.qti.hardware.display",
      system_ext_specific: true,
 diff --git a/display/mapperextensions/1.3/Android.bp b/display/mapperextensions/1.3/Android.bp
-index b22ce3b0659997573433d0d59fa90040cf4e0441..3e623ff6cef9dcb0db4e3e1f4e490dc162705b48 100644
+index b22ce3b..3e623ff 100644
 --- a/display/mapperextensions/1.3/Android.bp
 +++ b/display/mapperextensions/1.3/Android.bp
 @@ -2,6 +2,7 @@

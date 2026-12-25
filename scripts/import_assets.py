@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Copyright (c) 2026 long45343
-"""Assemble a verified, local R12 build bundle without publishing binary inputs."""
+"""Assemble a verified, local R13 build bundle without publishing binary inputs."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -10,7 +10,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "srcbundle_R12_20261223"
+NAME = "srcbundle_R13_20261226"
 ARCHIVE = f"kirby_{NAME}.tar.gz"
 SOURCE = ROOT / "source"
 LOCAL = ROOT / ".local"
@@ -30,7 +30,7 @@ def main():
     parser.add_argument("archive", type=Path, help=ARCHIVE)
     args = parser.parse_args()
     raw = args.archive.read_bytes()
-    verify(raw, entries(ROOT / "R12_20261223.sha256")[ARCHIVE], ARCHIVE)
+    verify(raw, entries(ROOT / "R13_20261226.sha256")[ARCHIVE], ARCHIVE)
     checks = SOURCE / "SHA256SUMS.txt"
     expected = entries(checks)
     inputs = set((ROOT / "inputs.txt").read_text(encoding="utf-8").splitlines())

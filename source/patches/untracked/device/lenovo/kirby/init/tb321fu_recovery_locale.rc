@@ -1,0 +1,9 @@
+on post-fs-data
+    mkdir /metadata/ota 0750 root system
+    write /metadata/ota/recovery_locale ${ro.product.locale}
+    chmod 0644 /metadata/ota/recovery_locale
+
+on property:persist.sys.locale=*
+    mkdir /metadata/ota 0750 root system
+    write /metadata/ota/recovery_locale ${persist.sys.locale}
+    chmod 0644 /metadata/ota/recovery_locale

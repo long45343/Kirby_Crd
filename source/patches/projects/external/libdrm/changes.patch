@@ -1,5 +1,5 @@
 diff --git a/Android.bp b/Android.bp
-index 149aed68b3e485f3c1a4e3a421b03823d95ff7f6..7699b0c6205f10f3e60732a5c8eac8569da22efa 100644
+index 149aed6..7699b0c 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -94,6 +94,7 @@ cc_library {

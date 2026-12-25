@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <com.android.settingslib.widget.LayoutPreference
+        android:key="dual_cell_card"
+        android:layout="@layout/layout_dual_cell_card"
+        android:selectable="false"
+        android:persistent="false" />
+
+    <com.android.settingslib.widget.MainSwitchPreference
+        android:key="charge_limit_switch"
+        android:title="@string/charge_limit_switch_title"
+        android:persistent="false" />
+
+    <PreferenceCategory android:title="@string/cat_charge_protection">
+        <ListPreference
+            android:key="charge_limit_level"
+            android:title="@string/charge_limit_level_title"
+            android:entries="@array/charge_limit_entries"
+            android:entryValues="@array/charge_limit_values"
+            android:persistent="false" />
+
+        <Preference
+            android:key="jump_to_bypass"
+            android:icon="@drawable/ic_bypass_bolt"
+            android:title="@string/jump_to_bypass_title"
+            android:summary="@string/jump_to_bypass_summary" />
+    </PreferenceCategory>
+
+    <com.android.settingslib.widget.FooterPreference
+        android:key="battery_footer"
+        android:title="@string/battery_footer_text"
+        android:selectable="false" />
+</PreferenceScreen>

@@ -1,0 +1,34 @@
+//
+// Copyright (C) 2026 crDroid Android Project (kirby LegionParts)
+// SPDX-License-Identifier: Apache-2.0
+//
+
+android_app {
+    name: "LegionParts",
+
+    defaults: ["SettingsLibDefaults"],
+
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+
+    platform_apis: true,
+    certificate: "platform",
+    system_ext_specific: true,
+    privileged: true,
+    privapp_allowlist: "privapp_permissions_com.lenovo.kirby.legionparts.xml",
+
+    static_libs: [
+        "androidx.appcompat_appcompat",
+        "androidx.core_core",
+        "androidx.preference_preference",
+        "androidx.recyclerview_recyclerview",
+        "com.google.android.material_material",
+        "SettingsLibPreference",
+        "SettingsLibMainSwitchPreference",
+        "SettingsLibFooterPreference",
+        "SettingsLibLayoutPreference",
+        "SettingsLibCollapsingToolbarBaseActivity",
+        "SettingsLibSettingsTheme",
+    ],
+}

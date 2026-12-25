@@ -1,5 +1,5 @@
 diff --git a/build/hidl_interface.go b/build/hidl_interface.go
-index e324e4337976623535ab94ca930eba5b2f10db22..92059a00962807421b92a2b2259696b05e803419 100644
+index e324e43..92059a0 100644
 --- a/build/hidl_interface.go
 +++ b/build/hidl_interface.go
 @@ -441,6 +441,10 @@ type hidlInterfaceProperties struct {
@@ -22,7 +22,7 @@ index e324e4337976623535ab94ca930eba5b2f10db22..92059a00962807421b92a2b2259696b0
  	}
  
 diff --git a/build/properties.go b/build/properties.go
-index d134b726aff25e93066fac509288b1c91c3d7df1..03feb223aa9632d4aa09e825bb7258646b319df9 100644
+index d134b72..03feb22 100644
 --- a/build/properties.go
 +++ b/build/properties.go
 @@ -43,6 +43,7 @@ type ccProperties struct {

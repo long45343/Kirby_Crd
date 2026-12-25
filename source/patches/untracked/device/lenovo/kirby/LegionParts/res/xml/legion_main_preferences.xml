@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory
+        android:key="cat_game_battery"
+        android:title="@string/cat_game_battery">
+
+        <Preference
+            android:key="entry_gamespace"
+            android:icon="@drawable/ic_gamespace"
+            android:title="@string/gamespace_title"
+            android:summary="@string/gamespace_summary" />
+
+        <Preference
+            android:key="entry_battery_care"
+            android:icon="@drawable/ic_battery_health"
+            android:title="@string/battery_care_title"
+            android:summary="@string/battery_care_summary" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="cat_display"
+        android:title="@string/cat_display">
+
+        <Preference
+            android:key="entry_hbm"
+            android:icon="@drawable/ic_hbm"
+            android:title="@string/hbm_title" />
+
+        <ListPreference
+            android:key="pref_cabc_mode"
+            android:icon="@drawable/ic_cabc"
+            android:title="@string/cabc_title"
+            android:entries="@array/cabc_entries"
+            android:entryValues="@array/cabc_values"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="cat_accessories"
+        android:title="@string/cat_accessories">
+
+        <Preference
+            android:key="entry_accessories"
+            android:icon="@drawable/ic_accessories"
+            android:title="@string/accessories_title"
+            android:summary="@string/accessories_summary" />
+    </PreferenceCategory>
+</PreferenceScreen>

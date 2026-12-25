@@ -1,5 +1,5 @@
 diff --git a/rust/Android.bp b/rust/Android.bp
-index 22001ef5754b8a05c585ead3824b16279f3ee4a8..50c2830dd75e12a66945778cb25e1fa9711cc1c2 100644
+index 22001ef..50c2830 100644
 --- a/rust/Android.bp
 +++ b/rust/Android.bp
 @@ -13,5 +13,5 @@ rust_defaults {
@@ -10,7 +10,7 @@ index 22001ef5754b8a05c585ead3824b16279f3ee4a8..50c2830dd75e12a66945778cb25e1fa9
 +    min_sdk_version: "35",
  }
 diff --git a/rust/ffi/Android.bp b/rust/ffi/Android.bp
-index af75d9ba17c9c11a9b58a77743d24bea9649e27a..a8cf0d775a2fa6034d912269632410648945e553 100644
+index af75d9b..a8cf0d7 100644
 --- a/rust/ffi/Android.bp
 +++ b/rust/ffi/Android.bp
 @@ -38,7 +38,7 @@ cc_library_shared {
@@ -32,7 +32,7 @@ index af75d9ba17c9c11a9b58a77743d24bea9649e27a..a8cf0d775a2fa6034d91226963241064
  
  rust_bindgen {
 diff --git a/service/aidl/Android.bp b/service/aidl/Android.bp
-index 06c9279367f306ea12da46505335a6f9f6ef1dd3..31a5dfc8cfbc21b2e2ce5e819a99a92efaf6dfb6 100644
+index 06c9279..31a5dfc 100644
 --- a/service/aidl/Android.bp
 +++ b/service/aidl/Android.bp
 @@ -27,7 +27,7 @@ aidl_interface {
@@ -45,7 +45,7 @@ index 06c9279367f306ea12da46505335a6f9f6ef1dd3..31a5dfc8cfbc21b2e2ce5e819a99a92e
          java: {
              additional_libs: ["framework-annotations-lib"],
 diff --git a/src/Android.bp b/src/Android.bp
-index 3c6c8101469cea75cf3dde123ac4e2aabf1c23ee..23260640ef32c5d0bac3467f1c6fd695c46ba436 100644
+index 3c6c810..2326064 100644
 --- a/src/Android.bp
 +++ b/src/Android.bp
 @@ -25,7 +25,7 @@ cc_aconfig_library {

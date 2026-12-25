@@ -1,5 +1,5 @@
 diff --git a/Android.bp b/Android.bp
-index 8b6dafde53b9ea7353cb3e30e5e16490d706e11c..724d2f0822edb31189da56eee591373bcfedf5e2 100644
+index 8b6dafd..724d2f0 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -164,7 +164,7 @@ qtidisplay_cc_defaults {
@@ -12,7 +12,7 @@ index 8b6dafde53b9ea7353cb3e30e5e16490d706e11c..724d2f0822edb31189da56eee591373b
          headless: {
              header_libs: ["display_headers"],
 diff --git a/composer/AidlComposer.cpp b/composer/AidlComposer.cpp
-index d6eb40d857d509233bc64bea54977f6d944c1d58..49d9ab4c90fd5e90405a6b7af52cd18f2b3943be 100644
+index d6eb40d..49d9ab4 100644
 --- a/composer/AidlComposer.cpp
 +++ b/composer/AidlComposer.cpp
 @@ -87,6 +87,7 @@ binder_status_t AidlComposer::dump(int fd, const char ** /*args*/, uint32_t /*nu
@@ -24,7 +24,7 @@ index d6eb40d857d509233bc64bea54977f6d944c1d58..49d9ab4c90fd5e90405a6b7af52cd18f
  
    uint32_t count = 0;
 diff --git a/composer/Android.bp b/composer/Android.bp
-index 64feaa32b8b1d38dcce3678cc62f6a93c2584fb9..52a1ec2e5b66b17ec4859d0b96c2efda1f45de80 100644
+index 64feaa3..52a1ec2 100644
 --- a/composer/Android.bp
 +++ b/composer/Android.bp
 @@ -11,9 +11,7 @@ cc_binary {
@@ -50,7 +50,7 @@ index 64feaa32b8b1d38dcce3678cc62f6a93c2584fb9..52a1ec2e5b66b17ec4859d0b96c2efda
  
  prebuilt_etc {
 diff --git a/composer/hwc_display.cpp b/composer/hwc_display.cpp
-index d3c8f0e26b19eccfd836ae5267c5a5116c691e42..aef87a67165d48544db8cf9ed1569df534e31591 100644
+index d3c8f0e..aef87a6 100644
 --- a/composer/hwc_display.cpp
 +++ b/composer/hwc_display.cpp
 @@ -26,6 +26,7 @@
@@ -364,7 +364,7 @@ index d3c8f0e26b19eccfd836ae5267c5a5116c691e42..aef87a67165d48544db8cf9ed1569df5
    for (auto hwc_layer : layer_set_) {
      if (!hwc_layer->GetSDMLayer()->flags.skip ||
 diff --git a/composer/hwc_display.h b/composer/hwc_display.h
-index 69e918ccb8043150928f25c2473276d91776b735..637016b90e9ebe338127ddde82b8d9027e939d3e 100644
+index 69e918c..637016b 100644
 --- a/composer/hwc_display.h
 +++ b/composer/hwc_display.h
 @@ -534,6 +534,15 @@ class HWCDisplay : public DisplayEventHandler {
@@ -384,7 +384,7 @@ index 69e918ccb8043150928f25c2473276d91776b735..637016b90e9ebe338127ddde82b8d902
    Layer *solid_fill_layer_ = NULL;
    LayerRect solid_fill_rect_ = {};
 diff --git a/composer/hwc_layers.cpp b/composer/hwc_layers.cpp
-index 1d06a7cbcd5d02f8178522631bfb8f73bc701a28..b718f16050a459feace6e52cb1ed9763171a91a3 100644
+index 1d06a7c..b718f16 100644
 --- a/composer/hwc_layers.cpp
 +++ b/composer/hwc_layers.cpp
 @@ -27,6 +27,8 @@
@@ -430,7 +430,7 @@ index 1d06a7cbcd5d02f8178522631bfb8f73bc701a28..b718f16050a459feace6e52cb1ed9763
  }
  
 diff --git a/composer/hwc_session.cpp b/composer/hwc_session.cpp
-index 99bb461dc510cc033c81b2efd645ddcc23d5e30c..7d3ee008b428b17576ea1ade2618881430fa3428 100644
+index 99bb461..7d3ee00 100644
 --- a/composer/hwc_session.cpp
 +++ b/composer/hwc_session.cpp
 @@ -514,12 +514,18 @@ void HWCSession::GetCapabilities(uint32_t *outCount, int32_t *outCapabilities) {
@@ -457,7 +457,7 @@ index 99bb461dc510cc033c81b2efd645ddcc23d5e30c..7d3ee008b428b17576ea1ade26188814
    *outCount = count;
  }
 diff --git a/composer_test_service/Android.bp b/composer_test_service/Android.bp
-index 451f704dc68c49c0c6db9e73e2ca56fa9c117d9e..b2fe30b6a713d81603b15f3e094287433a17cd6d 100644
+index 451f704..b2fe30b 100644
 --- a/composer_test_service/Android.bp
 +++ b/composer_test_service/Android.bp
 @@ -1,6 +1,7 @@
@@ -479,7 +479,7 @@ index 451f704dc68c49c0c6db9e73e2ca56fa9c117d9e..b2fe30b6a713d81603b15f3e09428743
      cflags: [
          "-Wno-missing-field-initializers",
 diff --git a/gralloc/Android.bp b/gralloc/Android.bp
-index 2f49d44cd47726f8ec3d78a95a1f09c63c5accd8..d0f4e0a2fbdeab8c58c91cbb29e32af42fbf6cba 100644
+index 2f49d44..d0f4e0a 100644
 --- a/gralloc/Android.bp
 +++ b/gralloc/Android.bp
 @@ -12,9 +12,7 @@ cc_library_shared {
@@ -503,7 +503,7 @@ index 2f49d44cd47726f8ec3d78a95a1f09c63c5accd8..d0f4e0a2fbdeab8c58c91cbb29e32af4
      ],
      include_dirs: [
 diff --git a/libdrmutils/Android.bp b/libdrmutils/Android.bp
-index 6a976146e4e9ac7981d06b043270b259e01980d6..89435269bd6f1bce988d067f3c6f7c73b7f2b3dc 100644
+index 6a97614..8943526 100644
 --- a/libdrmutils/Android.bp
 +++ b/libdrmutils/Android.bp
 @@ -2,15 +2,14 @@ cc_library_shared {
@@ -524,7 +524,7 @@ index 6a976146e4e9ac7981d06b043270b259e01980d6..89435269bd6f1bce988d067f3c6f7c73
      shared_libs: [
          "libdrm",
 diff --git a/libhistogram/Android.bp b/libhistogram/Android.bp
-index ac9b50565ca5a6002eca8371fa5b9da596d9852d..00f475e78a27c7507de0703dc536501486a16537 100644
+index ac9b505..00f475e 100644
 --- a/libhistogram/Android.bp
 +++ b/libhistogram/Android.bp
 @@ -26,9 +26,7 @@ cc_library_shared {
@@ -558,7 +558,7 @@ index ac9b50565ca5a6002eca8371fa5b9da596d9852d..00f475e78a27c7507de0703dc5365014
  
      cflags: [
 diff --git a/qmaa/Android.bp b/qmaa/Android.bp
-index 85d80123343636547a03827b5c5ceca767f73afe..9b51b22b19a8774d8d5eab5918623f4fefb98a8b 100644
+index 85d8012..9b51b22 100644
 --- a/qmaa/Android.bp
 +++ b/qmaa/Android.bp
 @@ -17,9 +17,7 @@ cc_binary {
@@ -572,7 +572,7 @@ index 85d80123343636547a03827b5c5ceca767f73afe..9b51b22b19a8774d8d5eab5918623f4f
  
      cflags: [
 diff --git a/sde-drm/Android.bp b/sde-drm/Android.bp
-index 6131f4b6154b02593840f3e0361cc796e46b52f2..41a1c81db2eb1a0c7a0956ea9f033af231a106a9 100644
+index 6131f4b..41a1c81 100644
 --- a/sde-drm/Android.bp
 +++ b/sde-drm/Android.bp
 @@ -13,9 +13,7 @@ cc_library_shared {
@@ -586,7 +586,7 @@ index 6131f4b6154b02593840f3e0361cc796e46b52f2..41a1c81db2eb1a0c7a0956ea9f033af2
      cflags: [
          "-Wno-missing-field-initializers",
 diff --git a/sdm/libs/core/Android.bp b/sdm/libs/core/Android.bp
-index 38f4e5a66b00af762f7b8b7e2d8d6b9958aae520..8b11f64404b0fd86b741b1e3ad5d226a1bd39ddd 100644
+index 38f4e5a..8b11f64 100644
 --- a/sdm/libs/core/Android.bp
 +++ b/sdm/libs/core/Android.bp
 @@ -7,9 +7,7 @@ cc_library_shared {
@@ -600,7 +600,7 @@ index 38f4e5a66b00af762f7b8b7e2d8d6b9958aae520..8b11f64404b0fd86b741b1e3ad5d226a
      cflags: [
          "-fno-operator-names",
 diff --git a/sdm/libs/dal/Android.bp b/sdm/libs/dal/Android.bp
-index 24b6577e47a23452db72a2a65867b3803aff2ec6..0569e1022949a83bc952a813fdd45ffab6c6bed4 100644
+index 24b6577..0569e10 100644
 --- a/sdm/libs/dal/Android.bp
 +++ b/sdm/libs/dal/Android.bp
 @@ -1,6 +1,7 @@
@@ -612,7 +612,7 @@ index 24b6577e47a23452db72a2a65867b3803aff2ec6..0569e1022949a83bc952a813fdd45ffa
          integer_overflow: true,
      },
 diff --git a/sdm/libs/dal/hw_device_drm.cpp b/sdm/libs/dal/hw_device_drm.cpp
-index ff694038f6d258797c2c913c8a840286876f1d88..7e635f49c90c247f71d1895450a2fb5392ad8646 100644
+index ff69403..7e635f4 100644
 --- a/sdm/libs/dal/hw_device_drm.cpp
 +++ b/sdm/libs/dal/hw_device_drm.cpp
 @@ -37,6 +37,7 @@
@@ -1172,7 +1172,7 @@ index ff694038f6d258797c2c913c8a840286876f1d88..7e635f49c90c247f71d1895450a2fb53
      FlushConcurrentWriteback();
    }
 diff --git a/sdm/libs/dal/hw_device_drm.h b/sdm/libs/dal/hw_device_drm.h
-index 16f05f5f6add2cad8057be16a16b18f35e26520e..c8bdc02628106f6ab496d9be1bea258c5bf6c72e 100644
+index 16f05f5..c8bdc02 100644
 --- a/sdm/libs/dal/hw_device_drm.h
 +++ b/sdm/libs/dal/hw_device_drm.h
 @@ -72,6 +72,7 @@
@@ -1234,7 +1234,7 @@ index 16f05f5f6add2cad8057be16a16b18f35e26520e..c8bdc02628106f6ab496d9be1bea258c
    uint64_t debug_dump_count_ = 0;
    bool synchronous_commit_ = false;
 diff --git a/sdm/libs/dal/hw_peripheral_drm.cpp b/sdm/libs/dal/hw_peripheral_drm.cpp
-index f476532fa3f9fbd863daeffface6edc1d17ac6d3..98707b57a7c422de085206fb0cc6287608521365 100644
+index f476532..98707b5 100644
 --- a/sdm/libs/dal/hw_peripheral_drm.cpp
 +++ b/sdm/libs/dal/hw_peripheral_drm.cpp
 @@ -532,6 +532,8 @@ DisplayError HWPeripheralDRM::HandleSecureEvent(SecureEvent secure_event,
@@ -1256,7 +1256,7 @@ index f476532fa3f9fbd863daeffface6edc1d17ac6d3..98707b57a7c422de085206fb0cc62876
      }
      break;
 diff --git a/sdm/libs/dal/hw_virtual_drm.cpp b/sdm/libs/dal/hw_virtual_drm.cpp
-index 887da61cc36b8219e7013296e24faf379d029daf..a384f6180b9564f9edb8f861118a74f8a3e01745 100755
+index 887da61..a384f61 100755
 --- a/sdm/libs/dal/hw_virtual_drm.cpp
 +++ b/sdm/libs/dal/hw_virtual_drm.cpp
 @@ -213,7 +213,7 @@ DisplayError HWVirtualDRM::Commit(HWLayersInfo *hw_layers_info) {

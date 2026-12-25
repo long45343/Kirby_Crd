@@ -1,5 +1,5 @@
 diff --git a/aidl/Android.bp b/aidl/Android.bp
-index e05ee963df7822e2129a8f8c878b15dbbfb40271..4a330ba817c8d945eb866dc1b70af755f9cd48bd 100644
+index e05ee96..4a330ba 100644
 --- a/aidl/Android.bp
 +++ b/aidl/Android.bp
 @@ -33,10 +33,6 @@ cc_binary {

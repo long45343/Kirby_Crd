@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the R12 user target-files package with a consistent host environment.
+# Build the R13 user target-files package with a consistent host environment.
 set -eo pipefail
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -69,9 +69,9 @@ for needle in (
     'rcutree.enable_rcu_lazy=1',
 ):
     if needle not in text:
-        print(f'build_v10: BoardConfig.mk missing expected R12 setting: {needle}', file=sys.stderr)
+        print(f'build_v10: BoardConfig.mk missing expected R13 setting: {needle}', file=sys.stderr)
         raise SystemExit(1)
-print('BoardConfig: all R12 partition sizes and flags match')
+print('BoardConfig: all R13 partition sizes and flags match')
 PY
 
 export LC_ALL=C

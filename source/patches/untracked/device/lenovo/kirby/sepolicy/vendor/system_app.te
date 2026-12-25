@@ -1,0 +1,7 @@
+# Read-only dual-cell (FG1/FG2) and USB power telemetry for LegionParts.
+allow system_app vendor_sysfs_battery_supply:dir r_dir_perms;
+allow system_app vendor_sysfs_battery_supply:file r_file_perms;
+allow system_app vendor_sysfs_battery_supply:lnk_file r_file_perms;
+allow system_app vendor_sysfs_usb_supply:dir r_dir_perms;
+allow system_app vendor_sysfs_usb_supply:file r_file_perms;
+allow system_app vendor_sysfs_usb_supply:lnk_file r_file_perms;

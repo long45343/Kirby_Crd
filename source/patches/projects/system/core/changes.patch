@@ -1,5 +1,5 @@
 diff --git a/fastboot/Android.bp b/fastboot/Android.bp
-index 9e6d4132c905e5aef33513554be286f3dcf9f6b0..ef9390337bbd0809b4aa77392bd5de157f6974e2 100644
+index 9e6d413..ef93903 100644
 --- a/fastboot/Android.bp
 +++ b/fastboot/Android.bp
 @@ -148,6 +148,14 @@ cc_binary {
@@ -18,7 +18,7 @@ index 9e6d4132c905e5aef33513554be286f3dcf9f6b0..ef9390337bbd0809b4aa77392bd5de15
          true: ["-DZERO_PACKET"],
          default: [],
 diff --git a/fastboot/device/commands.cpp b/fastboot/device/commands.cpp
-index b3d50ee5b8eaa720353b3b6f73c6b9475e188453..656e8b0058cfe0e51ec65890af891830149c9c89 100644
+index b3d50ee..656e8b0 100644
 --- a/fastboot/device/commands.cpp
 +++ b/fastboot/device/commands.cpp
 @@ -57,6 +57,7 @@ static constexpr bool kEnableFetch = false;
@@ -204,7 +204,7 @@ index b3d50ee5b8eaa720353b3b6f73c6b9475e188453..656e8b0058cfe0e51ec65890af891830
      uint64_t partition_size_ = 0;
      uint64_t start_offset_ = 0;
 diff --git a/fastboot/device/flashing.cpp b/fastboot/device/flashing.cpp
-index 520d92b6014d34ececd4ceb21eac0616af712c3b..0428077fa62b4fcd7ef1d3e603a5b4610831fdd6 100644
+index 520d92b..0428077 100644
 --- a/fastboot/device/flashing.cpp
 +++ b/fastboot/device/flashing.cpp
 @@ -173,18 +173,14 @@ static void CopyAVBFooter(std::vector<char>* data, const uint64_t block_device_s
@@ -251,7 +251,7 @@ index 520d92b6014d34ececd4ceb21eac0616af712c3b..0428077fa62b4fcd7ef1d3e603a5b461
      AutoMountMetadata mount_metadata;
      android::fs_mgr::TeardownAllOverlayForMountPoint();
 diff --git a/fastboot/device/flashing.h b/fastboot/device/flashing.h
-index b15f28b96beb24a87f3d5149215c03d9a089b10a..f672a2a40a2ca48bf36370a478330643e9eefa8a 100644
+index b15f28b..f672a2a 100644
 --- a/fastboot/device/flashing.h
 +++ b/fastboot/device/flashing.h
 @@ -20,6 +20,9 @@
@@ -265,7 +265,7 @@ index b15f28b96beb24a87f3d5149215c03d9a089b10a..f672a2a40a2ca48bf36370a478330643
 +                     PartitionHandle* handle);
  bool UpdateSuper(FastbootDevice* device, const std::string& super_name, bool wipe);
 diff --git a/fastboot/device/utility.h b/fastboot/device/utility.h
-index a62125e4f44ead8948bd884e404d6fa5828723b3..bf0bfb326ae90d66ab65071a56e57798e5d1aff6 100644
+index a62125e..bf0bfb3 100644
 --- a/fastboot/device/utility.h
 +++ b/fastboot/device/utility.h
 @@ -15,15 +15,62 @@
@@ -332,7 +332,7 @@ index a62125e4f44ead8948bd884e404d6fa5828723b3..bf0bfb326ae90d66ab65071a56e57798
  // immediately unmapped when no longer needed. In order to enforce this we
  // require accessing partitions through a Handle abstraction, which may perform
 diff --git a/fastboot/device/variables.cpp b/fastboot/device/variables.cpp
-index 9c915cbbb3c2280b990c802e882dbdc61e9a8d74..3db750587316910d71d115cf85a6c37ff7eef7f9 100644
+index 9c915cb..3db7505 100644
 --- a/fastboot/device/variables.cpp
 +++ b/fastboot/device/variables.cpp
 @@ -322,6 +322,21 @@ bool GetPartitionSize(FastbootDevice* device, const std::vector<std::string>& ar
@@ -358,7 +358,7 @@ index 9c915cbbb3c2280b990c802e882dbdc61e9a8d74..3db750587316910d71d115cf85a6c37f
      PartitionHandle handle;
      if (!OpenPartition(device, args[0], &handle)) {
 diff --git a/fs_mgr/fs_mgr.cpp b/fs_mgr/fs_mgr.cpp
-index 45bb7562f35cbeac29cd726e66b6a5118a25123f..7383fd2b814645e0bfa0dd41f6c1b2fac0ac5350 100644
+index 45bb756..7383fd2 100644
 --- a/fs_mgr/fs_mgr.cpp
 +++ b/fs_mgr/fs_mgr.cpp
 @@ -197,7 +197,11 @@ static const char* get_disable_linear_lookup_option(void) {
@@ -375,7 +375,7 @@ index 45bb7562f35cbeac29cd726e66b6a5118a25123f..7383fd2b814645e0bfa0dd41f6c1b2fa
      }
  
 diff --git a/init/Android.bp b/init/Android.bp
-index bc2ad0504bbc21f6faf264419bc1a3d686f0da3f..cf9648a5789b2038f98a1dce7e45904d5fce578e 100644
+index bc2ad05..cf9648a 100644
 --- a/init/Android.bp
 +++ b/init/Android.bp
 @@ -130,7 +130,7 @@ libinit_cc_defaults {
@@ -397,7 +397,7 @@ index bc2ad0504bbc21f6faf264419bc1a3d686f0da3f..cf9648a5789b2038f98a1dce7e45904d
  
      product_variables: {
 diff --git a/init/apex_init_util.cpp b/init/apex_init_util.cpp
-index 30bcf09447fb4dc89fcfaeecc38df5e39dc9b53f..6e958fc7dc932ff3ced60ba02fc4ca7367f09de0 100644
+index 30bcf09..6e958fc 100644
 --- a/init/apex_init_util.cpp
 +++ b/init/apex_init_util.cpp
 @@ -17,7 +17,9 @@
@@ -436,7 +436,7 @@ index 30bcf09447fb4dc89fcfaeecc38df5e39dc9b53f..6e958fc7dc932ff3ced60ba02fc4ca73
      }
      return apex_list;
 diff --git a/init/first_stage_mount.cpp b/init/first_stage_mount.cpp
-index 0148a5a29899e72106b84923ce0dd8475c3cefa4..cb2d7a13da5b6b82d41a4ce9ec0dd7a5eb70f1b6 100644
+index 0148a5a..cb2d7a1 100644
 --- a/init/first_stage_mount.cpp
 +++ b/init/first_stage_mount.cpp
 @@ -100,6 +100,7 @@ class FirstStageMountVBootV2 : public FirstStageMount {
@@ -523,7 +523,7 @@ index 0148a5a29899e72106b84923ce0dd8475c3cefa4..cb2d7a13da5b6b82d41a4ce9ec0dd7a5
              return false;
          }
 diff --git a/init/mount_namespace.cpp b/init/mount_namespace.cpp
-index 36c0fd73ab9afb88b660b2eef49da826a46f6b58..f39058338979bc82335589f5a4f1f6f2ec469ade 100644
+index 36c0fd7..f390583 100644
 --- a/init/mount_namespace.cpp
 +++ b/init/mount_namespace.cpp
 @@ -16,7 +16,9 @@
@@ -642,7 +642,7 @@ index 36c0fd73ab9afb88b660b2eef49da826a46f6b58..f39058338979bc82335589f5a4f1f6f2
      return {};
  }
 diff --git a/rootdir/init.rc b/rootdir/init.rc
-index 0a75fcb32ff888f24404fd8e2f9c004ba2be5923..ab07ce3468408c8f633a07577f7e02ad59c47001 100644
+index 0a75fcb..ab07ce3 100644
 --- a/rootdir/init.rc
 +++ b/rootdir/init.rc
 @@ -75,9 +75,6 @@ on early-init

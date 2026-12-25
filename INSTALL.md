@@ -1,6 +1,6 @@
-# Lenovo Legion Y700 2025 · crDroid 12.14 R12
+# Lenovo Legion Y700 2025 · crDroid 12.14 R13
 
-**TB321FU / kirby** · Android 16 · R12_20261223 · Unofficial
+**TB321FU / kirby** · Android 16 · R13_20261226 · Unofficial
 
 [简体中文](#zh) · [English](#en) · [Русский](#ru)　|　[CHANGELOG.md](CHANGELOG.md)
 
@@ -22,8 +22,8 @@
 ### 同系列系统升级
 
 1. 设备已在兼容的 kirby 系统和 Recovery 上时，优先使用完整卡刷包。保持供电稳定，电脑准备好 Android SDK Platform-Tools。
-2. 进入 Recovery。使用音量键移动、电源键确认，选择 Apply update。若出现子菜单，选择 Apply from ADB。
-3. 用可靠的数据线连接电脑，运行 `adb devices`，确认目标设备显示 sideload。运行 `adb sideload "实际卡刷包文件名.zip"`，无需解压。
+2. 进入 Recovery。使用音量键移动、电源键确认，选择 Apply update。若出现子菜单，选择 Apply from ADB。Recovery 界面支持跟随系统语言显示中文、英文与俄语。
+3. 用可靠的数据线连接电脑（在 Recovery 下默认请使用平板**长边 USB-C 接口**），运行 `adb devices`，确认目标设备显示 sideload。运行 `adb sideload "实际卡刷包文件名.zip"`，无需解压。
 4. 以平板上的安装结果为准。出现签名、设备型号、版本或分区校验错误时停止，并保留报错信息。成功后选择重启系统，等待首次启动完成。不要在重启前另外修改新槽位的启动镜像。
 5. 首次从其他系统迁移不保证能保留数据。若当前系统、Recovery 或底包不匹配，先确认适用的迁移方案。
 
@@ -55,8 +55,8 @@ Compare your download with `SHA256SUMS.txt` from a trusted release channel. In P
 ### Update from a compatible kirby build
 
 1. Use the full `rec` ZIP if you already run a compatible kirby build and recovery. Charge the tablet and install Android SDK Platform-Tools on the computer.
-2. Boot into Recovery. Use the volume buttons to navigate and the power button to confirm. Select **Apply update**, then **Apply from ADB** if a submenu appears.
-3. Connect a reliable USB data cable. Run `adb devices` and confirm that the target device is in `sideload` mode. Run `adb sideload "filename.zip"` using the name of your chosen `rec` ZIP. Leave the ZIP compressed.
+2. Boot into Recovery. Use the volume buttons to navigate and the power button to confirm. Select **Apply update**, then **Apply from ADB** if a submenu appears. Recovery follows the system language (Chinese, English and Russian).
+3. Connect a reliable USB data cable (in Recovery, use the **long-edge USB-C port** for ADB/sideload). Run `adb devices` and confirm that the target device is in `sideload` mode. Run `adb sideload "filename.zip"` using the name of your chosen `rec` ZIP. Leave the ZIP compressed.
 4. Check the result on the tablet. If signature, device, version or partition verification fails, stop and save the error message. After a successful installation, reboot into the system and allow the first boot to finish. Do not modify boot images on the new slot before rebooting.
 5. Switching from another ROM may erase data. If your system, recovery or firmware base differs, confirm the migration procedure for your device first.
 
@@ -88,8 +88,8 @@ The packages were verified offline. Flashing was not tested in every device stat
 ### Обновление с совместимой сборки kirby
 
 1. Если на планшете установлены совместимая сборка kirby и подходящая Recovery, используйте полный ZIP с пометкой `rec`. Зарядите планшет и установите на компьютер Android SDK Platform-Tools.
-2. Загрузитесь в Recovery. Кнопками громкости перемещайтесь по меню, кнопкой питания подтверждайте выбор. Выберите **Apply update** и, если появится подменю, **Apply from ADB**.
-3. Подключите планшет исправным USB-кабелем с поддержкой передачи данных. Выполните `adb devices` и убедитесь, что нужный планшет находится в режиме `sideload`. Выполните `adb sideload "filename.zip"`, подставив имя выбранного архива `rec`. Распаковывать его не нужно.
+2. Загрузитесь в Recovery. Кнопками громкости перемещайтесь по меню, кнопкой питания подтверждайте выбор. Выберите **Apply update** и, если появится подменю, **Apply from ADB**. Интерфейс Recovery следует языку системы (китайский, английский, русский).
+3. Подключите планшет исправным USB-кабелем с поддержкой передачи данных (в режиме Recovery используйте **порт USB-C на длинной стороне** планшета). Выполните `adb devices` и убедитесь, что нужный планшет находится в режиме `sideload`. Выполните `adb sideload "filename.zip"`, подставив имя выбранного архива `rec`. Распаковывать его не нужно.
 4. Проверьте результат на экране планшета. При ошибке проверки подписи, модели, версии или раздела остановитесь и сохраните сообщение об ошибке. После успешной установки перезагрузите планшет в систему и дождитесь завершения первой загрузки. До перезагрузки не изменяйте загрузочные образы в новом слоте.
 5. При переходе с другой прошивки данные могут быть удалены. Если текущая система, Recovery или базовая прошивка отличаются, сначала уточните порядок перехода для вашего устройства.
 

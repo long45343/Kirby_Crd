@@ -1,5 +1,5 @@
 diff --git a/system/audio_bluetooth_hw/Android.bp b/system/audio_bluetooth_hw/Android.bp
-index 1b8e850160f5cf20d45d9ab56b4b1410ce1d9a44..5b7c5153c28e2f5d489a67ff514fe6c14d27fd12 100644
+index 1b8e850..5b7c515 100644
 --- a/system/audio_bluetooth_hw/Android.bp
 +++ b/system/audio_bluetooth_hw/Android.bp
 @@ -35,6 +35,12 @@ cc_library_shared {
@@ -16,7 +16,7 @@ index 1b8e850160f5cf20d45d9ab56b4b1410ce1d9a44..5b7c5153c28e2f5d489a67ff514fe6c1
          "libaudioutils",
          "libbase",
 diff --git a/system/conf/interop_database.conf b/system/conf/interop_database.conf
-index b4bafb345af0e86b7392c0e8919ea19dc1a040f8..e5f3dc1042e13978320315e1c944c42b68fa5883 100644
+index b4bafb3..e5f3dc1 100644
 --- a/system/conf/interop_database.conf
 +++ b/system/conf/interop_database.conf
 @@ -964,4 +964,11 @@ FC:98:16 = Address_Based
@@ -34,7 +34,7 @@ index b4bafb345af0e86b7392c0e8919ea19dc1a040f8..e5f3dc1042e13978320315e1c944c42b
 +Lenovo Tab Pen Pro = Name_Based
 +Lenovo Wireless KB = Name_Based
 diff --git a/system/device/include/interop.h b/system/device/include/interop.h
-index 09dd99355e6f5f0a1c71d87758443e251f8a78a0..2e2868b913803ad147b205c2586517c762999856 100644
+index 09dd993..2e2868b 100644
 --- a/system/device/include/interop.h
 +++ b/system/device/include/interop.h
 @@ -386,6 +386,9 @@ typedef enum {
@@ -48,7 +48,7 @@ index 09dd99355e6f5f0a1c71d87758443e251f8a78a0..2e2868b913803ad147b205c2586517c7
  } interop_feature_t;
  
 diff --git a/system/device/src/interop.cc b/system/device/src/interop.cc
-index ece90ac737cb055d1e0b3584b8262f72b7001816..43f623416f34fc14a19983e6c1b9c5538e60f9b3 100644
+index ece90ac..43f6234 100644
 --- a/system/device/src/interop.cc
 +++ b/system/device/src/interop.cc
 @@ -398,6 +398,7 @@ static const char* interop_feature_string_(const interop_feature_t feature) {
@@ -60,7 +60,7 @@ index ece90ac737cb055d1e0b3584b8262f72b7001816..43f623416f34fc14a19983e6c1b9c553
    return UNKNOWN_INTEROP_FEATURE;
  }
 diff --git a/system/gd/hci/acl_manager/le_impl.h b/system/gd/hci/acl_manager/le_impl.h
-index 3d699bddf40aafbba3ebc38dfd7f4b4bd2264da7..24f63dfb9286243be0e2970894937939b153901c 100644
+index 3d699bd..24f63df 100644
 --- a/system/gd/hci/acl_manager/le_impl.h
 +++ b/system/gd/hci/acl_manager/le_impl.h
 @@ -30,6 +30,7 @@
@@ -111,7 +111,7 @@ index 3d699bddf40aafbba3ebc38dfd7f4b4bd2264da7..24f63dfb9286243be0e2970894937939
          conn_interval_min = LeConnectionParameters::GetMinConnIntervalRelaxed();
          conn_interval_max = LeConnectionParameters::GetMaxConnIntervalRelaxed();
 diff --git a/system/stack/l2cap/l2c_ble_conn_params.cc b/system/stack/l2cap/l2c_ble_conn_params.cc
-index 62dc30367d6986dd744eee427ab0bc949be29504..918d96180b896f8391dc6b75d99be1330ed087d5 100644
+index 62dc303..918d961 100644
 --- a/system/stack/l2cap/l2c_ble_conn_params.cc
 +++ b/system/stack/l2cap/l2c_ble_conn_params.cc
 @@ -29,7 +29,10 @@

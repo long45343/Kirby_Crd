@@ -1,6 +1,6 @@
 # crDroid 12.14 · Lenovo Legion Y700 2025
 
-**R12_20261223** · TB321FU (`kirby`) · Android 16 · Unofficial
+**R13_20261226** · TB321FU (`kirby`) · Android 16 · Unofficial
 
 [Google Drive · 下载 / Downloads / Загрузки](https://drive.google.com/drive/folders/1IzKcYWIFmvRgw8yz1DQoUhyT7AH2qEiK) · [刷机 / Installation / Установка](INSTALL.md) · [更新日志 / Changelog / Изменения](CHANGELOG.md)
 
@@ -11,11 +11,11 @@
 - **Русский**　Для сборки скачайте указанный ниже архив с Google Диска и следуйте [инструкции](BUILD.md). В ZIP-архиве с GitHub нет всех необходимых файлов.
 
 ```text
-kirby_srcbundle_R12_20261223.tar.gz
-SHA-256  c3bd33081dc525ace80196fa0eb5eb14c9b4efe50d2f9cccc8e2e9a26d4564d7
+kirby_srcbundle_R13_20261226.tar.gz
+SHA-256  7365b12debe4943517fe3d9e014910fd814b99e22e6e820a4380fce5c07df4e9
 ```
 
-[R12 checksums](R12_20261223.sha256) apply to the files on Drive. The original release README appears here as [INSTALL.md](INSTALL.md).
+[R13 checksums](R13_20261226.sha256) apply to the files on Drive. The original release README appears here as [INSTALL.md](INSTALL.md).
 
 ## Source
 

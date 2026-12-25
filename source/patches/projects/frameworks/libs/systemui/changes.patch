@@ -1,5 +1,5 @@
 diff --git a/msdllib/src/com/google/android/msdl/data/repository/MSDLRepositoryImpl.kt b/msdllib/src/com/google/android/msdl/data/repository/MSDLRepositoryImpl.kt
-index 81979a2b0ae4e11607fc5a8ec36717031584f0d1..3d8a4eef6f942c79437918c0d2d20e5e2fa7ea57 100644
+index 81979a2..3d8a4ee 100644
 --- a/msdllib/src/com/google/android/msdl/data/repository/MSDLRepositoryImpl.kt
 +++ b/msdllib/src/com/google/android/msdl/data/repository/MSDLRepositoryImpl.kt
 @@ -34,14 +34,10 @@ internal class MSDLRepositoryImpl : MSDLRepository {
@@ -108,7 +108,7 @@ index 81979a2b0ae4e11607fc5a8ec36717031584f0d1..3d8a4eef6f942c79437918c0d2d20e5e
                      },
                  HapticToken.DRAG_INDICATOR_DISCRETE to
 diff --git a/msdllib/src/com/google/android/msdl/domain/MSDLPlayerImpl.kt b/msdllib/src/com/google/android/msdl/domain/MSDLPlayerImpl.kt
-index 606f634b76c8a0cb643e2dfb12054363cafc8d8d..f4ead47b8dc0a11a5124f6c6905ef6d15dd88b7c 100644
+index 606f634..f4ead47 100644
 --- a/msdllib/src/com/google/android/msdl/domain/MSDLPlayerImpl.kt
 +++ b/msdllib/src/com/google/android/msdl/domain/MSDLPlayerImpl.kt
 @@ -28,6 +28,8 @@ import com.google.android.msdl.logging.MSDLEvent

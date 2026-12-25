@@ -1,5 +1,5 @@
 diff --git a/audio-effects/post_proc/effect_api.h b/audio-effects/post_proc/effect_api.h
-index 0951015392121b22fa129907edaf9ec09382f59c..4e6ca90be2afc8e1843ae172bd785fab77009f8f 100644
+index 0951015..4e6ca90 100644
 --- a/audio-effects/post_proc/effect_api.h
 +++ b/audio-effects/post_proc/effect_api.h
 @@ -30,6 +30,7 @@

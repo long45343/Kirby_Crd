@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <RadioGroup
+        android:id="@+id/hbm_radio_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <RadioButton
+            android:id="@+id/hbm_off"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/hbm_level_0" />
+
+        <RadioButton
+            android:id="@+id/hbm_level_1"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/hbm_level_1" />
+
+        <RadioButton
+            android:id="@+id/hbm_level_2"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/hbm_level_2" />
+    </RadioGroup>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:background="?android:attr/listDivider" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/hbm_auto_off_title"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textSize="15sp"
+            android:textColor="@color/settingslib_materialColorOnSurface" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/hbm_auto_off_switch"
+            android:theme="@style/Theme.Material3.DynamicColors.DayNight"
+            style="?expressiveSwitchStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+</LinearLayout>

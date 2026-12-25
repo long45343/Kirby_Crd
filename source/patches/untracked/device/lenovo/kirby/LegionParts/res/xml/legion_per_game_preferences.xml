@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <com.android.settingslib.widget.LayoutPreference
+        android:key="per_game_header"
+        android:layout="@layout/layout_game_header"
+        android:selectable="false"
+        android:persistent="false" />
+
+    <PreferenceCategory
+        android:title="@string/cat_per_game_rules">
+
+        <ListPreference
+            android:key="per_game_bypass"
+            android:title="@string/bypass_title"
+            android:entries="@array/per_game_toggle_entries"
+            android:entryValues="@array/per_game_toggle_values"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="per_game_perf"
+            android:title="@string/per_game_perf_title"
+            android:entries="@array/per_game_perf_entries"
+            android:entryValues="@array/per_game_perf_values"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="per_game_touch"
+            android:title="@string/per_game_touch_title"
+            android:entries="@array/per_game_toggle_entries"
+            android:entryValues="@array/per_game_toggle_values"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="per_game_edge"
+            android:title="@string/per_game_edge_title"
+            android:entries="@array/per_game_edge_entries"
+            android:entryValues="@array/per_game_edge_values"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="per_game_dnd"
+            android:title="@string/per_game_dnd_title"
+            android:entries="@array/per_game_toggle_entries"
+            android:entryValues="@array/per_game_toggle_values"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory>
+        <Preference
+            android:key="per_game_remove"
+            android:title="@string/per_game_remove_title"
+            android:persistent="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory android:title="@string/cat_dnd_notifications">
+        <SwitchPreferenceCompat
+            android:key="gs_auto_dnd"
+            android:title="@string/gs_auto_dnd_title"
+            android:summary="@string/gs_auto_dnd_summary"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="gs_danmaku"
+            android:title="@string/gs_danmaku_title"
+            android:summary="@string/gs_danmaku_summary"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gs_calls_mode"
+            android:title="@string/gs_calls_mode_title"
+            android:entries="@array/calls_mode_entries"
+            android:entryValues="@array/calls_mode_values"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gs_ringer_mode"
+            android:title="@string/gs_ringer_mode_title"
+            android:entries="@array/ringer_mode_entries"
+            android:entryValues="@array/ringer_mode_values"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/cat_dnd_system">
+        <SwitchPreferenceCompat
+            android:key="gs_no_auto_brightness"
+            android:title="@string/gs_no_auto_brightness_title"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="gs_no_three_screenshot"
+            android:title="@string/gs_no_three_screenshot_title"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="gs_stay_awake"
+            android:title="@string/gs_stay_awake_title"
+            android:persistent="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

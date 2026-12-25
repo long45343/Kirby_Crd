@@ -1,5 +1,5 @@
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 9e104257a72189eea107705293ed14a54398c9b4..5bd6c8e04b5ca5ffc04df782301df6c6e09c79a9 100644
+index 9e10425..5bd6c8e 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -17,9 +17,11 @@
@@ -15,7 +15,7 @@ index 9e104257a72189eea107705293ed14a54398c9b4..5bd6c8e04b5ca5ffc04df782301df6c6
          </receiver>
      </application>
 diff --git a/app/src/main/java/com/libremobileos/freeform/LMOFreeformServiceManager.kt b/app/src/main/java/com/libremobileos/freeform/LMOFreeformServiceManager.kt
-index 0a6186e06bc4403d6408b30e260a3d663f3eeaa0..b18648d375c80df70a86dfa2d6807200400b65af 100644
+index 0a6186e..b18648d 100644
 --- a/app/src/main/java/com/libremobileos/freeform/LMOFreeformServiceManager.kt
 +++ b/app/src/main/java/com/libremobileos/freeform/LMOFreeformServiceManager.kt
 @@ -3,6 +3,7 @@ package com.libremobileos.freeform
@@ -61,7 +61,7 @@ index 0a6186e06bc4403d6408b30e260a3d663f3eeaa0..b18648d375c80df70a86dfa2d6807200
          } catch (e: Exception) {
              Log.e(TAG, "Failed to create window for $packageName/$activityName", e)
 diff --git a/app/src/main/java/com/libremobileos/freeform/receiver/StartFreeformReceiver.kt b/app/src/main/java/com/libremobileos/freeform/receiver/StartFreeformReceiver.kt
-index cac2517ed23fae13dcee46e089815939efccbda4..d90e36875e3f337cc028c6d7e78bc3e66867b7c8 100644
+index cac2517..d90e368 100644
 --- a/app/src/main/java/com/libremobileos/freeform/receiver/StartFreeformReceiver.kt
 +++ b/app/src/main/java/com/libremobileos/freeform/receiver/StartFreeformReceiver.kt
 @@ -3,6 +3,8 @@ package com.libremobileos.freeform.receiver
@@ -117,31 +117,354 @@ index cac2517ed23fae13dcee46e089815939efccbda4..d90e36875e3f337cc028c6d7e78bc3e6
              }
          }
 diff --git a/app/src/main/res/layout/view_freeform.xml b/app/src/main/res/layout/view_freeform.xml
-index 9017dd539197b69292a84d5cac2894e3b16ecc74..52805ba07b249fc44e6e45b1c363d363cc4ef760 100644
+index 9017dd5..37266b2 100644
 --- a/app/src/main/res/layout/view_freeform.xml
 +++ b/app/src/main/res/layout/view_freeform.xml
-@@ -109,7 +109,7 @@
-                 android:tag="veilAppIcon"
-                 android:layout_width="48dp"
-                 android:layout_height="48dp"
+@@ -3,14 +3,14 @@
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+-    app:cardCornerRadius="16dp"
++    app:cardCornerRadius="18dp"
+     app:cardBackgroundColor="@color/color_surface">
+ 
+     <androidx.constraintlayout.widget.ConstraintLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content">
+ 
+-        <androidx.constraintlayout.widget.ConstraintLayout
++        <FrameLayout
+             android:id="@+id/topBarView"
+             android:tag="topBarView"
+             android:layout_width="0dp"
+@@ -19,70 +19,15 @@
+             app:layout_constraintEnd_toEndOf="parent"
+             app:layout_constraintStart_toStartOf="parent"
+             app:layout_constraintTop_toTopOf="parent">
+-            <ImageView
+-                android:id="@+id/appIcon"
+-                android:layout_width="24dp"
+-                android:layout_height="16dp"
+-                android:layout_marginStart="6dp"
+-                android:tag="appIcon"
+-                app:layout_constraintStart_toStartOf="parent"
+-                app:layout_constraintTop_toTopOf="parent"
+-                app:layout_constraintBottom_toBottomOf="parent" />
+-            <TextView
+-                android:id="@+id/packageName"
+-                android:tag="packageName"
+-                android:layout_width="0dp"
+-                android:layout_height="wrap_content"
+-                android:layout_marginStart="2dp"
+-                android:layout_marginEnd="6dp"
+-                android:ellipsize="end"
+-                android:maxLines="1"
+-                android:textSize="11sp"
+-                android:textColor="@color/color_text"
+-                app:layout_constraintStart_toEndOf="@id/appIcon"
+-                app:layout_constraintEnd_toStartOf="@id/pinView"
+-                app:layout_constraintTop_toTopOf="parent"
+-                app:layout_constraintBottom_toBottomOf="parent" />
++
+             <View
+-                android:id="@+id/spacer"
+-                android:layout_width="0dp"
+-                android:layout_height="0dp"
+-                android:tag="spacer"
+-                app:layout_constraintStart_toEndOf="@id/packageName"
+-                app:layout_constraintEnd_toStartOf="@id/pinView"
+-                app:layout_constraintTop_toTopOf="parent"
+-                app:layout_constraintBottom_toBottomOf="parent" />
+-            <ImageView
+-                android:id="@+id/pinView"
+-                android:layout_width="24dp"
+-                android:layout_height="16dp"
+-                android:layout_marginEnd="6dp"
+-                android:tag="pinView"
+-                android:src="@drawable/ic_pin"
+-                app:layout_constraintEnd_toStartOf="@id/maximizeView"
+-                app:layout_constraintTop_toTopOf="parent"
+-                app:layout_constraintBottom_toBottomOf="parent" />
+-            <ImageView
+-                android:id="@+id/maximizeView"
+-                android:layout_width="24dp"
+-                android:layout_height="16dp"
+-                android:layout_marginEnd="6dp"
+-                android:tag="maximizeView"
+-                android:src="@drawable/ic_maximize"
+-                app:layout_constraintEnd_toStartOf="@id/minimizeView"
+-                app:layout_constraintTop_toTopOf="parent"
+-                app:layout_constraintBottom_toBottomOf="parent" />
+-            <ImageView
+-                android:id="@+id/minimizeView"
+-                android:layout_width="24dp"
+-                android:layout_height="16dp"
+-                android:layout_marginEnd="6dp"
+-                android:tag="minimizeView"
+-                android:src="@drawable/ic_minimize"
+-                app:layout_constraintEnd_toEndOf="parent"
+-                app:layout_constraintTop_toTopOf="parent"
+-                app:layout_constraintBottom_toBottomOf="parent" />
+-        </androidx.constraintlayout.widget.ConstraintLayout>
++                android:id="@+id/topPill"
++                android:tag="topPill"
++                android:layout_width="38dp"
++                android:layout_height="4dp"
++                android:layout_gravity="center"
++                android:background="@drawable/freeform_pill_bg" />
++        </FrameLayout>
+ 
+         <FrameLayout
+             android:id="@+id/freeform_root"
+@@ -103,21 +48,76 @@
+             app:layout_constraintBottom_toTopOf="@+id/bottomBar"
+             app:layout_constraintEnd_toEndOf="parent"
+             app:layout_constraintStart_toStartOf="parent"
+-            app:layout_constraintTop_toBottomOf="@+id/topBarView" >
+-            <ImageView
+-                android:id="@+id/veilAppIcon"
+-                android:tag="veilAppIcon"
+-                android:layout_width="48dp"
+-                android:layout_height="48dp"
 -                android:layout_centerInParent="true"/>
-+                android:layout_gravity="center"/>
-         </FrameLayout>
+-        </FrameLayout>
++            app:layout_constraintTop_toBottomOf="@+id/topBarView" />
++
++        <LinearLayout
++            android:id="@+id/capsuleMenu"
++            android:tag="capsuleMenu"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="4dp"
++            android:background="@drawable/freeform_capsule_menu_bg"
++            android:elevation="8dp"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingHorizontal="4dp"
++            android:paddingVertical="3dp"
++            android:visibility="gone"
++            app:layout_constraintEnd_toEndOf="parent"
++            app:layout_constraintStart_toStartOf="parent"
++            app:layout_constraintTop_toBottomOf="@+id/topBarView">
++
++            <TextView
++                android:id="@+id/menuHangup"
++                android:tag="menuHangup"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:gravity="center"
++                android:maxLines="1"
++                android:paddingHorizontal="11dp"
++                android:paddingVertical="5dp"
++                android:text="@string/freeform_menu_hangup"
++                android:textColor="@color/color_text"
++                android:textSize="11.5sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:id="@+id/menuMaximize"
++                android:tag="menuMaximize"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:gravity="center"
++                android:maxLines="1"
++                android:paddingHorizontal="11dp"
++                android:paddingVertical="5dp"
++                android:text="@string/freeform_menu_fullscreen"
++                android:textColor="@color/color_text"
++                android:textSize="11.5sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:id="@+id/menuClose"
++                android:tag="menuClose"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:gravity="center"
++                android:maxLines="1"
++                android:paddingHorizontal="11dp"
++                android:paddingVertical="5dp"
++                android:text="@string/freeform_menu_close"
++                android:textColor="@color/freeform_danger"
++                android:textSize="11.5sp"
++                android:textStyle="bold" />
++        </LinearLayout>
  
          <androidx.constraintlayout.widget.ConstraintLayout
+             android:id="@+id/bottomBar"
+             android:layout_width="0dp"
+             android:layout_height="@dimen/bottom_bar_height"
+             android:background="@drawable/color_background"
+-            android:gravity="center"
+             android:tag="bottomBarView"
+             app:layout_constraintBottom_toBottomOf="parent"
+             app:layout_constraintEnd_toEndOf="parent"
+@@ -127,72 +127,64 @@
+                 android:id="@+id/leftScale"
+                 android:layout_width="@dimen/scale_width"
+                 android:layout_height="0dp"
+-                android:gravity="center"
++                android:gravity="bottom|start"
+                 android:orientation="horizontal"
++                android:paddingStart="6dp"
++                android:paddingBottom="4dp"
+                 android:tag="leftScaleView"
+                 app:layout_constraintBottom_toBottomOf="parent"
+                 app:layout_constraintStart_toStartOf="parent"
+                 app:layout_constraintTop_toTopOf="parent">
+ 
+-                <View
+-                    android:layout_width="4dp"
+-                    android:layout_height="4dp"
+-                    android:background="@drawable/bar_corners_bg"
++                <ImageView
++                    android:layout_width="12dp"
++                    android:layout_height="12dp"
++                    android:contentDescription="@null"
++                    android:src="@drawable/freeform_corner_left"
+                     android:tag="leftScale" />
+             </LinearLayout>
+ 
+-            <LinearLayout
+-                android:id="@+id/arrowBack"
++            <FrameLayout
++                android:id="@+id/bottomPillHit"
+                 android:layout_width="0dp"
+                 android:layout_height="0dp"
+-                android:gravity="center"
+-                android:orientation="horizontal"
+-                android:tag="arrowBack"
++                android:tag="bottomPillHit"
+                 app:layout_constraintBottom_toBottomOf="parent"
+-                app:layout_constraintEnd_toStartOf="@+id/guideline3"
+-                app:layout_constraintStart_toStartOf="@+id/guideline2"
+-                app:layout_constraintTop_toTopOf="parent">
++                app:layout_constraintEnd_toStartOf="@+id/rightScale"
++                app:layout_constraintStart_toEndOf="@+id/leftScale"
++                app:layout_constraintTop_toTopOf="parent"
++                app:layout_constraintWidth_max="112dp">
+ 
+                 <View
+-                    android:layout_width="16dp"
+-                    android:layout_height="16dp"
+-                    android:background="@drawable/ic_arrow_back" />
+-            </LinearLayout>
++                    android:id="@+id/bottomPill"
++                    android:tag="bottomPill"
++                    android:layout_width="48dp"
++                    android:layout_height="4dp"
++                    android:layout_gravity="center"
++                    android:background="@drawable/freeform_pill_bg" />
++            </FrameLayout>
+ 
+             <LinearLayout
+                 android:id="@+id/rightScale"
+                 android:layout_width="@dimen/scale_width"
+                 android:layout_height="0dp"
+-                android:gravity="center"
++                android:gravity="bottom|end"
+                 android:orientation="horizontal"
++                android:paddingEnd="6dp"
++                android:paddingBottom="4dp"
+                 android:tag="rightScaleView"
+                 app:layout_constraintBottom_toBottomOf="parent"
+                 app:layout_constraintEnd_toEndOf="parent"
+                 app:layout_constraintTop_toTopOf="parent">
+ 
+-                <View
+-                    android:layout_width="4dp"
+-                    android:layout_height="4dp"
+-                    android:background="@drawable/bar_corners_bg"
++                <ImageView
++                    android:layout_width="12dp"
++                    android:layout_height="12dp"
++                    android:contentDescription="@null"
++                    android:src="@drawable/freeform_corner_right"
+                     android:tag="rightScale" />
+             </LinearLayout>
+ 
+-            <androidx.constraintlayout.widget.Guideline
+-                android:id="@+id/guideline2"
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content"
+-                android:orientation="vertical"
+-                app:layout_constraintGuide_percent="0.33"
+-                android:tag="guideline2" />
+-
+-            <androidx.constraintlayout.widget.Guideline
+-                android:id="@+id/guideline3"
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content"
+-                android:orientation="vertical"
+-                app:layout_constraintGuide_percent="0.67"
+-                android:tag="guideline3" />
+-
+         </androidx.constraintlayout.widget.ConstraintLayout>
+     </androidx.constraintlayout.widget.ConstraintLayout>
+ 
+diff --git a/app/src/main/res/values-night/colors.xml b/app/src/main/res/values-night/colors.xml
+index a95ccc4..f62a706 100644
+--- a/app/src/main/res/values-night/colors.xml
++++ b/app/src/main/res/values-night/colors.xml
+@@ -4,4 +4,9 @@
+     <color name="white">#FFFFFFFF</color>
+     <color name="color_surface">@*android:color/system_neutral1_800</color>
+     <color name="color_text">@color/white</color>
++    <color name="freeform_pill">#8FFFFFFF</color>
++    <color name="freeform_corner_arc">#8FFFFFFF</color>
++    <color name="freeform_menu_bg">#F2222630</color>
++    <color name="freeform_menu_stroke">#24FFFFFF</color>
++    <color name="freeform_danger">#FFFF7B72</color>
+ </resources>
+diff --git a/app/src/main/res/values/colors.xml b/app/src/main/res/values/colors.xml
+index 038e880..ae49686 100644
+--- a/app/src/main/res/values/colors.xml
++++ b/app/src/main/res/values/colors.xml
+@@ -10,4 +10,9 @@
+     <color name="google_grey_900">#202124</color>
+     <color name="color_text">@color/black</color>
+     <color name="color_surface">@*android:color/system_neutral1_50</color>
++    <color name="freeform_pill">#57141A26</color>
++    <color name="freeform_corner_arc">#57141A26</color>
++    <color name="freeform_menu_bg">#F2FFFFFF</color>
++    <color name="freeform_menu_stroke">#1A0F172A</color>
++    <color name="freeform_danger">#FFD9382E</color>
+ </resources>
 diff --git a/app/src/main/res/values/dimens.xml b/app/src/main/res/values/dimens.xml
-index b4ee463571898a7214cbaf8eb5674442299f153a..4e97b761846add2bd318649d9ec114ebc8421797 100644
+index b4ee463..384647d 100644
 --- a/app/src/main/res/values/dimens.xml
 +++ b/app/src/main/res/values/dimens.xml
-@@ -2,5 +2,5 @@
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
  <resources>
-     <dimen name="top_bar_height">28dp</dimen>
-     <dimen name="bottom_bar_height">28dp</dimen>
+-    <dimen name="top_bar_height">28dp</dimen>
+-    <dimen name="bottom_bar_height">28dp</dimen>
 -    <dimen name="scale_width">28dp</dimen>
-+    <dimen name="scale_width">40dp</dimen>
++    <dimen name="top_bar_height">18dp</dimen>
++    <dimen name="bottom_bar_height">24dp</dimen>
++    <dimen name="scale_width">36dp</dimen>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index b6efee5..f037e23 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1,3 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <string name="app_name">LMOFreeform</string>
++    <string name="freeform_menu_hangup">Pin</string>
++    <string name="freeform_menu_fullscreen">Fullscreen</string>
++    <string name="freeform_menu_close">Close</string>
++    <string name="freeform_hint_pull_max">Pull down for fullscreen</string>
++    <string name="freeform_hint_release_max">Release for fullscreen</string>
++    <string name="freeform_hint_push_close">Push up to close</string>
++    <string name="freeform_hint_release_close">Release to close</string>
  </resources>
 diff --git a/freeform-server/src/main/java/com/android/server/display/LMOFreeformDisplayAdapter.java b/freeform-server/src/main/java/com/android/server/display/LMOFreeformDisplayAdapter.java
-index f66c47d06b091aa7acf8317cac6a2dc2fb045ea6..0a4211088c724eeb5eb61025a083e0df47ed70af 100644
+index f66c47d..0a42110 100644
 --- a/freeform-server/src/main/java/com/android/server/display/LMOFreeformDisplayAdapter.java
 +++ b/freeform-server/src/main/java/com/android/server/display/LMOFreeformDisplayAdapter.java
 @@ -17,7 +17,9 @@ import android.view.SurfaceControl;
@@ -283,7 +606,7 @@ index f66c47d06b091aa7acf8317cac6a2dc2fb045ea6..0a4211088c724eeb5eb61025a083e0df
          }
  
 diff --git a/freeform-server/src/main/java/com/libremobileos/freeform/server/LMOFreeformUIService.java b/freeform-server/src/main/java/com/libremobileos/freeform/server/LMOFreeformUIService.java
-index b16e1adde1bb6603192676251edaf81956a6977a..cf5512358a8f1efe5545b7b79b8b4b31cf5df101 100644
+index b16e1ad..cf55123 100644
 --- a/freeform-server/src/main/java/com/libremobileos/freeform/server/LMOFreeformUIService.java
 +++ b/freeform-server/src/main/java/com/libremobileos/freeform/server/LMOFreeformUIService.java
 @@ -11,6 +11,7 @@ import android.os.Binder;
@@ -335,7 +658,7 @@ index b16e1adde1bb6603192676251edaf81956a6977a..cf5512358a8f1efe5545b7b79b8b4b31
 +    }
  }
 diff --git a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformAnimation.kt b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformAnimation.kt
-index c97331b706e7591e4e415a356a81856cb32046c9..e11ba10c87565bcfd4c735798ed6c84a034f8287 100644
+index c97331b..e11ba10 100644
 --- a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformAnimation.kt
 +++ b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformAnimation.kt
 @@ -3,25 +3,32 @@ package com.libremobileos.freeform.server.ui
@@ -383,7 +706,7 @@ index c97331b706e7591e4e415a356a81856cb32046c9..e11ba10c87565bcfd4c735798ed6c84a
              start()
          }
 diff --git a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformConfig.kt b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformConfig.kt
-index 1fa32d95a9c92b33aea228a53739d40c1aed85c2..aad43dbf72be14a0a8f197a760ebde0239969d58 100644
+index 1fa32d9..aad43db 100644
 --- a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformConfig.kt
 +++ b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformConfig.kt
 @@ -19,5 +19,6 @@ data class FreeformConfig @JvmOverloads constructor(
@@ -395,7 +718,7 @@ index 1fa32d95a9c92b33aea228a53739d40c1aed85c2..aad43dbf72be14a0a8f197a760ebde02
 +    val baseDensityDpi: Int = densityDpi
  )
 diff --git a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformTaskStackListener.kt b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformTaskStackListener.kt
-index 637405eaa0e766bbb73f4510ec6d068342d3bb79..0560162b94808827a8437757dc92ae7ef7f9bc3d 100644
+index 637405e..0560162 100644
 --- a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformTaskStackListener.kt
 +++ b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformTaskStackListener.kt
 @@ -79,7 +79,7 @@ class FreeformTaskStackListener(
@@ -491,10 +814,10 @@ index 637405eaa0e766bbb73f4510ec6d068342d3bb79..0560162b94808827a8437757dc92ae7e
      }
  
 diff --git a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformWindow.kt b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformWindow.kt
-index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e017bb817 100644
+index f4d8dcc..6beaf50 100644
 --- a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformWindow.kt
 +++ b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformWindow.kt
-@@ -1,27 +1,43 @@
+@@ -1,27 +1,48 @@
  package com.libremobileos.freeform.server.ui
  
 +import android.animation.Animator
@@ -516,10 +839,15 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
 +import android.os.PowerManager
 +import android.os.ResultReceiver
 +import android.os.SystemClock
++import android.os.VibrationEffect
++import android.os.Vibrator
++import android.os.VibratorManager
  import android.util.Slog
++import android.util.TypedValue
  import android.view.Display
  import android.view.DisplayInfo
  import android.graphics.Matrix
++import android.view.HapticFeedbackConstants
  import android.view.InputDevice
  import android.view.GestureDetector
 +import android.view.Gravity
@@ -538,7 +866,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
  import android.widget.TextView
  import com.android.server.LocalServices
  import com.android.server.wm.WindowManagerInternal
-@@ -29,6 +45,10 @@ import com.libremobileos.freeform.ILMOFreeformDisplayCallback
+@@ -29,6 +50,10 @@ import com.libremobileos.freeform.ILMOFreeformDisplayCallback
  import com.libremobileos.freeform.server.Debug.dlog
  import com.libremobileos.freeform.server.LMOFreeformServiceHolder
  import com.libremobileos.freeform.server.SystemServiceHolder
@@ -549,7 +877,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
  import kotlin.math.max
  import kotlin.math.min
  import kotlin.math.roundToInt
-@@ -37,7 +57,9 @@ class FreeformWindow(
+@@ -37,7 +62,9 @@ class FreeformWindow(
      val handler: Handler,
      val context: Context,
      private val appConfig: AppConfig,
@@ -560,7 +888,20 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
  ): TextureView.SurfaceTextureListener, ILMOFreeformDisplayCallback.Stub(), View.OnTouchListener,
      WindowManagerInternal.DisplaySecureContentListener {
  
-@@ -62,31 +84,435 @@ class FreeformWindow(
+@@ -51,6 +78,12 @@ class FreeformWindow(
+     var freeformView: TextureView? = null
+     private var topBarView: View? = null
+     private var bottomBarView: View? = null
++    private var capsuleMenuView: View? = null
++    private var bottomPillView: View? = null
++    private var gestureOverlayView: FrameLayout? = null
++    private var gesturePreviewFrame: View? = null
++    private var gestureHintCapsule: TextView? = null
++    private var isTransitioningOut = false
+     var veilView: ViewGroup? = null
+     private var displayId = Display.INVALID_DISPLAY
+     var defaultDisplayWidth = context.resources.displayMetrics.widthPixels
+@@ -62,31 +95,437 @@ class FreeformWindow(
      
      private var appPackageName: String = ""
      private var appIcon: Drawable? = null
@@ -669,13 +1010,13 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
 +    fun topBarHeight(): Int {
 +        val h = topBarView?.height ?: 0
 +        if (h > 0) return h
-+        return (28f * density()).roundToInt()
++        return (TOP_BAR_HEIGHT_DP * density()).roundToInt()
 +    }
 +
 +    fun bottomBarHeight(): Int {
 +        val h = bottomBarView?.height ?: 0
 +        if (h > 0) return h
-+        return (28f * density()).roundToInt()
++        return (BOTTOM_BAR_HEIGHT_DP * density()).roundToInt()
 +    }
 +
 +    fun minWindowWidth(): Int = (220f * density()).roundToInt().coerceAtMost(defaultDisplayWidth / 2)
@@ -864,6 +1205,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
 +    }
 +
 +    fun onUserDragStart() {
++        dismissCapsuleMenu()
 +        isUserInteracting = true
 +        cancelMoveAnimators()
 +        imeSavedY = null
@@ -884,6 +1226,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
 +    }
 +
 +    fun onUserResizeStart() {
++        dismissCapsuleMenu()
 +        isUserInteracting = true
 +        cancelMoveAnimators()
 +        imeSavedY = null
@@ -1015,7 +1358,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
          }
      }
  
-@@ -95,6 +521,153 @@ class FreeformWindow(
+@@ -95,6 +534,156 @@ class FreeformWindow(
          private const val FREEFORM_PACKAGE = "com.libremobileos.freeform"
          private const val FREEFORM_LAYOUT = "view_freeform"
          private const val WINDOW_DESTROY_WAIT_MS = 10000L
@@ -1048,6 +1391,8 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
 +            }
 +            return Pair(rw, rh)
 +        }
++        private const val TOP_BAR_HEIGHT_DP = 18f
++        private const val BOTTOM_BAR_HEIGHT_DP = 24f
 +        private const val EDGE_MARGIN_DP = 6f
 +        private const val EDGE_SNAP_THRESHOLD_DP = 40f
 +        private const val EDGE_HIDE_OVERFLOW_DP = 56f
@@ -1103,11 +1448,12 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
 +                metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top,
 +                (24f * density).roundToInt()
 +            )
-+            val barH = (28f * density).roundToInt()
++            val topBarH = (TOP_BAR_HEIGHT_DP * density).roundToInt()
++            val bottomBarH = (BOTTOM_BAR_HEIGHT_DP * density).roundToInt()
 +            val minW = (220f * density).roundToInt().coerceAtMost(dispW / 2)
 +            val minH = (220f * density).roundToInt().coerceAtMost(dispH / 2)
 +            val maxW = (dispW * 0.95f).roundToInt().coerceAtLeast(minW)
-+            val maxH = ((dispH * 0.90f).roundToInt() - barH * 2).coerceAtLeast(minH)
++            val maxH = ((dispH * 0.90f).roundToInt() - topBarH - bottomBarH).coerceAtLeast(minH)
 +
 +            val saved = FreeformBoundsStore.load(packageName, userId, isLandscape)
 +            val w: Int
@@ -1122,9 +1468,9 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
 +                val leftDock = -(dispW / 2) + w / 2 + margin
 +                val rightDock = (dispW / 2) - w / 2 - margin
 +                x = if (leftDock <= rightDock) saved.x.coerceIn(leftDock, rightDock) else 0
-+                val winH = h + barH * 2
++                val winH = h + topBarH + bottomBarH
 +                val rawMinY = topInset + winH / 2 - dispH / 2
-+                val rawMaxY = min(dispH / 2, dispH / 2 + winH / 2 - barH - topInset)
++                val rawMaxY = min(dispH / 2, dispH / 2 + winH / 2 - topBarH - topInset)
 +                y = saved.y.coerceIn(min(rawMinY, rawMaxY), max(rawMinY, rawMaxY))
 +            } else {
 +                val d = computeDefaultWindowRect(dispW, dispH)
@@ -1169,7 +1515,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
      }
  
      init {
-@@ -103,8 +676,14 @@ class FreeformWindow(
+@@ -103,8 +692,14 @@ class FreeformWindow(
              extractPackageInfo()
              populateFreeformConfig()
              handler.post {
@@ -1184,7 +1530,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
                  } else {
                      destroy("init:addFreeform failed")
                  }
-@@ -124,13 +703,29 @@ class FreeformWindow(
+@@ -124,13 +719,29 @@ class FreeformWindow(
      }
  
      override fun onDisplayStopped() {
@@ -1216,7 +1562,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
          }
          surfaceTexture.setDefaultBufferSize(freeformConfig.freeformWidth, freeformConfig.freeformHeight)
      }
-@@ -144,13 +739,36 @@ class FreeformWindow(
+@@ -144,13 +755,36 @@ class FreeformWindow(
      }
  
      override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) {
@@ -1254,7 +1600,21 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
              freeformTaskStackListener = FreeformTaskStackListener(displayId, this)
              SystemServiceHolder.activityTaskManager.registerTaskStackListener(freeformTaskStackListener)
              if (appConfig.taskId != -1) {
-@@ -202,17 +820,17 @@ class FreeformWindow(
+@@ -182,13 +816,6 @@ class FreeformWindow(
+                 destroy("onDisplayAdd:freeformLayout is null")
+                 return@post
+             }
+-            val arrowBack = resourceHolder.getLayoutChildViewByTag<View>(layout, "arrowBack")
+-            if (null == arrowBack) {
+-                Slog.e(TAG, "right&rightScale view is null")
+-                destroy("onDisplayAdd:backView is null")
+-                return@post
+-            }
+-            arrowBack.setOnClickListener(RightViewClickListener(displayId))
+         }
+     }
+ 
+@@ -202,31 +829,47 @@ class FreeformWindow(
      }
  
      override fun onDisplayHasSecureWindowOnScreenChanged(displayId: Int, hasSecureWindowOnScreen: Boolean) {
@@ -1281,9 +1641,12 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
                  .onFailure { Slog.e(TAG, "updateViewLayout failed: $it") }
          }
      }
-@@ -220,13 +838,26 @@ class FreeformWindow(
+ 
      @SuppressLint("ClickableViewAccessibility")
      override fun onTouch(view: View, event: MotionEvent): Boolean {
++        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
++            dismissCapsuleMenu()
++        }
          val newEvent = MotionEvent.obtain(event)
 +        val scaleX = if (view.width > 0) {
 +            freeformConfig.freeformWidth.toFloat() / view.width.toFloat()
@@ -1309,7 +1672,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
          return true
      }
  
-@@ -234,9 +865,12 @@ class FreeformWindow(
+@@ -234,9 +877,12 @@ class FreeformWindow(
       * get freeform screen dimen / freeform view dimen
       */
      private fun populateFreeformConfig() {
@@ -1324,7 +1687,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
          val maxRefreshRate = context.display.supportedModes
              .maxOfOrNull { it.refreshRate } ?: defaultDisplayInfo.refreshRate
          freeformConfig.apply {
-@@ -251,29 +885,42 @@ class FreeformWindow(
+@@ -251,29 +897,42 @@ class FreeformWindow(
      }
  
      fun measureSize() {
@@ -1384,7 +1747,67 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
          }
      }
  
-@@ -337,19 +984,40 @@ class FreeformWindow(
+@@ -289,32 +948,38 @@ class FreeformWindow(
+         veilView = resourceHolder.getLayoutChildViewByTag<FrameLayout>(tmpFreeformLayout, "veilView") ?: return false
+         topBarView = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "topBarView") ?: return false
+         bottomBarView = resourceHolder.getLayoutChildViewByTag(tmpFreeformLayout, "bottomBarView") ?: return false
+-        val moveTouchListener = MoveTouchListener(this)
+-        topBarView?.setOnTouchListener(moveTouchListener)
+-        bottomBarView?.setOnTouchListener(moveTouchListener)
+-        val appIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "appIcon")
+-        val packageNameView = resourceHolder.getLayoutChildViewByTag<TextView>(tmpFreeformLayout, "packageName")
+-        val maximizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "maximizeView")
+-        val minimizeView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "minimizeView")
+-        val pinView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "pinView")
++        capsuleMenuView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "capsuleMenu")
++        bottomPillView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "bottomPill")
++        val bottomPillHit = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "bottomPillHit")
++        val menuHangup = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "menuHangup")
++        val menuMaximize = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "menuMaximize")
++        val menuClose = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "menuClose")
+         val leftScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "leftScaleView")
+         val rightScaleView = resourceHolder.getLayoutChildViewByTag<View>(tmpFreeformLayout, "rightScaleView")
+-        val veilAppIconView = resourceHolder.getLayoutChildViewByTag<ImageView>(tmpFreeformLayout, "veilAppIcon")
+-        if (null == minimizeView || null == leftScaleView || null == rightScaleView 
+-                || null == maximizeView || null == pinView || null == appIconView || null == packageNameView
+-                || null == veilAppIconView) {
+-            Slog.e(TAG, "left&leftScale&rightScale view is null")
+-            destroy("addFreeformView:left&leftScale&rightScale view is null")
++        if (null == capsuleMenuView || null == bottomPillView || null == bottomPillHit
++                || null == menuHangup || null == menuMaximize || null == menuClose
++                || null == leftScaleView || null == rightScaleView) {
++            Slog.e(TAG, "required freeform control view is null")
++            destroy("addFreeformView:missing control view")
+             return false
+         }
+-        veilAppIconView.setImageDrawable(appIcon)
+-        appIconView.setImageDrawable(appIcon)
+-        packageNameView.text = appPackageName
+-        minimizeView.setOnClickListener(LeftViewClickListener(this))
+-        maximizeView.setOnClickListener(MaximizeClickListener(this))
+-        pinView.setOnClickListener(PinClickListener(this))
++        topBarView?.setOnTouchListener(MoveTouchListener(this) { toggleCapsuleMenu() })
++        bottomBarView?.setOnTouchListener(MoveTouchListener(this))
++        bottomPillHit.setOnTouchListener(BottomBarGestureListener(this))
++        menuHangup.setOnClickListener {
++            dismissCapsuleMenu()
++            handler.post { handleHangUp() }
++        }
++        menuMaximize.setOnClickListener {
++            dismissCapsuleMenu()
++            maximizeWithAnimation()
++        }
++        menuClose.setOnClickListener {
++            dismissCapsuleMenu()
++            closeWithAnimation()
++        }
+         leftScaleView.setOnTouchListener(ScaleTouchListener(this, false))
+-        rightScaleView.setOnTouchListener(ScaleTouchListener(this))
++        rightScaleView.setOnTouchListener(ScaleTouchListener(this, true))
+ 
+         freeformView = FreeformTextureView(context).apply {
+             setOnTouchListener(this@FreeformWindow)
+@@ -337,19 +1002,40 @@ class FreeformWindow(
                      WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                      WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
              format = PixelFormat.RGBA_8888
@@ -1428,7 +1851,15 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
          return true
      }
  
-@@ -370,18 +1038,25 @@ class FreeformWindow(
+@@ -358,6 +1044,7 @@ class FreeformWindow(
+      */
+     @SuppressLint("ClickableViewAccessibility")
+     fun handleHangUp() {
++        dismissCapsuleMenu()
+         val rootView = freeformRootView ?: return
+         val layout = freeformLayout ?: return
+         val topBar = topBarView ?: return
+@@ -370,18 +1057,25 @@ class FreeformWindow(
                  y = freeformConfig.notInHangUpY
                  flags = flags or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
              }
@@ -1457,7 +1888,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
              toHangUp()
              topBar.visibility = View.GONE
              bottomBar.visibility = View.GONE
-@@ -389,7 +1064,7 @@ class FreeformWindow(
+@@ -389,7 +1083,7 @@ class FreeformWindow(
              val gestureDetector = GestureDetector(context, hangUpGestureListener)
              view.setOnTouchListener { _, event ->
                  gestureDetector.onTouchEvent(event)
@@ -1466,7 +1897,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
                  true
              }
          }
-@@ -418,22 +1093,369 @@ class FreeformWindow(
+@@ -418,22 +1112,370 @@ class FreeformWindow(
       * Called in uiHandler
       */
      fun makeSureFreeformInScreen() {
@@ -1593,6 +2024,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
 +
 +    private fun hideToEdge(side: HiddenSide, restoreX: Int, restoreY: Int, winW: Int) {
 +        if (isDestroyed) return
++        dismissCapsuleMenu()
 +        val layout = freeformLayout ?: return
 +        notHiddenX = restoreX
 +        notHiddenY = restoreY
@@ -1848,8 +2280,322 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
      }
  
      /**
-@@ -455,12 +1477,18 @@ class FreeformWindow(
+@@ -453,14 +1495,332 @@ class FreeformWindow(
+         return "${appConfig.packageName},${appConfig.activityName},${appConfig.userId}"
+     }
  
++    private fun isNightMode(): Boolean {
++        return (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
++                Configuration.UI_MODE_NIGHT_YES
++    }
++
++    fun sendBack() {
++        if (isDestroyed || displayId == Display.INVALID_DISPLAY) return
++        LMOFreeformServiceHolder.back(displayId)
++    }
++
++    fun toggleCapsuleMenu() {
++        val menu = capsuleMenuView ?: return
++        if (freeformConfig.isHangUp || isDestroyed) return
++        if (menu.visibility == View.VISIBLE) {
++            dismissCapsuleMenu()
++            return
++        }
++        menu.animate().cancel()
++        menu.alpha = 0f
++        menu.scaleX = 0.90f
++        menu.scaleY = 0.90f
++        menu.translationY = -4f * density()
++        menu.visibility = View.VISIBLE
++        menu.animate()
++            .alpha(1f)
++            .scaleX(1f)
++            .scaleY(1f)
++            .translationY(0f)
++            .setDuration(160L)
++            .setInterpolator(DecelerateInterpolator(1.6f))
++            .start()
++    }
++
++    fun dismissCapsuleMenu() {
++        val menu = capsuleMenuView ?: return
++        if (menu.visibility != View.VISIBLE) return
++        menu.animate().cancel()
++        menu.animate()
++            .alpha(0f)
++            .scaleX(0.92f)
++            .scaleY(0.92f)
++            .setDuration(110L)
++            .withEndAction {
++                menu.visibility = View.GONE
++                menu.alpha = 1f
++                menu.scaleX = 1f
++                menu.scaleY = 1f
++                menu.translationY = 0f
++            }
++            .start()
++    }
++
++    fun performGestureHaptic() {
++        val vibrated = runCatching {
++            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
++            val vibrator = vm?.defaultVibrator ?: (context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)
++            if (vibrator != null && vibrator.hasVibrator()) {
++                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
++                true
++            } else {
++                false
++            }
++        }.getOrDefault(false)
++        if (!vibrated) {
++            freeformLayout?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
++        }
++    }
++
++    fun updateBottomPillVisual(pullMode: Int, progress: Float) {
++        val pill = bottomPillView ?: return
++        val d = density()
++        val p = progress.coerceIn(0f, 1f)
++        val targetWidthDp = when {
++            pullMode > 0 -> 48f + 32f * p
++            pullMode < 0 -> 48f - 16f * p
++            else -> 48f
++        }
++        val targetWidthPx = (targetWidthDp * d).roundToInt()
++        val lp = pill.layoutParams
++        if (lp != null && lp.width != targetWidthPx) {
++            lp.width = targetWidthPx
++            pill.layoutParams = lp
++        }
++        val dark = isNightMode()
++        val color = when {
++            pullMode > 0 -> if (dark) 0xFF7AA7FF.toInt() else 0xFF2F6BFF.toInt()
++            pullMode < 0 -> if (dark) 0xFFFF7B72.toInt() else 0xFFD9382E.toInt()
++            else -> if (dark) 0x8FFFFFFF.toInt() else 0x57141A26.toInt()
++        }
++        (pill.background?.mutate() as? GradientDrawable)?.setColor(color)
++    }
++
++    private fun ensureGestureOverlay(): Boolean {
++        if (gestureOverlayView != null) return true
++        val d = density()
++        val dark = isNightMode()
++        val container = FrameLayout(context)
++
++        val preview = View(context).apply {
++            alpha = 0f
++            scaleX = 0.94f
++            scaleY = 0.94f
++            background = GradientDrawable().apply {
++                shape = GradientDrawable.RECTANGLE
++                cornerRadius = 20f * d
++                setColor(if (dark) 0x2B7AA7FF else 0x212F6BFF)
++                setStroke((2f * d).roundToInt().coerceAtLeast(2), if (dark) 0xB89ABDFF.toInt() else 0xA62F6BFF.toInt())
++            }
++        }
++        val inset = (10f * d).roundToInt()
++        val previewLp = FrameLayout.LayoutParams(
++            FrameLayout.LayoutParams.MATCH_PARENT,
++            FrameLayout.LayoutParams.MATCH_PARENT
++        ).apply {
++            setMargins(inset, inset, inset, inset)
++        }
++        container.addView(preview, previewLp)
++
++        val capsule = TextView(context).apply {
++            alpha = 0f
++            setTextColor(0xFFFFFFFF.toInt())
++            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
++            gravity = Gravity.CENTER
++            val padH = (14f * d).roundToInt()
++            val padV = (7f * d).roundToInt()
++            setPadding(padH, padV, padH, padV)
++            elevation = 8f * d
++            background = GradientDrawable().apply {
++                shape = GradientDrawable.RECTANGLE
++                cornerRadius = 999f * d
++                setColor(0xEB14171E.toInt())
++            }
++        }
++        val capsuleLp = FrameLayout.LayoutParams(
++            FrameLayout.LayoutParams.WRAP_CONTENT,
++            FrameLayout.LayoutParams.WRAP_CONTENT,
++            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
++        ).apply {
++            bottomMargin = navBarInsetBottom() + (24f * d).roundToInt()
++        }
++        container.addView(capsule, capsuleLp)
++
++        val lp = WindowManager.LayoutParams().apply {
++            type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
++            width = WindowManager.LayoutParams.MATCH_PARENT
++            height = WindowManager.LayoutParams.MATCH_PARENT
++            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
++                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
++                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
++                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
++                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
++            format = PixelFormat.TRANSLUCENT
++        }
++        return runCatching {
++            windowManager.addView(container, lp)
++            gestureOverlayView = container
++            gesturePreviewFrame = preview
++            gestureHintCapsule = capsule
++            true
++        }.getOrElse {
++            Slog.e(TAG, "add gesture overlay failed: $it")
++            false
++        }
++    }
++
++    fun updateBottomGestureOverlay(isPullMax: Boolean, isArmed: Boolean) {
++        if (isDestroyed) return
++        if (!ensureGestureOverlay()) return
++        val preview = gesturePreviewFrame ?: return
++        val capsule = gestureHintCapsule ?: return
++        val dark = isNightMode()
++
++        val label = when {
++            isPullMax && isArmed -> resourceHolder.getString("freeform_hint_release_max", "Release for fullscreen")
++            isPullMax -> resourceHolder.getString("freeform_hint_pull_max", "Pull down for fullscreen")
++            isArmed -> resourceHolder.getString("freeform_hint_release_close", "Release to close")
++            else -> resourceHolder.getString("freeform_hint_push_close", "Push up to close")
++        }
++        capsule.text = label
++        val bgColor = when {
++            isPullMax && isArmed -> if (dark) 0xFF3E6FE0.toInt() else 0xFF2F6BFF.toInt()
++            !isPullMax && isArmed -> if (dark) 0xFFD94A43.toInt() else 0xFFD9382E.toInt()
++            else -> 0xEB14171E.toInt()
++        }
++        (capsule.background?.mutate() as? GradientDrawable)?.setColor(bgColor)
++        if (capsule.alpha < 1f) {
++            capsule.animate().cancel()
++            capsule.animate().alpha(1f).setDuration(120L).start()
++        }
++
++        val showPreview = isPullMax && isArmed
++        val targetAlpha = if (showPreview) 1f else 0f
++        val targetScale = if (showPreview) 1f else 0.94f
++        if (preview.tag != showPreview) {
++            preview.tag = showPreview
++            preview.animate().cancel()
++            preview.animate()
++                .alpha(targetAlpha)
++                .scaleX(targetScale)
++                .scaleY(targetScale)
++                .setDuration(if (showPreview) 180L else 130L)
++                .setInterpolator(DecelerateInterpolator(1.6f))
++                .start()
++        }
++    }
++
++    private fun removeGestureOverlay(animate: Boolean) {
++        val overlay = gestureOverlayView ?: return
++        gestureOverlayView = null
++        gesturePreviewFrame = null
++        gestureHintCapsule = null
++        if (!animate || !overlay.isAttachedToWindow) {
++            overlay.animate().cancel()
++            runCatching { windowManager.removeViewImmediate(overlay) }
++            return
++        }
++        overlay.animate().cancel()
++        overlay.animate()
++            .alpha(0f)
++            .setDuration(160L)
++            .withEndAction {
++                if (overlay.isAttachedToWindow) {
++                    runCatching { windowManager.removeViewImmediate(overlay) }
++                }
++            }
++            .start()
++    }
++
++    fun cancelBottomGesture(restoreY: Int) {
++        isUserInteracting = false
++        removeGestureOverlay(true)
++        updateBottomPillVisual(0, 0f)
++        freeformLayout?.let { layout ->
++            layout.animate().cancel()
++            layout.animate()
++                .scaleX(1f)
++                .scaleY(1f)
++                .alpha(1f)
++                .setDuration(180L)
++                .setInterpolator(DecelerateInterpolator(1.6f))
++                .start()
++        }
++        cancelMoveAnimators()
++        if (windowParams.y != restoreY) {
++            moveAnimatorY = FreeformAnimation.moveInScreenAnimator(windowParams.y, restoreY, SNAP_ANIM_MS, false, this)
++        }
++    }
++
++    fun maximizeWithAnimation() {
++        if (isDestroyed || isTransitioningOut) return
++        val tid = freeformTaskStackListener?.taskId ?: -1
++        if (tid == -1) {
++            Slog.e(TAG, "maximizeWithAnimation: taskId is -1")
++            cancelBottomGesture(windowParams.y)
++            return
++        }
++        isTransitioningOut = true
++        isUserInteracting = false
++        dismissCapsuleMenu()
++        updateBottomPillVisual(0, 0f)
++        freeformLayout?.let { layout ->
++            layout.animate().cancel()
++            layout.animate()
++                .alpha(0f)
++                .setDuration(140L)
++                .start()
++        }
++        runCatching {
++            SystemServiceHolder.activityTaskManager.moveRootTaskToDisplay(
++                tid,
++                Display.DEFAULT_DISPLAY
++            )
++        }.onFailure {
++            Slog.e(TAG, "maximizeWithAnimation failed: $it")
++            isTransitioningOut = false
++            freeformLayout?.alpha = 1f
++        }
++        handler.postDelayed({ removeGestureOverlay(true) }, 180L)
++    }
++
++    fun closeWithAnimation() {
++        if (isDestroyed || isTransitioningOut) return
++        isTransitioningOut = true
++        isUserInteracting = false
++        dismissCapsuleMenu()
++        removeGestureOverlay(true)
++        updateBottomPillVisual(0, 0f)
++        val layout = freeformLayout
++        if (layout == null || !layout.isAttachedToWindow) {
++            close()
++            return
++        }
++        val liftY = windowParams.y - (48f * density()).roundToInt()
++        cancelMoveAnimators()
++        moveAnimatorY = FreeformAnimation.moveInScreenAnimator(windowParams.y, liftY, 170L, false, this)
++        var finished = false
++        val finishClose = Runnable {
++            if (finished) return@Runnable
++            finished = true
++            close()
++        }
++        layout.animate().cancel()
++        layout.animate()
++            .scaleX(0.68f)
++            .scaleY(0.68f)
++            .alpha(0f)
++            .setDuration(170L)
++            .withEndAction(finishClose)
++            .start()
++        handler.postDelayed(finishClose, 220L)
++    }
++
      fun close() {
          dlog(TAG, "close()")
 -        runCatching {
@@ -1872,11 +2618,14 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
          }
      }
  
-@@ -468,8 +1496,11 @@ class FreeformWindow(
+@@ -468,8 +1828,14 @@ class FreeformWindow(
          dlog(TAG, "removeView($runDestroy)")
          handler.removeCallbacks(destroyRunnable)
          
-+        handler.post { removeEdgeTabView() }
++        handler.post {
++            removeEdgeTabView()
++            removeGestureOverlay(false)
++        }
          freeformLayout?.let { layout ->
              handler.post {
 +                layout.animate().cancel()
@@ -1884,7 +2633,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
                  runCatching {
                      windowManager.removeViewImmediate(layout)
                      dlog(TAG, "removeView success")
-@@ -485,35 +1516,52 @@ class FreeformWindow(
+@@ -485,35 +1851,54 @@ class FreeformWindow(
      }
  
      fun destroy(callReason: String, shouldRemoveTask: Boolean = false) {
@@ -1906,6 +2655,8 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
 +        handler.removeCallbacks(revealFallbackRunnable)
 +        handler.removeCallbacks(deferredRevealRunnable)
 +        signalReady(1)
++        dismissCapsuleMenu()
++        removeGestureOverlay(false)
 +        stopImeWatcher()
 +        cancelMoveAnimators()
          removeView(false)
@@ -1955,7 +2706,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
          }
          
          isInitialized = false
-@@ -553,6 +1601,19 @@ class FreeformWindow(
+@@ -553,6 +1938,19 @@ class FreeformWindow(
          dlog(TAG, "Orientation-aware positioning: $mode, windowX=${windowParams.x}, windowY=${windowParams.y}, screenSize=${defaultDisplayWidth}x${defaultDisplayHeight}")
      }
      
@@ -1976,7 +2727,7 @@ index f4d8dcc4b9183ef3fb6597dfea04a9b14a1da25a..f0fbd65effee3f39ec5fd5711034a75e
          // Use the same left side positioning as default
          setSidebarAwarePosition()
 diff --git a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformWindowManager.java b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformWindowManager.java
-index f74ddb6e2df04f77a43762a4de488f9300bae30b..58cde5b1bc17ea85d39d2e22d485a234c8713019 100644
+index f74ddb6..58cde5b 100644
 --- a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformWindowManager.java
 +++ b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/FreeformWindowManager.java
 @@ -6,12 +6,14 @@ import android.app.PendingIntent;
@@ -2064,53 +2815,91 @@ index f74ddb6e2df04f77a43762a4de488f9300bae30b..58cde5b1bc17ea85d39d2e22d485a234
      public static void removeWindow(String freeformId) {
          removeWindow(freeformId, false /*close*/);
      }
+diff --git a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/RemoteResourceHolder.kt b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/RemoteResourceHolder.kt
+index fde3ec5..1c10200 100644
+--- a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/RemoteResourceHolder.kt
++++ b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/RemoteResourceHolder.kt
+@@ -31,7 +31,7 @@ class RemoteResourceHolder(context: Context, private val resPkg: String) {
+     fun getLayout(layoutName: String): ViewGroup? {
+         return try {
+             val freeformLayoutId = remoteContext.resources.getIdentifier(layoutName, "layout", resPkg)
+-                val r = LayoutInflater.from(remoteContext).inflate(freeformLayoutId, null, false)
++            val r = LayoutInflater.from(remoteContext).inflate(freeformLayoutId, null, false)
+             if (null == r) Slog.e(TAG, "can not find layout $layoutName")
+             r as ViewGroup
+         } catch (e: Exception) {
+@@ -52,4 +52,11 @@ class RemoteResourceHolder(context: Context, private val resPkg: String) {
+             null
+         }
+     }
++
++    fun getString(resName: String, fallback: String): String {
++        return runCatching {
++            val id = remoteContext.resources.getIdentifier(resName, "string", resPkg)
++            if (id != 0) remoteContext.getString(id) else fallback
++        }.getOrDefault(fallback)
++    }
+ }
 diff --git a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/TouchListener.kt b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/TouchListener.kt
-index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212cc226aeb5 100644
+index e2786ba..6e0fb4c 100644
 --- a/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/TouchListener.kt
 +++ b/freeform-server/src/main/java/com/libremobileos/freeform/server/ui/TouchListener.kt
-@@ -1,7 +1,6 @@
+@@ -1,138 +1,446 @@
  package com.libremobileos.freeform.server.ui
  
  import android.annotation.SuppressLint
 -import android.os.Build
- import android.util.Slog
- import android.view.Display
+-import android.util.Slog
+-import android.view.Display
  import android.view.GestureDetector.SimpleOnGestureListener
-@@ -9,33 +8,64 @@ import android.view.MotionEvent
+ import android.view.MotionEvent
++import android.view.VelocityTracker
  import android.view.View
  import com.libremobileos.freeform.server.LMOFreeformServiceHolder
- import com.libremobileos.freeform.server.SystemServiceHolder
+-import com.libremobileos.freeform.server.SystemServiceHolder
 -import kotlin.math.max
++import kotlin.math.abs
++import kotlin.math.hypot
++import kotlin.math.min
  import kotlin.math.roundToInt
  
  class MoveTouchListener(
-     private val window: FreeformWindow
+-    private val window: FreeformWindow
 -) : View.OnTouchListener{
 -    private var startX = 0.0f
 -    private var startY = 0.0f
++    private val window: FreeformWindow,
++    private val onTap: (() -> Unit)? = null
 +) : View.OnTouchListener {
 +    private var activePointerId = MotionEvent.INVALID_POINTER_ID
 +    private var downRawX = 0.0f
 +    private var downRawY = 0.0f
 +    private var downWinX = 0
 +    private var downWinY = 0
++    private var hasMoved = false
++
++    companion object {
++        private const val TAP_SLOP_DP = 6f
++    }
 +
      @SuppressLint("ClickableViewAccessibility")
      override fun onTouch(v: View, event: MotionEvent): Boolean {
          val layout = window.freeformLayout ?: return true
 -        
 -        when (event.action) {
++        val slopPx = TAP_SLOP_DP * window.context.resources.displayMetrics.density
 +
 +        when (event.actionMasked) {
              MotionEvent.ACTION_DOWN -> {
 -                startX = event.rawX
 -                startY = event.rawY
-+                window.onUserDragStart()
++                window.cancelMoveAnimators()
 +                activePointerId = event.getPointerId(0)
 +                downRawX = event.getRawX(0)
 +                downRawY = event.getRawY(0)
 +                downWinX = window.windowParams.x
 +                downWinY = window.windowParams.y
++                hasMoved = false
              }
              MotionEvent.ACTION_MOVE -> {
 -                window.windowManager.updateViewLayout(layout, window.windowParams.apply {
@@ -2121,8 +2910,15 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
 -                startY = event.rawY
 +                val idx = event.findPointerIndex(activePointerId)
 +                if (idx < 0) return true
-+                val newX = downWinX + (event.getRawX(idx) - downRawX).roundToInt()
-+                val newY = downWinY + (event.getRawY(idx) - downRawY).roundToInt()
++                val dx = event.getRawX(idx) - downRawX
++                val dy = event.getRawY(idx) - downRawY
++                if (!hasMoved) {
++                    if (hypot(dx, dy) <= slopPx) return true
++                    hasMoved = true
++                    window.onUserDragStart()
++                }
++                val newX = downWinX + dx.roundToInt()
++                val newY = downWinY + dy.roundToInt()
 +                if (newX != window.windowParams.x || newY != window.windowParams.y) {
 +                    if (layout.isAttachedToWindow) {
 +                        runCatching {
@@ -2133,9 +2929,7 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
 +                        }
 +                    }
 +                }
-             }
--            MotionEvent.ACTION_UP -> {
--                window.makeSureFreeformInScreen()
++            }
 +            MotionEvent.ACTION_POINTER_UP -> {
 +                val liftedIdx = event.actionIndex
 +                if (event.getPointerId(liftedIdx) == activePointerId) {
@@ -2150,58 +2944,260 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
 +                        activePointerId = MotionEvent.INVALID_POINTER_ID
 +                    }
 +                }
-+            }
-+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+             }
+             MotionEvent.ACTION_UP -> {
+-                window.makeSureFreeformInScreen()
 +                activePointerId = MotionEvent.INVALID_POINTER_ID
-+                window.onUserDragFinished()
++                if (hasMoved) {
++                    hasMoved = false
++                    window.onUserDragFinished()
++                } else {
++                    onTap?.invoke()
++                }
++            }
++            MotionEvent.ACTION_CANCEL -> {
++                activePointerId = MotionEvent.INVALID_POINTER_ID
++                if (hasMoved) {
++                    hasMoved = false
++                    window.onUserDragFinished()
++                }
              }
          }
          return true
-@@ -46,13 +76,12 @@ class LeftViewClickListener(private val window: FreeformWindow) : View.OnClickLi
-     override fun onClick(v: View) {
-         window.close()
      }
--
  }
  
- /**
-  * maximize freeform screen
-  */
+-class LeftViewClickListener(private val window: FreeformWindow) : View.OnClickListener {
+-    override fun onClick(v: View) {
+-        window.close()
+-    }
++class BottomBarGestureListener(
++    private val window: FreeformWindow
++) : View.OnTouchListener {
++    private enum class Mode { IDLE, PULL_MAX, PULL_CLOSE }
+ 
+-}
++    private var activePointerId = MotionEvent.INVALID_POINTER_ID
++    private var startRawX = 0f
++    private var startRawY = 0f
++    private var downWinY = 0
++    private var mode = Mode.IDLE
++    private var armed = false
++    private var velocityTracker: VelocityTracker? = null
+ 
+-/**
+- * maximize freeform screen
+- */
 -class MaximizeClickListener(private val window: FreeformWindow): View.OnClickListener {
-+class MaximizeClickListener(private val window: FreeformWindow) : View.OnClickListener {
      companion object {
-         private const val TAG = "LMOFreeform/TouchListener"
+-        private const val TAG = "LMOFreeform/TouchListener"
++        private const val TAP_SLOP_DP = 8f
++        private const val THRESHOLD_DP = 68f
++        private const val HYSTERESIS_DP = 12f
++        private const val FLING_MIN_DIST_DP = 26f
++        private const val FLING_VEL_DP_PER_SEC = 850f
      }
-@@ -62,7 +91,12 @@ class MaximizeClickListener(private val window: FreeformWindow): View.OnClickLis
-                 Slog.e(TAG, "taskId is -1, can`t move")
-                 return
+-    override fun onClick(v: View) {
+-        if (null != window.freeformTaskStackListener) {
+-            if (window.freeformTaskStackListener!!.taskId == -1) {
+-                Slog.e(TAG, "taskId is -1, can`t move")
+-                return
++
++    @SuppressLint("ClickableViewAccessibility")
++    override fun onTouch(v: View, event: MotionEvent): Boolean {
++        val layout = window.freeformLayout ?: return true
++        val d = window.context.resources.displayMetrics.density
++        val slopPx = TAP_SLOP_DP * d
++        val thresholdPx = THRESHOLD_DP * d
++        val releasePx = (THRESHOLD_DP - HYSTERESIS_DP) * d
++        val flingMinDistPx = FLING_MIN_DIST_DP * d
++        val flingVelPxPerSec = FLING_VEL_DP_PER_SEC * d
++
++        when (event.actionMasked) {
++            MotionEvent.ACTION_DOWN -> {
++                window.dismissCapsuleMenu()
++                window.cancelMoveAnimators()
++                activePointerId = event.getPointerId(0)
++                startRawX = event.getRawX(0)
++                startRawY = event.getRawY(0)
++                downWinY = window.windowParams.y
++                mode = Mode.IDLE
++                armed = false
++                velocityTracker?.recycle()
++                velocityTracker = VelocityTracker.obtain().apply {
++                    val raw = MotionEvent.obtain(event)
++                    raw.setLocation(event.rawX, event.rawY)
++                    addMovement(raw)
++                    raw.recycle()
++                }
              }
 -            runCatching { SystemServiceHolder.activityTaskManager.moveRootTaskToDisplay(window.freeformTaskStackListener!!.taskId, Display.DEFAULT_DISPLAY) }
-+            runCatching {
-+                SystemServiceHolder.activityTaskManager.moveRootTaskToDisplay(
-+                    window.freeformTaskStackListener!!.taskId,
-+                    Display.DEFAULT_DISPLAY
-+                )
+-        }
+-    }
+-}
++            MotionEvent.ACTION_MOVE -> {
++                val idx = event.findPointerIndex(activePointerId)
++                if (idx < 0) return true
++                val curRawX = event.getRawX(idx)
++                val curRawY = event.getRawY(idx)
++                val dx = curRawX - startRawX
++                val dy = curRawY - startRawY
++
++                velocityTracker?.let { vt ->
++                    val raw = MotionEvent.obtain(event)
++                    raw.setLocation(curRawX, curRawY)
++                    vt.addMovement(raw)
++                    vt.computeCurrentVelocity(1000)
++                    raw.recycle()
++                }
++                val vy = velocityTracker?.getYVelocity(activePointerId) ?: 0f
++
++                if (mode == Mode.IDLE) {
++                    if (abs(dy) > slopPx && abs(dy) >= abs(dx) * 0.7f) {
++                        mode = if (dy > 0f) Mode.PULL_MAX else Mode.PULL_CLOSE
++                        window.isUserInteracting = true
++                    } else {
++                        return true
++                    }
++                }
++
++                when (mode) {
++                    Mode.PULL_MAX -> {
++                        val dist = dy.coerceAtLeast(0f)
++                        val progress = (dist / thresholdPx).coerceIn(0f, 1f)
++                        val shiftY = min(30f * d, dist * 0.30f).roundToInt()
++                        if (layout.isAttachedToWindow) {
++                            runCatching {
++                                window.windowManager.updateViewLayout(
++                                    layout,
++                                    window.windowParams.apply { y = downWinY + shiftY }
++                                )
++                            }
++                        }
++                        layout.scaleX = 1f
++                        layout.scaleY = 1f
++                        layout.alpha = 1f
++                        window.updateBottomPillVisual(1, progress)
++
++                        val trigger = if (armed) {
++                            dist >= releasePx
++                        } else {
++                            dist >= thresholdPx || (dist > flingMinDistPx && vy > flingVelPxPerSec)
++                        }
++                        if (trigger && !armed) {
++                            armed = true
++                            window.performGestureHaptic()
++                        } else if (!trigger && armed) {
++                            armed = false
++                        }
++                        window.updateBottomGestureOverlay(isPullMax = true, isArmed = armed)
++                    }
++                    Mode.PULL_CLOSE -> {
++                        val dist = (-dy).coerceAtLeast(0f)
++                        val progress = (dist / thresholdPx).coerceIn(0f, 1f)
++                        val shiftY = min(44f * d, dist * 0.42f).roundToInt()
++                        if (layout.isAttachedToWindow) {
++                            runCatching {
++                                window.windowManager.updateViewLayout(
++                                    layout,
++                                    window.windowParams.apply { y = downWinY - shiftY }
++                                )
++                            }
++                        }
++                        val scale = (1f - progress * 0.16f).coerceIn(0.78f, 1f)
++                        layout.scaleX = scale
++                        layout.scaleY = scale
++                        layout.alpha = (1f - progress * 0.28f).coerceIn(0.58f, 1f)
++                        window.updateBottomPillVisual(-1, progress)
++
++                        val trigger = if (armed) {
++                            dist >= releasePx
++                        } else {
++                            dist >= thresholdPx || (dist > flingMinDistPx && vy < -flingVelPxPerSec)
++                        }
++                        if (trigger && !armed) {
++                            armed = true
++                            window.performGestureHaptic()
++                        } else if (!trigger && armed) {
++                            armed = false
++                        }
++                        window.updateBottomGestureOverlay(isPullMax = false, isArmed = armed)
++                    }
++                    Mode.IDLE -> Unit
++                }
++            }
++            MotionEvent.ACTION_POINTER_UP -> {
++                val liftedIdx = event.actionIndex
++                if (event.getPointerId(liftedIdx) == activePointerId) {
++                    val newIdx = if (liftedIdx == 0) 1 else 0
++                    if (newIdx < event.pointerCount) {
++                        activePointerId = event.getPointerId(newIdx)
++                        startRawX = event.getRawX(newIdx)
++                        startRawY = event.getRawY(newIdx)
++                    } else {
++                        activePointerId = MotionEvent.INVALID_POINTER_ID
++                    }
++                }
++            }
++            MotionEvent.ACTION_UP -> {
++                val idx = event.findPointerIndex(activePointerId)
++                val endX = if (idx >= 0) event.getRawX(idx) else startRawX
++                val endY = if (idx >= 0) event.getRawY(idx) else startRawY
++                val distTotal = hypot(endX - startRawX, endY - startRawY)
++                val curMode = mode
++                val wasArmed = armed
++                val restoreY = downWinY
++                mode = Mode.IDLE
++                armed = false
++                activePointerId = MotionEvent.INVALID_POINTER_ID
++                velocityTracker?.recycle()
++                velocityTracker = null
+ 
+-/**
+- * Pin freeform
+- */
+-class PinClickListener(private val window: FreeformWindow): View.OnClickListener {
+-    override fun onClick(v: View) {
+-        window.handler.post {
+-            // hangup
+-            window.handleHangUp()
++                when {
++                    curMode == Mode.IDLE && distTotal <= slopPx -> {
++                        window.sendBack()
++                    }
++                    curMode == Mode.PULL_MAX && wasArmed -> {
++                        window.maximizeWithAnimation()
++                    }
++                    curMode == Mode.PULL_CLOSE && wasArmed -> {
++                        window.closeWithAnimation()
++                    }
++                    curMode != Mode.IDLE -> {
++                        window.cancelBottomGesture(restoreY)
++                    }
++                }
++            }
++            MotionEvent.ACTION_CANCEL -> {
++                val curMode = mode
++                val restoreY = downWinY
++                mode = Mode.IDLE
++                armed = false
++                activePointerId = MotionEvent.INVALID_POINTER_ID
++                velocityTracker?.recycle()
++                velocityTracker = null
++                if (curMode != Mode.IDLE) {
++                    window.cancelBottomGesture(restoreY)
++                }
 +            }
          }
-     }
- }
-@@ -70,7 +104,7 @@ class MaximizeClickListener(private val window: FreeformWindow): View.OnClickLis
- /**
-  * Pin freeform
-  */
--class PinClickListener(private val window: FreeformWindow): View.OnClickListener {
-+class PinClickListener(private val window: FreeformWindow) : View.OnClickListener {
-     override fun onClick(v: View) {
-         window.handler.post {
-             // hangup
-@@ -85,54 +119,154 @@ class RightViewClickListener(private val displayId: Int) : View.OnClickListener
++        return true
      }
  }
  
--class ScaleTouchListener(private val window: FreeformWindow, private val isRight: Boolean = true): View.OnTouchListener {
--    private var startX = 0.0f
--    private var startY = 0.0f
+-class RightViewClickListener(private val displayId: Int) : View.OnClickListener {
+-    override fun onClick(v: View) {
+-        LMOFreeformServiceHolder.back(displayId)
+-    }
+-}
 +class ScaleTouchListener(
 +    private val window: FreeformWindow,
 +    private val isRight: Boolean = true
@@ -2222,17 +3218,15 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
 +    private var targetWidth = 0
 +    private var targetHeight = 0
 +    private var isScaling = false
-+
-+    private val unveilRunnable = Runnable {
-+        window.freeformRootView?.visibility = View.VISIBLE
-+        window.veilView?.visibility = View.GONE
-+    }
-+
+ 
+-class ScaleTouchListener(private val window: FreeformWindow, private val isRight: Boolean = true): View.OnTouchListener {
+-    private var startX = 0.0f
+-    private var startY = 0.0f
      @SuppressLint("ClickableViewAccessibility")
      override fun onTouch(v: View, event: MotionEvent): Boolean {
 +        val layout = window.freeformLayout ?: return true
          val rootView = window.freeformRootView ?: return true
-         val veilView = window.veilView ?: return true
+-        val veilView = window.veilView ?: return true
          val freeformView = window.freeformView ?: return true
 -        
 -        when (event.action) {
@@ -2241,8 +3235,10 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
              MotionEvent.ACTION_DOWN -> {
 -                startX = event.rawX
 -                startY = event.rawY
+-                rootView.visibility = View.INVISIBLE
+-                veilView.visibility = View.VISIBLE
++                window.dismissCapsuleMenu()
 +                window.onUserResizeStart()
-+                window.handler.removeCallbacks(unveilRunnable)
 +                window.refreshDefaultDisplayMetrics()
 +                activePointerId = event.getPointerId(0)
 +                downRawX = event.getRawX(0)
@@ -2262,8 +3258,6 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
 +                maxHeight = window.maxWindowHeight()
 +
 +                isScaling = true
-                 rootView.visibility = View.INVISIBLE
-                 veilView.visibility = View.VISIBLE
              }
              MotionEvent.ACTION_MOVE -> {
 -                rootView.layoutParams = rootView.layoutParams.apply {
@@ -2309,12 +3303,23 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
 +                        width = newWidth
 +                        height = newHeight
 +                    }
-+                    window.windowManager.updateViewLayout(layout, window.windowParams.apply {
-+                        x = newWinX
-+                        y = newWinY
-+                    })
-+                }
-+            }
++                    if (layout.isAttachedToWindow) {
++                        runCatching {
++                            window.windowManager.updateViewLayout(layout, window.windowParams.apply {
++                                x = newWinX
++                                y = newWinY
++                            })
++                        }
+                     }
+                 }
+-                startX = event.rawX
+-                startY = event.rawY
+             }
+-            MotionEvent.ACTION_UP -> {
+-                freeformView.surfaceTexture?.let { surfaceTexture ->
+-                    window.freeformConfig.width = rootView.layoutParams.width
+-                    window.freeformConfig.height = rootView.layoutParams.height
+-                    window.handler.post { window.makeSureFreeformInScreen() }
 +            MotionEvent.ACTION_POINTER_UP -> {
 +                val liftedIdx = event.actionIndex
 +                if (event.getPointerId(liftedIdx) == activePointerId) {
@@ -2329,16 +3334,9 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
 +                        downWinY = window.windowParams.y
 +                    } else {
 +                        activePointerId = MotionEvent.INVALID_POINTER_ID
-                     }
-                 }
--                startX = event.rawX
--                startY = event.rawY
-             }
--            MotionEvent.ACTION_UP -> {
--                freeformView.surfaceTexture?.let { surfaceTexture ->
--                    window.freeformConfig.width = rootView.layoutParams.width
--                    window.freeformConfig.height = rootView.layoutParams.height
--                    window.handler.post { window.makeSureFreeformInScreen() }
++                    }
++                }
++            }
 +            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
 +                if (!isScaling) return true
 +                isScaling = false
@@ -2377,14 +3375,12 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
 +                        )
 +                    }
 +                    window.handler.post { window.onUserResizeFinished() }
-+                    window.handler.postDelayed(unveilRunnable, 260)
 +                } else {
 +                    window.onUserResizeCancelled()
-+                    unveilRunnable.run()
                  }
              }
          }
-@@ -144,6 +278,7 @@ class HangUpGestureListener(private val window: FreeformWindow) : SimpleOnGestur
+@@ -144,6 +452,7 @@ class HangUpGestureListener(private val window: FreeformWindow) : SimpleOnGestur
      private var startX = 0
      private var startY = 0
      override fun onDown(e: MotionEvent): Boolean {
@@ -2392,7 +3388,7 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
          startX = window.windowParams.x
          startY = window.windowParams.y
          return super.onDown(e)
-@@ -167,11 +302,11 @@ class HangUpGestureListener(private val window: FreeformWindow) : SimpleOnGestur
+@@ -167,11 +476,11 @@ class HangUpGestureListener(private val window: FreeformWindow) : SimpleOnGestur
          val e1RawX = e1?.rawX ?: 0f
          val e1RawY = e1?.rawY ?: 0f
  
@@ -2406,7 +3402,7 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
          val newX = (startX + e2.rawX - e1RawX).roundToInt()
          val newY = (startY + e2.rawY - e1RawY).roundToInt()
  
-@@ -194,7 +329,7 @@ class HangUpGestureListener(private val window: FreeformWindow) : SimpleOnGestur
+@@ -194,7 +503,7 @@ class HangUpGestureListener(private val window: FreeformWindow) : SimpleOnGestur
                  event.rawX.isFinite() &&
                  event.rawY.isFinite()
      }
@@ -2416,7 +3412,7 @@ index e2786baab844d9b38a165ec321b29bd41dd7348e..f9a7df8f93796dd54045d450c395212c
          return !coordinate.isNaN() && coordinate.isFinite()
      }
 diff --git a/service/src/main/aidl/com/libremobileos/freeform/ILMOFreeformUIService.aidl b/service/src/main/aidl/com/libremobileos/freeform/ILMOFreeformUIService.aidl
-index dfd028c4a15899aa9d8fb0980066f8ccc668969a..99bf9a181da3c69adf7dcf2b73121c41d8c1b6df 100644
+index dfd028c..99bf9a1 100644
 --- a/service/src/main/aidl/com/libremobileos/freeform/ILMOFreeformUIService.aidl
 +++ b/service/src/main/aidl/com/libremobileos/freeform/ILMOFreeformUIService.aidl
 @@ -5,6 +5,7 @@ import android.content.ComponentName;

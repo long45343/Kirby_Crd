@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Apply the R12 increment to an exactly matched, clean source tree.
+# Apply the R13 increment to an exactly matched, clean source tree.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 fail() {
-  printf 'apply_R12: %s\n' "$*" >&2
+  printf 'apply_R13: %s\n' "$*" >&2
   exit 1
 }
 
@@ -20,7 +20,7 @@ projects = [p for p in root.iter('project') if (p.get('path') or p.get('name'))]
 non_sha = [(p.get('path') or p.get('name')) for p in projects
            if not re.fullmatch(r'[0-9a-f]{40}', p.get('revision', ''))]
 if len(projects) != 1185 or non_sha:
-    raise SystemExit(f'apply_R12: invalid manifest: projects={len(projects)}, non_sha={non_sha[:10]}')
+    raise SystemExit(f'apply_R13: invalid manifest: projects={len(projects)}, non_sha={non_sha[:10]}')
 print('bundle: checksums passed; manifest has 1185 fully pinned projects')
 PY
 }
@@ -64,8 +64,8 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
 if bad:
     for path, expected, actual in bad[:40]:
         print(f'  {path}: expected {expected}, got {actual}', file=sys.stderr)
-    raise SystemExit(f'apply_R12: {len(bad)} of {len(want)} projects do not match R12')
-print(f'manifest: all {len(want)} projects match R12')
+    raise SystemExit(f'apply_R13: {len(bad)} of {len(want)} projects do not match R13')
+print(f'manifest: all {len(want)} projects match R13')
 PY
 
 cd "$TOP"

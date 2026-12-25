@@ -1,8 +1,16 @@
 diff --git a/fastboot/fastboot.cpp b/fastboot/fastboot.cpp
-index 13b35938063b1a254726f018440fb16b6dd98f3f..f6298a0569f3724e61f9c42e0821778f0d0481a0 100644
+index 13b3593..c81a93d 100644
 --- a/fastboot/fastboot.cpp
 +++ b/fastboot/fastboot.cpp
-@@ -37,12 +37,24 @@ static const std::vector<std::pair<std::string, Device::BuiltinAction>> kFastboo
+@@ -28,6 +28,7 @@
+ #include <android-base/strings.h>
+ #include <bootloader_message/bootloader_message.h>
+ 
++#include "recovery_ui/i18n.h"
+ #include "recovery_ui/ui.h"
+ 
+ static const std::vector<std::pair<std::string, Device::BuiltinAction>> kFastbootMenuActions{
+@@ -37,28 +38,41 @@ static const std::vector<std::pair<std::string, Device::BuiltinAction>> kFastboo
    { "Power off", Device::SHUTDOWN_FROM_FASTBOOT },
  };
  
@@ -24,12 +32,55 @@ index 13b35938063b1a254726f018440fb16b6dd98f3f..f6298a0569f3724e61f9c42e0821778f
    std::string hw_version = android::base::GetProperty(
        "ro.boot.hardware.revision", android::base::GetProperty("ro.revision", ""));
 -  title_lines.push_back("Product name - " + android::base::GetProperty("ro.product.device", ""));
-+  title_lines.push_back("Product name - " + GetFastbootProductName());
++  title_lines.push_back(std::string(RecoveryI18nTr("Product name - ")) + GetFastbootProductName());
    if (!android::base::EqualsIgnoreCase(bootloader_version, "unknown")) {
-     title_lines.push_back("Bootloader version - " + bootloader_version);
+-    title_lines.push_back("Bootloader version - " + bootloader_version);
++    title_lines.push_back(std::string(RecoveryI18nTr("Bootloader version - ")) + bootloader_version);
    }
+   if (!baseband_version.empty()) {
+-    title_lines.push_back("Baseband version - " + baseband_version);
++    title_lines.push_back(std::string(RecoveryI18nTr("Baseband version - ")) + baseband_version);
+   }
+-  title_lines.push_back("Serial number - " + android::base::GetProperty("ro.serialno", ""));
+-  title_lines.push_back(std::string("Secure boot - ") +
+-                        ((android::base::GetProperty("ro.secure", "") == "1") ? "yes" : "no"));
++  title_lines.push_back(std::string(RecoveryI18nTr("Serial number - ")) +
++                        android::base::GetProperty("ro.serialno", ""));
++  title_lines.push_back(std::string(RecoveryI18nTr("Secure boot - ")) +
++                        RecoveryI18nTr((android::base::GetProperty("ro.secure", "") == "1") ? "yes" : "no"));
+   if (!android::base::EqualsIgnoreCase(hw_version, "0")) {
+-    title_lines.push_back("HW version - " + hw_version);
++    title_lines.push_back(std::string(RecoveryI18nTr("HW version - ")) + hw_version);
+   }
+ }
+ 
+ void FillWearableFastbootLines(std::vector<std::string>& title_lines) {
+-  title_lines.push_back("Android Fastboot");
++  title_lines.push_back(RecoveryI18nTr("Android Fastboot"));
+   title_lines.push_back(android::base::GetProperty("ro.product.device", "") + " - " +
+                         android::base::GetProperty("ro.revision", ""));
+   title_lines.push_back(android::base::GetProperty("ro.bootloader", ""));
+@@ -69,7 +83,8 @@ void FillWearableFastbootLines(std::vector<std::string>& title_lines) {
+                             ? baseband.substr(0, max_baseband_len - 3) + "..."
+                             : baseband);
+ 
+-  title_lines.push_back("Serial #: " + android::base::GetProperty("ro.serialno", ""));
++  title_lines.push_back(std::string(RecoveryI18nTr("Serial #: ")) +
++                        android::base::GetProperty("ro.serialno", ""));
+ }
+ 
+ Device::BuiltinAction StartFastboot(Device* device, const std::vector<std::string>& /* args */) {
+@@ -100,7 +115,7 @@ Device::BuiltinAction StartFastboot(Device* device, const std::vector<std::strin
+   std::vector<std::string> fastboot_menu_items;
+   std::transform(kFastbootMenuActions.cbegin(), kFastbootMenuActions.cend(),
+                  std::back_inserter(fastboot_menu_items),
+-                 [](const auto& entry) { return entry.first; });
++                 [](const auto& entry) { return std::string(RecoveryI18nTr(entry.first.c_str())); });
+ 
+   auto chosen_item = ui->ShowMenu(
+       {}, fastboot_menu_items, 0, false,
 diff --git a/install/Android.bp b/install/Android.bp
-index c9fe1c98968aed95980277b6865b6bfc5127def6..db66b217b0329a8e12995ce04862acf0dc79d05a 100644
+index c9fe1c9..db66b21 100644
 --- a/install/Android.bp
 +++ b/install/Android.bp
 @@ -71,6 +71,15 @@ cc_test_host {
@@ -57,10 +108,38 @@ index c9fe1c98968aed95980277b6865b6bfc5127def6..db66b217b0329a8e12995ce04862acf0
          "wipe_device.cpp",
          "spl_check.cpp",
 diff --git a/install/adb_install.cpp b/install/adb_install.cpp
-index 24b937b3d6deeebd101147b2c3db43d5fa831707..4d2cd391bec155c4f74a1347461f080dba5514f2 100644
+index 24b937b..f34832f 100644
 --- a/install/adb_install.cpp
 +++ b/install/adb_install.cpp
-@@ -353,12 +353,20 @@ static void CreateMinadbdServiceAndExecuteCommands(
+@@ -47,6 +47,7 @@
+ #include "minadbd/types.h"
+ #include "otautil/sysutil.h"
+ #include "recovery_ui/device.h"
++#include "recovery_ui/i18n.h"
+ #include "recovery_ui/ui.h"
+ 
+ // A CommandFunction returns a pair of (result, should_continue), which indicates the command
+@@ -107,7 +108,7 @@ static auto AdbInstallPackageHandler(Device* device, InstallResult* result) {
+         continue;
+       } else {
+         should_continue = false;
+-        ui->Print("\nTimed out waiting for fuse to be ready.\n\n");
++        ui->Print("%s", RecoveryI18nTr("\nTimed out waiting for fuse to be ready.\n\n"));
+         break;
+       }
+     }
+@@ -323,8 +324,8 @@ static void CreateMinadbdServiceAndExecuteCommands(
+                               std::move(recovery_socket), std::ref(command_map));
+ 
+   if (ui->IsTextVisible()) {
+-    std::vector<std::string> headers{ rescue_mode ? "Rescue mode" : "ADB Sideload" };
+-    std::vector<std::string> entries{ "Cancel" };
++    std::vector<std::string> headers{ RecoveryI18nTr(rescue_mode ? "Rescue mode" : "ADB Sideload") };
++    std::vector<std::string> entries{ RecoveryI18nTr("Cancel") };
+     size_t chosen_item = ui->ShowMenu(
+         headers, entries, 0, true,
+         std::bind(&Device::HandleMenuKey, device, std::placeholders::_1, std::placeholders::_2));
+@@ -353,12 +354,20 @@ static void CreateMinadbdServiceAndExecuteCommands(
  }
  
  InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinAction* reboot_action) {
@@ -85,7 +164,28 @@ index 24b937b3d6deeebd101147b2c3db43d5fa831707..4d2cd391bec155c4f74a1347461f080d
    }
  
    RecoveryUI* ui = device->GetUI();
-@@ -402,6 +410,7 @@ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinActi
+@@ -380,9 +389,9 @@ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinActi
+   };
+ 
+   if (!rescue_mode) {
+-    ui->Print(
++    ui->Print("%s", RecoveryI18nTr(
+         "\n\nNow send the package you want to apply\n"
+-        "to the device with \"adb sideload <filename>\"...\n");
++        "to the device with \"adb sideload <filename>\"...\n"));
+   } else {
+     command_map.emplace(MinadbdCommand::kWipeData, [&device]() {
+       bool result = WipeData(device);
+@@ -390,7 +399,7 @@ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinActi
+     });
+     command_map.emplace(MinadbdCommand::kNoOp, []() { return std::make_pair(true, true); });
+ 
+-    ui->Print("\n\nWaiting for rescue commands...\n");
++    ui->Print("%s", RecoveryI18nTr("\n\nWaiting for rescue commands...\n"));
+   }
+ 
+   CreateMinadbdServiceAndExecuteCommands(device, command_map, rescue_mode);
+@@ -402,6 +411,7 @@ InstallResult ApplyFromAdb(Device* device, bool rescue_mode, Device::BuiltinActi
    }
  
    if (usb_state != "none") {
@@ -93,8 +193,38 @@ index 24b937b3d6deeebd101147b2c3db43d5fa831707..4d2cd391bec155c4f74a1347461f080d
      if (!SetUsbConfig(usb_state)) {
        LOG(ERROR) << "Failed to set USB config to " << usb_state;
      }
+diff --git a/install/fuse_install.cpp b/install/fuse_install.cpp
+index 1e5c6e4..abbaab1 100644
+--- a/install/fuse_install.cpp
++++ b/install/fuse_install.cpp
+@@ -38,6 +38,7 @@
+ #include "fuse_provider.h"
+ #include "fuse_sideload.h"
+ #include "install/install.h"
++#include "recovery_ui/i18n.h"
+ #include "recovery_utils/roots.h"
+ 
+ namespace fs = std::filesystem;
+@@ -91,7 +92,7 @@ std::string BrowseDirectory(const std::string& path, Device* device, RecoveryUI*
+   // Append dirs to the entries list.
+   entries.insert(entries.end(), dirs.begin(), dirs.end());
+ 
+-  std::vector<std::string> headers{ "Choose a package to install:", path };
++  std::vector<std::string> headers{ RecoveryI18nTr("Choose a package to install:"), path };
+ 
+   size_t chosen_item = 0;
+   while (true) {
+@@ -223,7 +224,7 @@ InstallResult ApplyFromStorage(Device* device, VolumeInfo& vi) {
+     path = "@" + path;
+   }
+ 
+-  ui->Print("\n-- Install %s ...\n", path.c_str());
++  ui->Print("%s%s ...\n", RecoveryI18nTr("\n-- Install "), path.c_str());
+   SetSdcardUpdateBootloaderMessage();
+ 
+   auto result = InstallWithFuseFromPath(path, device);
 diff --git a/install/install.cpp b/install/install.cpp
-index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da565eaceea 100644
+index 07cadbc..90bcd15 100644
 --- a/install/install.cpp
 +++ b/install/install.cpp
 @@ -27,6 +27,7 @@
@@ -113,15 +243,17 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
  
  #include "bootloader_message/bootloader_message.h"
  #include "install/snapshot_utils.h"
-@@ -57,6 +59,7 @@
+@@ -57,7 +59,9 @@
  #include "otautil/sysutil.h"
  #include "otautil/verifier.h"
  #include "private/setup_commands.h"
 +#include "private/updater_output.h"
  #include "recovery_ui/device.h"
++#include "recovery_ui/i18n.h"
  #include "recovery_ui/ui.h"
  #include "recovery_utils/roots.h"
-@@ -84,6 +87,120 @@ static constexpr auto&& RELEASE_KEYS_TAG = "release-keys";
+ #include "recovery_utils/thermalutil.h"
+@@ -84,6 +88,120 @@ static constexpr auto&& RELEASE_KEYS_TAG = "release-keys";
  // If brick packages are smaller than |MEMORY_PACKAGE_LIMIT|, read the entire package into memory
  static constexpr size_t MEMORY_PACKAGE_LIMIT = 1024 * 1024;
  
@@ -242,7 +374,7 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
  static std::condition_variable finish_log_temperature;
  static bool isInStringList(const std::string& target_token, const std::string& str_list,
                             const std::string& deliminator);
-@@ -388,7 +505,7 @@ static bool PerformPowerwashIfRequired(ZipArchiveHandle zip, Device *device) {
+@@ -388,7 +506,7 @@ static bool PerformPowerwashIfRequired(ZipArchiveHandle zip, Device *device) {
  }
  
  // If the package contains an update binary, extract it and run it.
@@ -251,7 +383,7 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
                                       std::vector<std::string>* log_buffer, int retry_count,
                                       int* max_temperature, Device* device) {
    auto ui = device->GetUI();
-@@ -396,7 +513,8 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+@@ -396,7 +514,8 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
    auto zip = package->GetZipArchiveHandle();
    bool has_metadata = ReadMetadataFromPackage(zip, &metadata);
  
@@ -261,7 +393,7 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
    if (package_is_ab && !IsCancelUpdateSafe(device)) {
      if (!IsCancelUpdateSafe(device)) {
        if (!ask_to_cancel_ota(device)) {
-@@ -525,6 +643,23 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+@@ -525,6 +644,23 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
      return INSTALL_CORRUPT;
    }
  
@@ -285,7 +417,7 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
    pid_t pid = fork();
    if (pid == -1) {
      PLOG(ERROR) << "Failed to fork update binary";
-@@ -536,6 +671,15 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+@@ -536,6 +672,15 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
      umask(022);
      pipe_read.reset();
  
@@ -301,7 +433,7 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
      // Convert the std::string vector to a NULL-terminated char* vector suitable for execv.
      auto chr_args = StringVectorToNullTerminatedArray(args);
      execv(chr_args[0], chr_args.data());
-@@ -546,6 +690,39 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+@@ -546,6 +691,39 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
      _exit(EXIT_FAILURE);
    }
    pipe_write.reset();
@@ -341,7 +473,7 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
  
    std::atomic<bool> logger_finished(false);
    std::thread temperature_logger(log_max_temperature, max_temperature, std::ref(logger_finished));
-@@ -613,14 +790,29 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+@@ -613,14 +791,29 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
  
    int status;
    waitpid(pid, &status, 0);
@@ -371,7 +503,7 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
    if (WIFEXITED(status)) {
      if (WEXITSTATUS(status) != EXIT_SUCCESS) {
        LOG(ERROR) << "Error in " << package_path << " (status " << WEXITSTATUS(status) << ")";
-@@ -652,14 +844,14 @@ static InstallResult VerifyAndInstallPackage(Package* package, bool* wipe_cache,
+@@ -652,23 +845,23 @@ static InstallResult VerifyAndInstallPackage(Package* package, bool* wipe_cache,
    ui->SetProgressType(RecoveryUI::DETERMINATE);
    ui->ShowProgress(VERIFICATION_PROGRESS_FRACTION, VERIFICATION_PROGRESS_TIME);
  
@@ -388,8 +520,9 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
 -   */
  
    // Verify and install the contents of the package.
-   ui->Print("Installing update...\n");
-@@ -667,8 +859,8 @@ static InstallResult VerifyAndInstallPackage(Package* package, bool* wipe_cache,
+-  ui->Print("Installing update...\n");
++  ui->Print("%s", RecoveryI18nTr("Installing update...\n"));
+   if (retry_count > 0) {
      ui->Print("Retry attempt: %d\n", retry_count);
    }
    ui->SetEnableReboot(false);
@@ -400,8 +533,284 @@ index 07cadbc3b3e81899bb64250ffd8efeb0966c4f45..c97db33baaa78e18a73d005a7f9b5da5
    ui->SetEnableReboot(true);
    ui->Print("\n");
  
+@@ -688,7 +881,7 @@ InstallResult InstallPackage(Package* package, const std::string_view package_id
+ 
+   ui->Print("Supported API: %d\n", kRecoveryApiVersion);
+ 
+-  ui->Print("Finding update package...\n");
++  ui->Print("%s", RecoveryI18nTr("Finding update package...\n"));
+   LOG(INFO) << "Update package id: " << package_id;
+   if (!package) {
+     log_buffer.push_back(android::base::StringPrintf("error: %d", kMapFileFailure));
+@@ -774,7 +967,7 @@ bool verify_package(Package* package, RecoveryUI* ui) {
+   LOG(INFO) << loaded_keys.size() << " key(s) loaded from " << CERTIFICATE_ZIP_FILE;
+ 
+   // Verify package.
+-  ui->Print("Verifying update package...\n");
++  ui->Print("%s", RecoveryI18nTr("Verifying update package...\n"));
+   auto t0 = std::chrono::system_clock::now();
+   int err = verify_file(package, loaded_keys);
+   std::chrono::duration<double> duration = std::chrono::system_clock::now() - t0;
+diff --git a/install/wipe_data.cpp b/install/wipe_data.cpp
+index 6cce36c..f0fee98 100644
+--- a/install/wipe_data.cpp
++++ b/install/wipe_data.cpp
+@@ -32,6 +32,7 @@
+ 
+ #include "bootloader_message/bootloader_message.h"
+ #include "install/snapshot_utils.h"
++#include "recovery_ui/i18n.h"
+ #include "recovery_ui/ui.h"
+ #include "recovery_utils/logging.h"
+ #include "recovery_utils/roots.h"
+@@ -51,7 +52,7 @@ static bool EraseVolume(const char* volume, RecoveryUI* ui, std::string_view new
+     log_files = ReadLogFilesToMemory();
+   }
+ 
+-  ui->Print("Formatting %s...\n", volume);
++  ui->Print("%s%s...\n", RecoveryI18nTr("Formatting "), volume);
+ 
+   Volume* vol = volume_for_mount_point(volume);
+   if (vol->fs_mgr_flags.logical) {
+@@ -113,7 +114,7 @@ bool WipeCache(RecoveryUI* ui, const std::function<bool()>& confirm_func,
+                std::string_view new_fstype) {
+   bool has_cache = volume_for_mount_point("/cache") != nullptr;
+   if (!has_cache) {
+-    ui->Print("No /cache partition found.\n");
++    ui->Print("%s", RecoveryI18nTr("No /cache partition found.\n"));
+     return false;
+   }
+ 
+@@ -121,18 +122,19 @@ bool WipeCache(RecoveryUI* ui, const std::function<bool()>& confirm_func,
+     return false;
+   }
+ 
+-  ui->Print("\n-- Wiping cache...\n");
++  ui->Print("%s", RecoveryI18nTr("\n-- Wiping cache...\n"));
+   ui->SetBackground(RecoveryUI::ERASING);
+   ui->SetProgressType(RecoveryUI::INDETERMINATE);
+ 
+   bool success = EraseVolume("/cache", ui, new_fstype);
+-  ui->Print("Cache wipe %s.\n", success ? "complete" : "failed");
++  ui->Print("%s", RecoveryI18nTr(success ? "Cache wipe complete.\n" : "Cache wipe failed.\n"));
+   return success;
+ }
+ 
+ bool WipeData(Device* device, bool keep_memtag_mode, std::string_view data_fstype) {
+   RecoveryUI* ui = device->GetUI();
+-  ui->Print("\n-- Wiping data %.*s...\n", static_cast<int>(data_fstype.size()), data_fstype.data());
++  ui->Print("%s", RecoveryI18nTr("\n-- Wiping data...\n"));
++  LOG(INFO) << "Wiping data fstype: " << data_fstype;
+   ui->SetBackground(RecoveryUI::ERASING);
+   ui->SetProgressType(RecoveryUI::INDETERMINATE);
+ 
+@@ -165,7 +167,7 @@ bool WipeData(Device* device, bool keep_memtag_mode, std::string_view data_fstyp
+   if (success) {
+     success &= device->PostWipeData();
+   }
+-  ui->Print("Data wipe %s.\n", success ? "complete" : "failed");
++  ui->Print("%s", RecoveryI18nTr(success ? "Data wipe complete.\n" : "Data wipe failed.\n"));
+   return success;
+ }
+ 
+@@ -175,8 +177,8 @@ bool WipeSystem(RecoveryUI* ui, const std::function<bool()>& confirm_func,
+     return false;
+   }
+ 
+-  ui->Print("\n-- Wiping system...\n");
++  ui->Print("%s", RecoveryI18nTr("\n-- Wiping system...\n"));
+   bool success = EraseVolume(android::fs_mgr::GetSystemRoot().c_str(), ui, new_fstype);
+-  ui->Print("System wipe %s.\n", success ? "complete" : "failed");
++  ui->Print("%s", RecoveryI18nTr(success ? "System wipe complete.\n" : "System wipe failed.\n"));
+   return success;
+ }
+diff --git a/minui/graphics.cpp b/minui/graphics.cpp
+index d94d2f3..b7eb706 100644
+--- a/minui/graphics.cpp
++++ b/minui/graphics.cpp
+@@ -16,6 +16,9 @@
+ 
+ #include "graphics.h"
+ 
++#include <algorithm>
++#include "i18n_font_data.h"
++
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -66,12 +69,96 @@ PixelFormat gr_pixel_format() {
+   return pixel_format;
+ }
+ 
++namespace {
++
++uint32_t DecodeUtf8(const char** ptr) {
++  const unsigned char* s = reinterpret_cast<const unsigned char*>(*ptr);
++  const unsigned char c0 = s[0];
++  if (c0 < 0x80) {
++    *ptr += 1;
++    return c0;
++  }
++  if ((c0 & 0xE0) == 0xC0 && (s[1] & 0xC0) == 0x80) {
++    const uint32_t cp = ((c0 & 0x1F) << 6) | (s[1] & 0x3F);
++    *ptr += 2;
++    return cp >= 0x80 ? cp : '?';
++  }
++  if ((c0 & 0xF0) == 0xE0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
++    const uint32_t cp = ((c0 & 0x0F) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);
++    *ptr += 3;
++    return cp >= 0x800 ? cp : '?';
++  }
++  if ((c0 & 0xF8) == 0xF0 && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80 &&
++      (s[3] & 0xC0) == 0x80) {
++    const uint32_t cp =
++        ((c0 & 0x07) << 18) | ((s[1] & 0x3F) << 12) | ((s[2] & 0x3F) << 6) | (s[3] & 0x3F);
++    *ptr += 4;
++    return cp >= 0x10000 ? cp : '?';
++  }
++  *ptr += 1;
++  return '?';
++}
++
++const minui_i18n::I18nGlyph* FindI18nGlyph(const GRFont* font, uint32_t cp,
++                                           const uint8_t** alpha_base) {
++  const bool use_sys = (font->char_height <= 36);
++  const minui_i18n::I18nGlyph* begin =
++      use_sys ? minui_i18n::kSysGlyphs : minui_i18n::kMenuGlyphs;
++  const size_t count =
++      use_sys ? minui_i18n::kSysGlyphCount : minui_i18n::kMenuGlyphCount;
++  const minui_i18n::I18nGlyph* end = begin + count;
++  const auto it = std::lower_bound(
++      begin, end, cp,
++      [](const minui_i18n::I18nGlyph& g, uint32_t value) { return g.codepoint < value; });
++  if (it == end || it->codepoint != cp) {
++    return nullptr;
++  }
++  *alpha_base = use_sys ? minui_i18n::kSysAlpha : minui_i18n::kMenuAlpha;
++  return it;
++}
++
++int Utf8Advance(const GRFont* font, uint32_t cp) {
++  if (cp < 0x80) {
++    return font->char_width;
++  }
++  const uint8_t* alpha_base = nullptr;
++  const minui_i18n::I18nGlyph* g = FindI18nGlyph(font, cp, &alpha_base);
++  return g ? static_cast<int>(g->advance) : font->char_width;
++}
++
++}  // namespace
++
+ int gr_measure(const GRFont* font, const char* s) {
+-  if (font == nullptr) {
++  if (font == nullptr || s == nullptr) {
+     return -1;
+   }
+ 
+-  return font->char_width * strlen(s);
++  int width = 0;
++  const char* p = s;
++  while (*p != '\0') {
++    const uint32_t cp = DecodeUtf8(&p);
++    width += Utf8Advance(font, cp);
++  }
++  return width;
++}
++
++size_t gr_fit_utf8(const GRFont* font, const char* s, int max_width) {
++  if (font == nullptr || s == nullptr || *s == '\0') {
++    return 0;
++  }
++
++  int width = 0;
++  const char* p = s;
++  while (*p != '\0') {
++    const char* prev = p;
++    const uint32_t cp = DecodeUtf8(&p);
++    const int adv = Utf8Advance(font, cp);
++    if (width + adv > max_width) {
++      return (prev == s) ? static_cast<size_t>(p - s) : static_cast<size_t>(prev - s);
++    }
++    width += adv;
++  }
++  return static_cast<size_t>(p - s);
+ }
+ 
+ int gr_font_size(const GRFont* font, int* x, int* y) {
+@@ -218,23 +305,58 @@ void gr_text(const GRFont* font, int x, int y, const char* s, bool bold) {
+   x += overscan_offset_x;
+   y += overscan_offset_y;
+ 
+-  unsigned char ch;
+-  while ((ch = *s++)) {
+-    if (outside(x, y) || outside(x + font->char_width - 1, y + font->char_height - 1)) break;
++  const int row_pixels = gr_draw->row_bytes / gr_draw->pixel_bytes;
++  const char* p = s;
++  while (*p != '\0') {
++    const uint32_t cp = DecodeUtf8(&p);
++    if (cp < 0x80) {
++      if (outside(x, y) || outside(x + font->char_width - 1, y + font->char_height - 1)) break;
+ 
+-    if (ch < ' ' || ch > '~') {
+-      ch = '?';
+-    }
++      unsigned char ch = static_cast<unsigned char>(cp);
++      if (ch < ' ' || ch > '~') {
++        ch = '?';
++      }
+ 
+-    int row_pixels = gr_draw->row_bytes / gr_draw->pixel_bytes;
+-    const uint8_t* src_p = font->texture->data() + ((ch - ' ') * font->char_width) +
+-                           (bold ? font->char_height * font->texture->row_bytes : 0);
+-    uint32_t* dst_p = PixelAt(gr_draw, x, y, row_pixels);
++      const uint8_t* src_p = font->texture->data() + ((ch - ' ') * font->char_width) +
++                             (bold ? font->char_height * font->texture->row_bytes : 0);
++      uint32_t* dst_p = PixelAt(gr_draw, x, y, row_pixels);
++
++      TextBlend(src_p, font->texture->row_bytes, dst_p, row_pixels, font->char_width,
++                font->char_height);
++      x += font->char_width;
++      continue;
++    }
+ 
+-    TextBlend(src_p, font->texture->row_bytes, dst_p, row_pixels, font->char_width,
+-              font->char_height);
++    const uint8_t* alpha_base = nullptr;
++    const minui_i18n::I18nGlyph* g = FindI18nGlyph(font, cp, &alpha_base);
++    if (g == nullptr) {
++      if (outside(x, y) || outside(x + font->char_width - 1, y + font->char_height - 1)) break;
++      const uint8_t* src_p = font->texture->data() + (('?' - ' ') * font->char_width) +
++                             (bold ? font->char_height * font->texture->row_bytes : 0);
++      uint32_t* dst_p = PixelAt(gr_draw, x, y, row_pixels);
++      TextBlend(src_p, font->texture->row_bytes, dst_p, row_pixels, font->char_width,
++                font->char_height);
++      x += font->char_width;
++      continue;
++    }
+ 
+-    x += font->char_width;
++    const int adv = static_cast<int>(g->advance);
++    if (outside(x, y) || outside(x + adv - 1, y + font->char_height - 1)) break;
++
++    if (g->width > 0 && g->height > 0) {
++      const int gx = x + static_cast<int>(g->offset_x);
++      const int gy = y + static_cast<int>(g->offset_y);
++      if (!outside(gx, gy) && !outside(gx + g->width - 1, gy + g->height - 1)) {
++        const uint8_t* src_p = alpha_base + g->offset;
++        uint32_t* dst_p = PixelAt(gr_draw, gx, gy, row_pixels);
++        TextBlend(src_p, g->width, dst_p, row_pixels, g->width, g->height);
++        if (bold && !outside(gx + g->width, gy + g->height - 1)) {
++          uint32_t* dst_bold = PixelAt(gr_draw, gx + 1, gy, row_pixels);
++          TextBlend(src_p, g->width, dst_bold, row_pixels, g->width, g->height);
++        }
++      }
++    }
++    x += adv;
+   }
+ }
+ 
 diff --git a/minui/graphics_drm_qti.cpp b/minui/graphics_drm_qti.cpp
-index aa7dadb64a424fc8a5da624dc1b12303bdba7c16..13d4120b8759b90b11d7deee4736b1d2efc8b836 100644
+index aa7dadb..13d4120 100644
 --- a/minui/graphics_drm_qti.cpp
 +++ b/minui/graphics_drm_qti.cpp
 @@ -47,11 +47,13 @@
@@ -611,11 +1020,374 @@ index aa7dadb64a424fc8a5da624dc1b12303bdba7c16..13d4120b8759b90b11d7deee4736b1d2
      if (!plane_res[i].plane) return NULL;
    }
  
+diff --git a/minui/include/minui/minui.h b/minui/include/minui/minui.h
+index 183a015..6192206 100644
+--- a/minui/include/minui/minui.h
++++ b/minui/include/minui/minui.h
+@@ -150,6 +150,8 @@ int gr_init_font(const char* name, GRFont** dest);
+ void gr_text(const GRFont* font, int x, int y, const char* s, bool bold);
+ // Returns -1 if font is nullptr.
+ int gr_measure(const GRFont* font, const char* s);
++// Returns the byte length of the longest UTF-8 prefix fitting within max_width pixels.
++size_t gr_fit_utf8(const GRFont* font, const char* s, int max_width);
+ // Returns -1 if font is nullptr.
+ int gr_font_size(const GRFont* font, int* x, int* y);
+ 
+diff --git a/recovery.cpp b/recovery.cpp
+index 5310523..ed22f75 100644
+--- a/recovery.cpp
++++ b/recovery.cpp
+@@ -59,6 +59,7 @@
+ #include "otautil/package.h"
+ #include "otautil/paths.h"
+ #include "otautil/sysutil.h"
++#include "recovery_ui/i18n.h"
+ #include "recovery_ui/screen_ui.h"
+ #include "recovery_ui/ui.h"
+ #include "recovery_utils/battery_utils.h"
+@@ -170,8 +171,8 @@ static void FinishRecovery(RecoveryUI* ui) {
+ }
+ 
+ static bool yes_no(Device* device, const char* question1, const char* question2) {
+-  std::vector<std::string> headers{ question1, question2 };
+-  std::vector<std::string> items{ " No", " Yes" };
++  std::vector<std::string> headers{ RecoveryI18nTr(question1), RecoveryI18nTr(question2) };
++  std::vector<std::string> items{ RecoveryI18nTr(" No"), RecoveryI18nTr(" Yes") };
+ 
+   size_t chosen_item = device->GetUI()->ShowMenu(
+       headers, items, 0, true,
+@@ -196,18 +197,21 @@ bool ask_to_continue_downgrade(Device* device) {
+ }
+   
+ std::string get_chosen_slot(Device* device) {
+-  std::vector<std::string> headers{ "Choose which slot to boot into on next boot." };
+-  std::vector<std::string> items{ "A", "B" };
++  std::vector<std::string> headers{ RecoveryI18nTr("Choose which slot to boot into on next boot.") };
++  std::vector<std::string> items{ RecoveryI18nTr("Slot A"), RecoveryI18nTr("Slot B") };
+   size_t chosen_item = device->GetUI()->ShowMenu(
+       headers, items, 0, true,
+       std::bind(&Device::HandleMenuKey, device, std::placeholders::_1, std::placeholders::_2));
+-  if (chosen_item < 0)
++  if (chosen_item >= items.size())
+     return "";
+-  return items[chosen_item];
++  return (chosen_item == 0) ? "A" : "B";
+ }
+ 
+ int set_slot(Device* device) {
+   std::string slot = get_chosen_slot(device);
++  if (slot != "A" && slot != "B") {
++    return 0;
++  }
+   CommandResult ret;
+   auto cb = [&ret](CommandResult result) { ret = result; };
+   Slot sslot = (slot == "A") ? 0 : 1;
+@@ -223,9 +227,9 @@ int set_slot(Device* device) {
+       } else {
+         auto result = amodule->setActiveBootSlot(sslot);
+         if (result.isOk()) {
+-          device->GetUI()->Print("Switched slot to %s.\n", slot.c_str());
++          device->GetUI()->Print("%s%s.\n", RecoveryI18nTr("Switched slot to "), slot.c_str());
+         } else {
+-          device->GetUI()->Print("Error changing bootloader boot slot to %s", slot.c_str());
++          device->GetUI()->Print("%s%s\n", RecoveryI18nTr("Error changing bootloader boot slot to "), slot.c_str());
+         }
+       }
+     } else {
+@@ -234,10 +238,10 @@ int set_slot(Device* device) {
+   } else {
+       auto result = module->setActiveBootSlot(sslot, cb);
+     if (result.isOk() && ret.success) {
+-      if (slot == "A" || slot == "B") device->GetUI()->Print("Switched slot to %s.\n", slot.c_str());
++      if (slot == "A" || slot == "B") device->GetUI()->Print("%s%s.\n", RecoveryI18nTr("Switched slot to "), slot.c_str());
+       device->GoHome();
+     } else {
+-      if (slot == "A" || slot == "B") device->GetUI()->Print("Error changing bootloader boot slot to %s", slot.c_str());
++      if (slot == "A" || slot == "B") device->GetUI()->Print("%s%s\n", RecoveryI18nTr("Error changing bootloader boot slot to "), slot.c_str());
+     }
+   }
+   return ret.success ? 0 : 1;
+@@ -253,8 +257,8 @@ bool ask_to_continue_spl_downgrade(Device* device) {
+ }
+ 
+ static bool ask_to_wipe_data(Device* device) {
+-  std::vector<std::string> headers{ "Format user data?", "This includes internal storage.", "THIS CANNOT BE UNDONE!" };
+-  std::vector<std::string> items{ " Cancel", " Format data" };
++  std::vector<std::string> headers{ RecoveryI18nTr("Format user data?"), RecoveryI18nTr("This includes internal storage."), RecoveryI18nTr("THIS CANNOT BE UNDONE!") };
++  std::vector<std::string> items{ RecoveryI18nTr(" Cancel"), RecoveryI18nTr(" Format data") };
+ 
+   size_t chosen_item = device->GetUI()->ShowMenu(
+       headers, items, 0, true,
+@@ -266,14 +270,14 @@ static bool ask_to_wipe_data(Device* device) {
+ bool ask_to_cancel_ota(Device* device) {
+   // clang-format off
+   std::vector<std::string> headers{
+-    "Overwrite in-progress update?",
+-    "An update may already be in progress. If you proceed, "
++    RecoveryI18nTr("Overwrite in-progress update?"),
++    RecoveryI18nTr("An update may already be in progress. If you proceed, "
+     "the existing OS may not longer boot, and completing "
+-    "an update via ADB will be required."
++    "an update via ADB will be required.")
+   };
+   std::vector<std::string> items{
+-    "Cancel",
+-    "Continue",
++    RecoveryI18nTr("Cancel"),
++    RecoveryI18nTr("Continue"),
+   };
+   // clang-format on
+   size_t chosen_item = device->GetUI()->ShowMenu(
+@@ -284,7 +288,7 @@ bool ask_to_cancel_ota(Device* device) {
+ 
+ static InstallResult apply_update_menu(Device* device, Device::BuiltinAction* reboot_action){
+   RecoveryUI* ui = device->GetUI();
+-  std::vector<std::string> headers{ "Apply update" };
++  std::vector<std::string> headers{ RecoveryI18nTr("Apply update") };
+   std::vector<std::string> items;
+ 
+   const int item_sideload = 0;
+@@ -298,11 +302,11 @@ static InstallResult apply_update_menu(Device* device, Device::BuiltinAction* re
+     non_storage_items = 1; // ADB sideload, at least
+ 
+     items.clear();
+-    items.push_back("Apply from ADB");
++    items.push_back(RecoveryI18nTr("Apply from ADB"));
+ 
+     if (InitializeVirtiofs()) {
+       non_storage_items++;
+-      items.push_back("Choose from virtiofs");
++      items.push_back(RecoveryI18nTr("Choose from virtiofs"));
+     }
+ 
+     VolumeManager::Instance()->getVolumeInfo(volumes);
+@@ -311,7 +315,7 @@ static InstallResult apply_update_menu(Device* device, Device::BuiltinAction* re
+         vol = volumes.erase(vol);
+         continue;
+       }
+-      items.push_back("Choose from " + vol->mLabel);
++      items.push_back(std::string(RecoveryI18nTr("Choose from ")) + vol->mLabel);
+       ++vol;
+     }
+ 
+@@ -349,16 +353,16 @@ static InstallResult prompt_and_wipe_data(Device* device) {
+   }
+   // Use a single string and let ScreenRecoveryUI handles the wrapping.
+   std::vector<std::string> wipe_data_menu_headers{
+-    "Can't load Android system. Your data may be corrupt. "
++    RecoveryI18nTr("Can't load Android system. Your data may be corrupt. "
+     "If you continue to get this message, you may need to "
+     "perform a factory data reset and erase all user data "
+-    "stored on this device.",
+-    "Reason: " + device->GetReason().value_or(""),
++    "stored on this device."),
++    std::string(RecoveryI18nTr("Reason: ")) + device->GetReason().value_or(""),
+   };
+   // clang-format off
+   std::vector<std::string> wipe_data_menu_items {
+-    "Try again",
+-    "Factory data reset",
++    RecoveryI18nTr("Try again"),
++    RecoveryI18nTr("Factory data reset"),
+   };
+   // clang-format on
+   for (;;) {
+@@ -417,9 +421,9 @@ static void choose_recovery_file(Device* device) {
+     }
+   }
+ 
+-  entries.push_back("Back");
++  entries.push_back(RecoveryI18nTr("Back"));
+ 
+-  std::vector<std::string> headers{ "Select file to view" };
++  std::vector<std::string> headers{ RecoveryI18nTr("Select file to view") };
+ 
+   size_t chosen_item = 0;
+   while (true) {
+@@ -498,27 +502,26 @@ static bool AskToReboot(Device* device, Device::BuiltinAction chosen_action) {
+     return true;
+   }
+ 
+-  std::string header_text;
++  std::string header_line;
+   std::string item_text;
+   switch (chosen_action) {
+     case Device::REBOOT:
+-      header_text = "reboot";
+-      item_text = " Reboot system now";
++      header_line = RecoveryI18nTr("  Your device may fail to boot if you reboot now.");
++      item_text = RecoveryI18nTr(" Reboot system now");
+       break;
+     case Device::SHUTDOWN:
+-      header_text = "power off";
+-      item_text = " Power off";
++      header_line = RecoveryI18nTr("  Your device may fail to boot if you power off now.");
++      item_text = RecoveryI18nTr(" Power off");
+       break;
+     default:
+       LOG(FATAL) << "Invalid chosen action " << chosen_action;
+       break;
+   }
+ 
+-  std::vector<std::string> headers{ "WARNING: Previous installation has failed.",
+-                                    "  Your device may fail to boot if you " + header_text +
+-                                        " now.",
+-                                    "  Confirm reboot?" };
+-  std::vector<std::string> items{ " Cancel", item_text };
++  std::vector<std::string> headers{ RecoveryI18nTr("WARNING: Previous installation has failed."),
++                                    header_line,
++                                    RecoveryI18nTr("  Confirm reboot?") };
++  std::vector<std::string> items{ RecoveryI18nTr(" Cancel"), item_text };
+ 
+   size_t chosen_item = device->GetUI()->ShowMenu(
+       headers, items, 0, true /* menu_only */,
+@@ -673,7 +676,7 @@ change_menu:
+           return Device::REBOOT_RECOVERY;
+         }
+ 
+-        ui->Print("\nInstall completed with status %d.\n", status);
++        ui->Print("%s%d.\n", RecoveryI18nTr("\nInstall completed with status "), status);
+         if (status == INSTALL_SUCCESS) {
+           update_in_progress = false;
+           if (!ui->IsTextVisible()) {
+@@ -681,7 +684,7 @@ change_menu:
+           }
+         } else {
+           ui->SetBackground(RecoveryUI::ERROR);
+-          ui->Print("Installation aborted.\n");
++          ui->Print("%s", RecoveryI18nTr("Installation aborted.\n"));
+           copy_logs(save_current_log);
+         }
+         break;
+@@ -696,7 +699,7 @@ change_menu:
+         android::base::SetProperty("ctl.restart", "adbd");
+         device->RemoveMenuItemForAction(Device::ENABLE_ADB);
+         device->GoHome();
+-        ui->Print("Enabled ADB.\n");
++        ui->Print("%s", RecoveryI18nTr("Enabled ADB.\n"));
+         break;
+ 
+       case Device::SWAP_SLOT:
+@@ -718,16 +721,16 @@ change_menu:
+         if (!mounted) {
+           // For Virtual A/B, set up the snapshot devices (if exist).
+           if (!logical_partitions_mapped() && !CreateSnapshotPartitions()) {
+-            ui->Print("Virtual A/B: snapshot partitions creation failed.\n");
++            ui->Print("%s", RecoveryI18nTr("Virtual A/B: snapshot partitions creation failed.\n"));
+             break;
+           }
+           if (ensure_path_mounted_at(android::fs_mgr::GetSystemRoot(), "/mnt/system") != -1) {
+-            ui->Print("Mounted /mnt/system.\n");
++            ui->Print("%s", RecoveryI18nTr("Mounted /mnt/system.\n"));
+             mounted = true;
+           }
+         } else {
+           if (umount("/mnt/system") != -1) {
+-            ui->Print("Unmounted /mnt/system.\n");
++            ui->Print("%s", RecoveryI18nTr("Unmounted /mnt/system.\n"));
+             mounted = false;
+           }
+         }
+@@ -931,13 +934,15 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+   }
+ 
+   std::vector<std::string> title_lines = {
+-    "Version " + android::base::GetProperty("ro.crdroid.display.version", "(unknown)"),
++    std::string(RecoveryI18nTr("Version ")) +
++        android::base::GetProperty("ro.crdroid.display.version", "(unknown)"),
+   };
+-  title_lines.push_back("Product name - " + android::base::GetProperty("ro.product.device", ""));
++  title_lines.push_back(std::string(RecoveryI18nTr("Product name - ")) +
++                        android::base::GetProperty("ro.product.device", ""));
+   if (android::base::GetBoolProperty("ro.build.ab_update", false)) {
+     std::string slot = android::base::GetProperty("ro.boot.slot_suffix", "");
+     if (android::base::StartsWith(slot, "_")) slot.erase(0, 1);
+-    title_lines.push_back("Active slot: " + slot);
++    title_lines.push_back(std::string(RecoveryI18nTr("Active slot: ")) + slot);
+   }
+   ui->SetTitle(title_lines);
+ 
+@@ -1003,7 +1008,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+         status = InstallWithFuseFromPath(update_package, device);
+       }
+       if (status != INSTALL_SUCCESS) {
+-        ui->Print("Installation aborted.\n");
++        ui->Print("%s", RecoveryI18nTr("Installation aborted.\n"));
+ 
+         // When I/O error or bspatch/imgpatch error happens, reboot and retry installation
+         // RETRY_LIMIT times before we abandon this OTA update.
+@@ -1062,15 +1067,15 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+     }
+     ui->SetSideloadAutoReboot(sideload_auto_reboot);
+     status = ApplyFromAdb(device, false /* rescue_mode */, &next_action);
+-    ui->Print("\nInstall from ADB complete (status: %d).\n", status);
++    ui->Print("%s%d).\n", RecoveryI18nTr("\nInstall from ADB complete (status: "), status);
+     if (sideload_auto_reboot) {
+       status = INSTALL_REBOOT;
+-      ui->Print("Rebooting automatically.\n");
++      ui->Print("%s", RecoveryI18nTr("Rebooting automatically.\n"));
+     }
+   } else if (rescue) {
+     save_current_log = true;
+     status = ApplyFromAdb(device, true /* rescue_mode */, &next_action);
+-    ui->Print("\nInstall from ADB complete (status: %d).\n", status);
++    ui->Print("%s%d).\n", RecoveryI18nTr("\nInstall from ADB complete (status: "), status);
+   } else if (!just_exit) {
+     // Always show menu if no command is specified.
+     // Note that this should be called before setting the background to avoid
 diff --git a/recovery_main.cpp b/recovery_main.cpp
-index ad0691956165c82803bd40b1a50d62062e3f595e..5283387cfad3feb3b6cf790a327556b4e88c25ea 100644
+index ad06919..2773b44 100644
 --- a/recovery_main.cpp
 +++ b/recovery_main.cpp
-@@ -529,9 +529,17 @@ int main(int argc, char** argv) {
+@@ -57,6 +57,7 @@
+ #include "otautil/sysutil.h"
+ #include "recovery.h"
+ #include "recovery_ui/device.h"
++#include "recovery_ui/i18n.h"
+ #include "recovery_ui/stub_ui.h"
+ #include "recovery_ui/ui.h"
+ #include "recovery_utils/logging.h"
+@@ -66,6 +67,7 @@ namespace fs = std::filesystem;
+ 
+ static constexpr const char* COMMAND_FILE = "/cache/recovery/command";
+ static constexpr const char* LOCALE_FILE = "/cache/recovery/last_locale";
++static constexpr const char* METADATA_LOCALE_FILE = "/metadata/ota/recovery_locale";
+ 
+ static RecoveryUI* ui = nullptr;
+ 
+@@ -200,6 +202,20 @@ static std::string load_locale_from_cache() {
+   return android::base::Trim(content);
+ }
+ 
++static std::string load_locale_from_metadata() {
++  if (ensure_path_mounted("/metadata") != 0) {
++    LOG(WARNING) << "Can't mount /metadata for recovery locale";
++    return "";
++  }
++
++  std::string content;
++  if (!android::base::ReadFileToString(METADATA_LOCALE_FILE, &content)) {
++    return "";
++  }
++
++  return android::base::Trim(content);
++}
++
+ static void copy_userdata_files() {
+   android::base::SetLogger(android::base::StdioLogger);
+   if (ensure_path_mounted("/data") == 0) {
+@@ -430,6 +446,10 @@ int main(int argc, char** argv) {
+       locale = load_locale_from_cache();
+     }
+ 
++    if (locale.empty()) {
++      locale = load_locale_from_metadata();
++    }
++
+     if (locale.empty()) {
+       locale = DEFAULT_LOCALE;
+     }
+@@ -529,9 +549,17 @@ int main(int argc, char** argv) {
  
    Device::BuiltinAction next_recovery_action = Device::NO_ACTION;
    while (true) {
@@ -636,11 +1408,300 @@ index ad0691956165c82803bd40b1a50d62062e3f595e..5283387cfad3feb3b6cf790a327556b4
      std::string usb_state = android::base::GetProperty("sys.usb.state", "none");
      if (fastboot) {
        device->PreFastboot();
+@@ -571,27 +599,27 @@ int main(int argc, char** argv) {
+     }
+     switch (ret) {
+       case Device::SHUTDOWN:
+-        ui->Print("Shutting down...\n");
++        ui->Print("%s", RecoveryI18nTr("Shutting down...\n"));
+         Shutdown("userrequested,recovery");
+         break;
+ 
+       case Device::SHUTDOWN_FROM_FASTBOOT:
+-        ui->Print("Shutting down...\n");
++        ui->Print("%s", RecoveryI18nTr("Shutting down...\n"));
+         Shutdown("userrequested,fastboot");
+         break;
+ 
+       case Device::REBOOT_BOOTLOADER:
+-        ui->Print("Rebooting to bootloader...\n");
++        ui->Print("%s", RecoveryI18nTr("Rebooting to bootloader...\n"));
+         Reboot("bootloader");
+         break;
+ 
+       case Device::REBOOT_FASTBOOT:
+-        ui->Print("Rebooting to recovery/fastboot...\n");
++        ui->Print("%s", RecoveryI18nTr("Rebooting to recovery/fastboot...\n"));
+         Reboot("fastboot");
+         break;
+ 
+       case Device::REBOOT_RECOVERY:
+-        ui->Print("Rebooting to recovery...\n");
++        ui->Print("%s", RecoveryI18nTr("Rebooting to recovery...\n"));
+         Reboot("recovery");
+         break;
+ 
+@@ -606,14 +634,14 @@ int main(int argc, char** argv) {
+           // Stay under recovery on failure.
+           continue;
+         }
+-        ui->Print("Rebooting to recovery/rescue...\n");
++        ui->Print("%s", RecoveryI18nTr("Rebooting to recovery/rescue...\n"));
+         Reboot("recovery");
+         break;
+       }
+ 
+       case Device::ENTER_FASTBOOT:
+         if (logical_partitions_mapped()) {
+-          ui->Print("Partitions may be mounted - rebooting to enter fastboot.");
++          ui->Print("%s", RecoveryI18nTr("Partitions may be mounted - rebooting to enter fastboot."));
+           Reboot("fastboot");
+         } else {
+           LOG(INFO) << "Entering fastboot";
+@@ -629,12 +657,12 @@ int main(int argc, char** argv) {
+         break;
+ 
+       case Device::REBOOT:
+-        ui->Print("Rebooting...\n");
++        ui->Print("%s", RecoveryI18nTr("Rebooting...\n"));
+         Reboot("userrequested,recovery");
+         break;
+ 
+       case Device::REBOOT_FROM_FASTBOOT:
+-        ui->Print("Rebooting...\n");
++        ui->Print("%s", RecoveryI18nTr("Rebooting...\n"));
+         Reboot("userrequested,fastboot");
+         break;
+ 
+@@ -643,7 +671,7 @@ int main(int argc, char** argv) {
+         break;
+ 
+       default:
+-        ui->Print("Rebooting...\n");
++        ui->Print("%s", RecoveryI18nTr("Rebooting...\n"));
+         Reboot("unknown" + std::to_string(ret));
+         break;
+     }
+diff --git a/recovery_ui/Android.bp b/recovery_ui/Android.bp
+index 65475f9..cb2d6b7 100644
+--- a/recovery_ui/Android.bp
++++ b/recovery_ui/Android.bp
+@@ -33,6 +33,7 @@ cc_library {
+         "device.cpp",
+         "ethernet_device.cpp",
+         "ethernet_ui.cpp",
++        "i18n.cpp",
+         "screen_ui.cpp",
+         "stub_ui.cpp",
+         "ui.cpp",
+diff --git a/recovery_ui/device.cpp b/recovery_ui/device.cpp
+index 5c650f7..fbee554 100644
+--- a/recovery_ui/device.cpp
++++ b/recovery_ui/device.cpp
+@@ -16,6 +16,7 @@
+  */
+ 
+ #include "recovery_ui/device.h"
++#include "recovery_ui/i18n.h"
+ 
+ #include <algorithm>
+ #include <string>
+@@ -61,11 +62,14 @@ static std::vector<menu_action_t> g_wipe_actions{
+ 
+ static std::vector<menu_action_t>* current_menu_ = &g_main_actions;
+ static std::vector<std::string> g_menu_items;
++static std::vector<std::string> g_localized_headers;
++static uint32_t g_populated_lang_gen = UINT32_MAX;
+ 
+ static void PopulateMenuItems() {
+   g_menu_items.clear();
+   std::transform(current_menu_->cbegin(), current_menu_->cend(), std::back_inserter(g_menu_items),
+-                 [](const auto& entry) { return entry.first; });
++                 [](const auto& entry) { return std::string(RecoveryI18nTr(entry.first.c_str())); });
++  g_populated_lang_gen = RecoveryI18nGeneration();
+ }
+ 
+ Device::Device(RecoveryUI* ui) : ui_(ui) {
+@@ -95,18 +99,28 @@ static void RemoveMenuItemForAction(std::vector<menu_action_t>& menu, Device::Bu
+ void Device::RemoveMenuItemForAction(Device::BuiltinAction action) {
+   ::RemoveMenuItemForAction(g_wipe_actions, action);
+   ::RemoveMenuItemForAction(g_advanced_actions, action);
++  PopulateMenuItems();
+ }
+ 
+ const std::vector<std::string>& Device::GetMenuItems() {
++  if (g_populated_lang_gen != RecoveryI18nGeneration()) {
++    PopulateMenuItems();
++  }
+   return g_menu_items;
+ }
+ 
+ const std::vector<std::string>& Device::GetMenuHeaders() {
+-  if (current_menu_ == &g_wipe_actions)
+-      return g_wipe_header;
+-  if (current_menu_ == &g_advanced_actions)
+-      return g_advanced_header;
+-  return g_main_header;
++  const std::vector<std::string>* src = &g_main_header;
++  if (current_menu_ == &g_wipe_actions) {
++    src = &g_wipe_header;
++  } else if (current_menu_ == &g_advanced_actions) {
++    src = &g_advanced_header;
++  }
++  g_localized_headers.clear();
++  for (const auto& h : *src) {
++    g_localized_headers.emplace_back(RecoveryI18nTr(h.c_str()));
++  }
++  return g_localized_headers;
+ }
+ 
+ Device::BuiltinAction Device::InvokeMenuItem(size_t menu_position) {
 diff --git a/recovery_ui/screen_ui.cpp b/recovery_ui/screen_ui.cpp
-index a574cb55a65ac14e237858ca5e94754eeef9bf98..34c90cecd1c560c121a7ecdd60937a040457578b 100644
+index a574cb5..9a2212a 100644
 --- a/recovery_ui/screen_ui.cpp
 +++ b/recovery_ui/screen_ui.cpp
-@@ -976,46 +976,52 @@ void ScreenRecoveryUI::BattMonitorThreadLoop() {
+@@ -15,6 +15,7 @@
+  */
+ 
+ #include "recovery_ui/screen_ui.h"
++#include "recovery_ui/i18n.h"
+ 
+ #include <dirent.h>
+ #include <errno.h>
+@@ -83,8 +84,12 @@ TextMenu::TextMenu(bool wrappable, size_t max_length,
+       char_height_(char_height) {
+ 
+   size_t items_count = items.size();
++  const int max_px = static_cast<int>(max_item_length_) * draw_funcs_.MenuCharWidth();
+   for (size_t i = 0; i < items_count; ++i) {
+-    text_items_.emplace_back(items[i].substr(0, max_item_length_));
++    const size_t fit = (gr_menu_font() != nullptr && max_px > 0)
++                           ? gr_fit_utf8(gr_menu_font(), items[i].c_str(), max_px)
++                           : items[i].size();
++    text_items_.emplace_back(items[i].substr(0, fit));
+   }
+ 
+   CHECK(!text_items_.empty());
+@@ -118,7 +123,8 @@ bool TextMenu::ItemsOverflow(std::string* cur_selection_str) const {
+   }
+ 
+   *cur_selection_str =
+-      android::base::StringPrintf("Current item: %d/%zu", selection_ + 1, ItemsCount());
++      android::base::StringPrintf("%s%d/%zu", RecoveryI18nTr("Current item: "), selection_ + 1,
++                                  ItemsCount());
+   return true;
+ }
+ 
+@@ -353,24 +359,27 @@ int MenuDrawFunctions::DrawWrappedTextLines(int x, int y, const std::vector<std:
+   const int padding = MenuItemPadding() / 2;
+ 
+   // Keep symmetrical margins based on the given offset (i.e. x).
+-  size_t text_cols = (gr_fb_width() - x * 2) / MenuCharWidth();
++  const int max_width = std::max(MenuCharWidth(), gr_fb_width() - x * 2);
+   int offset = 0;
+   for (const auto& line : lines) {
+     size_t next_start = 0;
+     while (next_start < line.size()) {
+-      std::string sub = line.substr(next_start, text_cols + 1);
+-      if (sub.size() <= text_cols) {
+-        next_start += sub.size();
++      const char* rem = line.c_str() + next_start;
++      const size_t rem_len = line.size() - next_start;
++      const size_t fit_len = gr_fit_utf8(gr_menu_font(), rem, max_width);
++      std::string sub;
++      if (fit_len >= rem_len) {
++        sub = line.substr(next_start);
++        next_start = line.size();
+       } else {
+-        // Line too long and must be wrapped to text_cols columns.
+-        size_t last_space = sub.find_last_of(" \t\n");
+-        if (last_space == std::string::npos) {
+-          // No space found, just draw as much as we can.
+-          sub.resize(text_cols);
+-          next_start += text_cols;
+-        } else {
++        sub = line.substr(next_start, fit_len);
++        const size_t last_space = sub.find_last_of(" \t\n");
++        if (last_space != std::string::npos && last_space > 0 &&
++            (fit_len - last_space) < (fit_len / 2)) {
+           sub.resize(last_space);
+           next_start += last_space + 1;
++        } else {
++          next_start += fit_len;
+         }
+       }
+       offset += DrawTextLine(x, y + offset, sub, false) - (2 * MenuItemPadding() - padding);
+@@ -778,24 +787,27 @@ int ScreenRecoveryUI::DrawTextLines(int x, int y, const std::vector<std::string>
+ int ScreenRecoveryUI::DrawWrappedTextLines(int x, int y,
+                                            const std::vector<std::string>& lines) const {
+   // Keep symmetrical margins based on the given offset (i.e. x).
+-  size_t text_cols = (ScreenWidth() - x * 2) / char_width_;
++  const int max_width = std::max(char_width_, ScreenWidth() - x * 2);
+   int offset = 0;
+   for (const auto& line : lines) {
+     size_t next_start = 0;
+     while (next_start < line.size()) {
+-      std::string sub = line.substr(next_start, text_cols + 1);
+-      if (sub.size() <= text_cols) {
+-        next_start += sub.size();
++      const char* rem = line.c_str() + next_start;
++      const size_t rem_len = line.size() - next_start;
++      const size_t fit_len = gr_fit_utf8(gr_sys_font(), rem, max_width);
++      std::string sub;
++      if (fit_len >= rem_len) {
++        sub = line.substr(next_start);
++        next_start = line.size();
+       } else {
+-        // Line too long and must be wrapped to text_cols columns.
+-        size_t last_space = sub.find_last_of(" \t\n");
+-        if (last_space == std::string::npos) {
+-          // No space found, just draw as much as we can.
+-          sub.resize(text_cols);
+-          next_start += text_cols;
+-        } else {
++        sub = line.substr(next_start, fit_len);
++        const size_t last_space = sub.find_last_of(" \t\n");
++        if (last_space != std::string::npos && last_space > 0 &&
++            (fit_len - last_space) < (fit_len / 2)) {
+           sub.resize(last_space);
+           next_start += last_space + 1;
++        } else {
++          next_start += fit_len;
+         }
+       }
+       offset += DrawTextLine(x, y + offset, sub, false);
+@@ -809,18 +821,19 @@ void ScreenRecoveryUI::SetTitle(const std::vector<std::string>& lines) {
+ }
+ 
+ std::vector<std::string> ScreenRecoveryUI::GetMenuHelpMessage() const {
+-  // clang-format off
+-  static std::vector<std::string> REGULAR_HELP{
+-    "Use the volume up/down keys to navigate.",
+-    "Use the power key to select.",
+-  };
+-  static std::vector<std::string> LONG_PRESS_HELP{
+-    "Any button cycles highlight.",
+-    "Long-press activates.",
++  if (HasTouchScreen()) {
++    return {};
++  }
++  if (HasThreeButtons()) {
++    return {
++        RecoveryI18nTr("Use the volume up/down keys to navigate."),
++        RecoveryI18nTr("Use the power key to select."),
++    };
++  }
++  return {
++      RecoveryI18nTr("Any button cycles highlight."),
++      RecoveryI18nTr("Long-press activates."),
+   };
+-  static const std::vector<std::string> NO_HELP = {};
+-  // clang-format on
+-  return HasTouchScreen() ? NO_HELP : HasThreeButtons() ? REGULAR_HELP : LONG_PRESS_HELP;
+ }
+ 
+ // Redraws everything on the screen. Does not flip pages. Should only be called with updateMutex
+@@ -976,46 +989,52 @@ void ScreenRecoveryUI::BattMonitorThreadLoop() {
    auto batt_monitor = std::make_unique<android::BatteryMonitor>();
    batt_monitor->init(config.get());
  
@@ -722,3 +1783,56 @@ index a574cb55a65ac14e237858ca5e94754eeef9bf98..34c90cecd1c560c121a7ecdd60937a04
        if (batt_capacity_ != batt_capacity) {
          batt_capacity_ = batt_capacity;
          redraw = true;
+@@ -1160,6 +1179,7 @@ static bool InitGraphics() {
+ 
+ bool ScreenRecoveryUI::Init(const std::string& locale) {
+   RecoveryUI::Init(locale);
++  RecoveryI18nSetLocale(locale);
+ 
+   if (!InitGraphics()) {
+     return false;
+@@ -1336,13 +1356,29 @@ void ScreenRecoveryUI::PrintV(const char* fmt, bool copy_to_stdout, va_list ap)
+ 
+   std::lock_guard<std::mutex> lg(updateMutex);
+   if (text_rows_ > 0 && text_cols_ > 0) {
+-    for (const char* ptr = str.c_str(); *ptr != '\0'; ++ptr) {
+-      if (*ptr == '\n' || text_col_ >= text_cols_) {
++    for (size_t idx = 0; idx < str.size();) {
++      const unsigned char ch = static_cast<unsigned char>(str[idx]);
++      if (ch == '\n') {
+         text_[text_row_][text_col_] = '\0';
+         text_col_ = 0;
+         text_row_ = (text_row_ + 1) % text_rows_;
++        ++idx;
++        continue;
++      }
++      size_t seq_len = 1;
++      if ((ch & 0xE0) == 0xC0) seq_len = 2;
++      else if ((ch & 0xF0) == 0xE0) seq_len = 3;
++      else if ((ch & 0xF8) == 0xF0) seq_len = 4;
++      if (idx + seq_len > str.size()) seq_len = str.size() - idx;
++      if (text_col_ + seq_len > text_cols_) {
++        text_[text_row_][text_col_] = '\0';
++        text_col_ = 0;
++        text_row_ = (text_row_ + 1) % text_rows_;
++      }
++      for (size_t k = 0; k < seq_len && text_col_ < text_cols_; ++k) {
++        text_[text_row_][text_col_++] = str[idx + k];
+       }
+-      if (*ptr != '\n') text_[text_row_][text_col_++] = *ptr;
++      idx += seq_len;
+     }
+     text_[text_row_][text_col_] = '\0';
+     update_screen_locked();
+@@ -1392,9 +1428,9 @@ void ScreenRecoveryUI::ShowFile(FILE* fp) {
+   bool show_prompt = false;
+   while (true) {
+     if (show_prompt) {
+-      PrintOnScreenOnly("--(%d%% of %d bytes)--",
++      PrintOnScreenOnly("-- %d%% (%d %s) --",
+                         static_cast<int>(100 * (double(ftello(fp)) / double(sb.st_size))),
+-                        static_cast<int>(sb.st_size));
++                        static_cast<int>(sb.st_size), RecoveryI18nTr("bytes"));
+       Redraw();
+       while (show_prompt) {
+         show_prompt = false;

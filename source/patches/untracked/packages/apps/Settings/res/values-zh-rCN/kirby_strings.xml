@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="legion_pad_settings_title">拯救者专属设置</string>
+    <string name="legion_pad_settings_summary">游戏空间、电池养护、显示与配件</string>
+    <string name="kirby_battery_care_title">电池养护与双电芯健康</string>
+    <string name="kirby_battery_care_summary">查看主副电芯健康状态与充电上限</string>
+    <string name="kirby_bypass_charging_title">游戏旁路供电</string>
+    <string name="kirby_bypass_charging_summary">边充边玩时由充电器直接供电</string>
+</resources>

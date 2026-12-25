@@ -1,5 +1,5 @@
 diff --git a/build/allowed_deps.txt b/build/allowed_deps.txt
-index bc841d72ee022160976493901f76f32431f4baa6..f762c570d0eda277fc89408337664857f77eb6e9 100644
+index bc841d7..f762c57 100644
 --- a/build/allowed_deps.txt
 +++ b/build/allowed_deps.txt
 @@ -632,9 +632,13 @@ libaconfig_test_rust_library(minSdkVersion:34)

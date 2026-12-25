@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory android:title="@string/cat_overlay_panel">
+        <SwitchPreferenceCompat
+            android:key="gs_show_fps"
+            android:title="@string/gs_show_fps_title"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="gs_fps_graph"
+            android:title="@string/gs_fps_graph_title"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="gs_brightness_bar"
+            android:title="@string/gs_brightness_bar_title"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gs_icon_idle_alpha"
+            android:title="@string/gs_icon_alpha_title"
+            android:entries="@array/icon_alpha_entries"
+            android:entryValues="@array/icon_alpha_values"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <com.android.settingslib.widget.FooterPreference
+        android:title="@string/game_overlay_footer_text"
+        android:selectable="false" />
+</PreferenceScreen>

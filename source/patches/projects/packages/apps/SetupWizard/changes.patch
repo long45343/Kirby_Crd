@@ -1,5 +1,5 @@
 diff --git a/src/org/lineageos/setupwizard/BaseSetupWizardActivity.java b/src/org/lineageos/setupwizard/BaseSetupWizardActivity.java
-index 828f12f8dab0263a1371ef255e6d96bba72b66b1..8821950eb8403b0e7073c7fbc8e86fa7e5ab7482 100644
+index 828f12f..8821950 100644
 --- a/src/org/lineageos/setupwizard/BaseSetupWizardActivity.java
 +++ b/src/org/lineageos/setupwizard/BaseSetupWizardActivity.java
 @@ -12,10 +12,14 @@ import static androidx.activity.result.contract.ActivityResultContracts.StartAct
@@ -78,7 +78,7 @@ index 828f12f8dab0263a1371ef255e6d96bba72b66b1..8821950eb8403b0e7073c7fbc8e86fa7
      protected Intent decorateIntent(Intent intent) {
          return intent
 diff --git a/src/org/lineageos/setupwizard/SubBaseActivity.java b/src/org/lineageos/setupwizard/SubBaseActivity.java
-index 8d5bfe525f7b897799cbd0d5b9f1d5e5ea0311a9..8e4774843e1e28057592ebc9bb599dc953283e9a 100644
+index 8d5bfe5..8e47748 100644
 --- a/src/org/lineageos/setupwizard/SubBaseActivity.java
 +++ b/src/org/lineageos/setupwizard/SubBaseActivity.java
 @@ -69,7 +69,7 @@ public abstract class SubBaseActivity extends BaseSetupWizardActivity {
@@ -91,7 +91,7 @@ index 8d5bfe525f7b897799cbd0d5b9f1d5e5ea0311a9..8e4774843e1e28057592ebc9bb599dc9
          }
          try {
 diff --git a/src/org/lineageos/setupwizard/util/SetupWizardUtils.java b/src/org/lineageos/setupwizard/util/SetupWizardUtils.java
-index f690f3d28dda6057c153e069d6749f003cf97be3..967ed2e425df481d0860b1be040da34e467ee79e 100644
+index f690f3d..967ed2e 100644
 --- a/src/org/lineageos/setupwizard/util/SetupWizardUtils.java
 +++ b/src/org/lineageos/setupwizard/util/SetupWizardUtils.java
 @@ -196,7 +196,9 @@ public class SetupWizardUtils {
@@ -106,7 +106,7 @@ index f690f3d28dda6057c153e069d6749f003cf97be3..967ed2e425df481d0860b1be040da34e
          Log.i(TAG, "Setup complete!");
      }
 diff --git a/src/org/lineageos/setupwizard/wizardmanager/WizardManager.java b/src/org/lineageos/setupwizard/wizardmanager/WizardManager.java
-index 6453cb190f34da999d82f95b1ee79aa426459d29..b839be7ba4359f8ff261681017b4aa5d3100c5d0 100644
+index 6453cb1..b839be7 100644
 --- a/src/org/lineageos/setupwizard/wizardmanager/WizardManager.java
 +++ b/src/org/lineageos/setupwizard/wizardmanager/WizardManager.java
 @@ -46,7 +46,12 @@ public class WizardManager extends Activity {

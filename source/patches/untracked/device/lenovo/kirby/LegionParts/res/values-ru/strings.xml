@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="legion_pad_title">Legion Pad</string>
+    <string name="cat_game_battery">Игры и батарея</string>
+    <string name="cat_display">Экран</string>
+    <string name="cat_accessories">Аксессуары</string>
+
+    <string name="gamespace_title">Игровое пространство</string>
+    <string name="gamespace_summary">Настройки игр, обходная зарядка, отклик</string>
+    <string name="battery_care_title">Забота о батарее</string>
+    <string name="battery_care_summary">Здоровье двух ячеек и лимит заряда</string>
+
+    <string name="hbm_title">Яркость на улице</string>
+    <string name="hbm_level_0">Выкл.</string>
+    <string name="hbm_level_1">Уровень 1 (сбалансированный)</string>
+    <string name="hbm_level_2">Уровень 2 (максимум)</string>
+    <string name="hbm_auto_off_title">Выключать при блокировке экрана</string>
+
+    <string name="cabc_title">Адаптивная подсветка</string>
+    <string-array name="cabc_entries">
+        <item>Выкл.</item>
+        <item>Интерфейс</item>
+        <item>Статичные фото</item>
+        <item>Видео</item>
+    </string-array>
+
+    <string name="accessories_title">Стилус и чехол</string>
+    <string name="accessories_summary">Кнопки пера, чехол, двойное касание</string>
+
+    <!-- GameSpace -->
+    <string name="cat_game_library">Библиотека игр</string>
+    <string name="add_game_title">Добавить игру</string>
+    <string name="add_game_summary">Добавить любое приложение с отдельными правилами</string>
+    <string name="cat_game_power">Питание</string>
+    <string name="cat_game_defaults">Настройки по умолчанию</string>
+    <string name="cat_game_experience">Игровые возможности</string>
+
+    <string name="default_perf_title">Профиль производительности</string>
+    <string name="default_touch_title">Игровой режим касания</string>
+    <string name="default_touch_summary">Аппаратная оптимизация сенсора во время игры</string>
+    <string name="default_edge_title">Защита от случайных касаний</string>
+
+    <string-array name="perf_entries">
+        <item>Сбалансированный</item>
+        <item>Производительность</item>
+        <item>Энергосбережение</item>
+    </string-array>
+    <string-array name="edge_entries">
+        <item>Выкл.</item>
+        <item>Стандарт</item>
+        <item>Усиленный игровой хват</item>
+    </string-array>
+
+    <string name="game_overlay_title">Плавающая панель в игре</string>
+    <string name="game_overlay_summary">Счётчик FPS, яркость, обходная зарядка</string>
+    <string name="game_dnd_title">Не беспокоить</string>
+    <string name="game_dnd_summary">Режим «Не беспокоить», уведомления, звонки</string>
+
+    <string name="app_picker_title">Добавить игры</string>
+    <string name="app_picker_search_hint">Поиск приложений…</string>
+
+    <!-- Per-game -->
+    <string name="cat_per_game_rules">Индивидуальные настройки</string>
+    <string name="per_game_perf_title">Производительность</string>
+    <string name="per_game_touch_title">Игровой режим касания</string>
+    <string name="per_game_edge_title">Защита краёв</string>
+    <string name="per_game_dnd_title">Авто «Не беспокоить»</string>
+    <string name="per_game_remove_title">Удалить из игрового пространства</string>
+    <string name="per_game_remove_confirm_title">Удалить %1$s?</string>
+    <string name="per_game_remove_confirm_msg">Индивидуальные настройки приложения будут сброшены.</string>
+    <string name="follow_default">По умолчанию</string>
+    <string name="summary_custom_count">Изменено: %1$d</string>
+
+    <string-array name="per_game_toggle_entries">
+        <item>По умолчанию</item>
+        <item>Всегда вкл.</item>
+        <item>Всегда выкл.</item>
+    </string-array>
+    <string-array name="per_game_perf_entries">
+        <item>По умолчанию</item>
+        <item>Сбалансированный</item>
+        <item>Производительность</item>
+        <item>Энергосбережение</item>
+    </string-array>
+    <string-array name="per_game_edge_entries">
+        <item>По умолчанию</item>
+        <item>Выкл.</item>
+        <item>Стандарт</item>
+        <item>Усиленный игровой хват</item>
+    </string-array>
+
+    <!-- Bypass charging -->
+    <string name="bypass_title">Обходная зарядка</string>
+    <string name="bypass_main_switch_title">Использовать обходную зарядку</string>
+    <string name="bypass_status_title">Текущий статус</string>
+    <string name="cat_bypass_rules">Безопасность и автоматизация</string>
+    <string name="bypass_game_auto_title">Включать автоматически в играх</string>
+    <string name="bypass_game_auto_summary">Для игр со значением «По умолчанию»</string>
+    <string name="bypass_unplug_auto_off_title">Выключать при отключении кабеля</string>
+    <string name="bypass_unplug_auto_off_summary">Чтобы не забыть выключить ручной режим</string>
+    <string name="bypass_resume_level_title">Возобновлять зарядку ниже</string>
+    <string-array name="bypass_resume_entries">
+        <item>Выкл.</item>
+        <item>Ниже 15%</item>
+        <item>Ниже 20%</item>
+        <item>Ниже 30%</item>
+    </string-array>
+    <string name="bypass_footer_text">Питание подаётся напрямую от адаптера, снижая нагрев и износ батареи. Обычная зарядка всегда возвращается при отключении кабеля, выключении, перезагрузке и выходе из игры.</string>
+
+    <string name="bypass_state_manual">Включена (вручную)</string>
+    <string name="bypass_state_game">Включена (авто в игре)</string>
+    <string name="bypass_state_low_batt">Пауза (низкий заряд)</string>
+    <string name="bypass_state_unplugged">Не подключено к сети</string>
+    <string name="bypass_state_limit">Пауза по лимиту заряда</string>
+    <string name="bypass_state_off">Выключена</string>
+    <string name="bypass_state_auto_ready">Авто в играх</string>
+
+    <!-- Battery care -->
+    <string name="dual_cell_card_title">Состояние двух ячеек</string>
+    <string name="cell_fg1_label">Ячейка 1 (FG1)</string>
+    <string name="cell_fg2_label">Ячейка 2 (FG2)</string>
+    <string name="cycles_fmt">%1$d циклов</string>
+    <string name="cycles_na">Циклы: --</string>
+    <string name="vt_fmt">%1$.2f В · %2$.1f°C</string>
+    <string name="power_watts_fmt">%1$.1f Вт</string>
+    <string name="charging_state_normal">Обычная зарядка</string>
+    <string name="charging_state_bypass">Питание в обход батареи</string>
+    <string name="charging_state_limit">Достигнут лимит заряда</string>
+    <string name="charging_state_unplugged">Работа от батареи</string>
+    <string name="charging_state_low_batt">Зарядка при низком уровне</string>
+
+    <string name="charge_limit_switch_title">Включить лимит заряда</string>
+    <string name="cat_charge_protection">Защита аккумулятора</string>
+    <string name="charge_limit_level_title">Останавливать зарядку на</string>
+    <string-array name="charge_limit_entries">
+        <item>80%</item>
+        <item>85%</item>
+        <item>90%</item>
+    </string-array>
+    <string name="jump_to_bypass_title">Обходная зарядка в играх</string>
+    <string name="jump_to_bypass_summary">Питание устройства напрямую от адаптера</string>
+    <string name="battery_footer_text">Зарядка останавливается на выбранном уровне и возобновляется при снижении на 5%. Обходная зарядка имеет более высокий приоритет.</string>
+
+    <!-- Accessories -->
+    <string name="cat_stylus">Стилус</string>
+    <string name="stylus_buttons_title">Кнопки стилуса</string>
+    <string name="stylus_buttons_summary">Настройка нажатий и удержания</string>
+    <string name="pen_scan_title">Сканирование стилуса</string>
+    <string name="pen_scan_summary">Отключите для экономии энергии, если не пользуетесь пером</string>
+    <string name="pen_palm_reject_title">Защита от касания ладонью</string>
+    <string name="pen_palm_reject_summary">Игнорировать ладонь при письме и рисовании стилусом</string>
+    <string name="cat_cover_gesture">Чехол и жесты</string>
+    <string name="folio_lid_title">Сон и пробуждение по чехлу</string>
+    <string name="folio_lid_summary">Блокировка при закрытии и включение при открытии</string>
+    <string name="dt2w_title">Двойное касание для пробуждения</string>
+    <string name="dt2w_summary">Включение экрана двойным касанием</string>
+
+    <!-- Overlay & DND -->
+    <string name="cat_overlay_panel">Плавающая панель</string>
+    <string name="gs_show_fps_title">Показывать FPS</string>
+    <string name="gs_fps_graph_title">График FPS</string>
+    <string name="gs_brightness_bar_title">Ползунок яркости</string>
+    <string name="gs_icon_alpha_title">Прозрачность боковой кнопки</string>
+    <string-array name="icon_alpha_entries">
+        <item>25%</item>
+        <item>50%</item>
+        <item>75%</item>
+        <item>100%</item>
+    </string-array>
+    <string name="game_overlay_footer_text">Обходную зарядку и усиление касания можно переключать прямо в игровой панели.</string>
+
+    <string name="cat_dnd_notifications">Уведомления и звонки</string>
+    <string name="gs_auto_dnd_title">Авто «Не беспокоить»</string>
+    <string name="gs_auto_dnd_summary">Правило по умолчанию при входе в игру</string>
+    <string name="gs_danmaku_title">Уведомления строкой</string>
+    <string name="gs_danmaku_summary">Компактные сообщения вместо всплывающих баннеров</string>
+    <string name="gs_calls_mode_title">Входящие звонки</string>
+    <string-array name="calls_mode_entries">
+        <item>Обычно</item>
+        <item>Автоответ (громкая связь)</item>
+        <item>Автоотклонение</item>
+    </string-array>
+    <string name="gs_ringer_mode_title">Режим звука в игре</string>
+    <string-array name="ringer_mode_entries">
+        <item>Не менять</item>
+        <item>Звук</item>
+        <item>Вибрация</item>
+        <item>Без звука</item>
+    </string-array>
+    <string name="cat_dnd_system">Системные переключатели</string>
+    <string name="gs_no_auto_brightness_title">Фиксировать автояркость</string>
+    <string name="gs_no_three_screenshot_title">Отключить скриншот тремя пальцами</string>
+    <string name="gs_stay_awake_title">Не выключать экран</string>
+
+    <!-- QS Tiles -->
+    <string name="tile_bypass_label">Обходная зарядка</string>
+    <string name="tile_hbm_label">Яркость HBM</string>
+    <string name="tile_perf_label">Режим</string>
+    <string name="perf_daily">Обычный</string>
+    <string name="perf_balanced">Баланс</string>
+    <string name="perf_performance">Максимум</string>
+    <string name="perf_powersave">Экономия</string>
+    <string name="status_on">Вкл.</string>
+    <string name="status_off">Выкл.</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory android:title="@string/cat_stylus">
+        <Preference
+            android:key="stylus_buttons"
+            android:icon="@drawable/ic_accessories"
+            android:title="@string/stylus_buttons_title"
+            android:summary="@string/stylus_buttons_summary" />
+
+        <SwitchPreferenceCompat
+            android:key="pen_scan_mode"
+            android:title="@string/pen_scan_title"
+            android:summary="@string/pen_scan_summary"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pen_palm_reject"
+            android:title="@string/pen_palm_reject_title"
+            android:summary="@string/pen_palm_reject_summary"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/cat_cover_gesture">
+        <SwitchPreferenceCompat
+            android:key="folio_lid_enabled"
+            android:title="@string/folio_lid_title"
+            android:summary="@string/folio_lid_summary"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="touch_dt2w"
+            android:title="@string/dt2w_title"
+            android:summary="@string/dt2w_summary"
+            android:persistent="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

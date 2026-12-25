@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="legion_pad_settings_title">Legion Pad</string>
+    <string name="legion_pad_settings_summary">Game Space, battery care, display, stylus</string>
+    <string name="kirby_battery_care_title">Battery care &amp; dual-cell health</string>
+    <string name="kirby_battery_care_summary">View FG1/FG2 health and charge limit</string>
+    <string name="kirby_bypass_charging_title">Game bypass charging</string>
+    <string name="kirby_bypass_charging_summary">Power directly from charger while gaming</string>
+</resources>

@@ -1,5 +1,61 @@
+diff --git a/res/values-ru-rRU/cr_strings.xml b/res/values-ru-rRU/cr_strings.xml
+index da81216..ceff76e 100644
+--- a/res/values-ru-rRU/cr_strings.xml
++++ b/res/values-ru-rRU/cr_strings.xml
+@@ -1656,4 +1656,51 @@
+     <string name="reading_engine_mode_title">Комфортный (режим чтения)</string>
+     <string name="display_engine_default">По умолчанию</string>
+     <string name="display_engine_mode_footer_text">Движок отрисовки экрана, создан на основе технологии Sony Bravia/X-Reality Engine, поддерживает режим «Яркий экран» для повышения яркости и насыщенности цветов, режим «X-Reality» для улучшения детализации и точности цветопередачи, а также режим «Трёхцветный экран», для расширения цветового диапазона.</string>
++
++    <!-- Stylus button customization -->
++    <string name="stylus_button_category_title">Кнопка стилуса</string>
++    <string name="stylus_button_settings_title">Действия кнопки стилуса</string>
++    <string name="stylus_button_settings_summary">Настройка жестов боковой кнопки Lenovo Tab Pen Plus</string>
++    <string name="stylus_button_enable_title">Включить действия кнопки стилуса</string>
++    <string name="stylus_button_enable_summary">Выполнять выбранные действия по жестам кнопки; при отключении приложениям передаются клавиши F17–F21</string>
++    <string name="stylus_button_haptic_title">Виброотклик</string>
++    <string name="stylus_button_haptic_summary">Короткая вибрация при срабатывании жеста кнопки стилуса</string>
++    <string name="stylus_button_gestures_title">Жесты</string>
++    <string name="stylus_gesture_single_title">Одиночное нажатие</string>
++    <string name="stylus_gesture_double_title">Двойное нажатие</string>
++    <string name="stylus_gesture_triple_title">Тройное нажатие</string>
++    <string name="stylus_gesture_long_title">Долгое нажатие</string>
++    <string name="stylus_gesture_press_title">Удержание кнопки + касание экрана</string>
++    <string name="stylus_select_app_title">Выбрать приложение</string>
++    <string name="stylus_app_not_selected">Не выбрано (нажмите для выбора)</string>
++    <string name="stylus_select_key_title">Выбрать клавишу</string>
++    <string name="stylus_button_footer_summary">Поддерживается Lenovo Tab Pen Plus (VID 17ef / PID 617f). Выберите «Передавать в приложение», чтобы отправлять стандартные события F17–F21 напрямую в графические редакторы или Key Mapper без root.</string>
++    <string name="stylus_action_nothing">Нет действия</string>
++    <string name="stylus_action_passthrough">Передавать в приложение (F17–F21)</string>
++    <string name="stylus_action_undo">Отменить (Ctrl+Z)</string>
++    <string name="stylus_action_redo">Повторить (Ctrl+Shift+Z)</string>
++    <string name="stylus_action_copy">Копировать (Ctrl+C)</string>
++    <string name="stylus_action_paste">Вставить (Ctrl+V)</string>
++    <string name="stylus_action_back">Назад</string>
++    <string name="stylus_action_home">Домой</string>
++    <string name="stylus_action_recents">Недавние</string>
++    <string name="stylus_action_last_app">Предыдущее приложение</string>
++    <string name="stylus_action_screenshot">Снимок экрана</string>
++    <string name="stylus_action_partial_screenshot">Частичный снимок экрана</string>
++    <string name="stylus_action_open_notes">Открыть приложение «Заметки»</string>
++    <string name="stylus_action_page_up">Страница вверх (Page Up)</string>
++    <string name="stylus_action_page_down">Страница вниз (Page Down)</string>
++    <string name="stylus_action_dpad_left">Стрелка влево</string>
++    <string name="stylus_action_dpad_right">Стрелка вправо</string>
++    <string name="stylus_action_media_play_pause">Воспроизведение / пауза</string>
++    <string name="stylus_action_media_next">Следующий трек</string>
++    <string name="stylus_action_media_previous">Предыдущий трек</string>
++    <string name="stylus_action_volume_up">Увеличить громкость</string>
++    <string name="stylus_action_volume_down">Уменьшить громкость</string>
++    <string name="stylus_action_split_screen">Разделение экрана</string>
++    <string name="stylus_action_notifications">Шторка уведомлений</string>
++    <string name="stylus_action_qs_panel">Панель быстрых настроек</string>
++    <string name="stylus_action_sleep">Выключить экран</string>
++    <string name="stylus_action_launch_app">Запустить приложение</string>
++    <string name="stylus_action_custom_key">Отправить клавишу</string>
+ </resources>
 diff --git a/res/values-zh-rCN/cr_strings.xml b/res/values-zh-rCN/cr_strings.xml
-index edadcefa768d319194724a050eb1169422c0007e..7bac2f113c462780f1236ddabeb9853b874e2b76 100644
+index edadcef..7bac2f1 100644
 --- a/res/values-zh-rCN/cr_strings.xml
 +++ b/res/values-zh-rCN/cr_strings.xml
 @@ -1637,4 +1637,51 @@
@@ -55,7 +111,7 @@ index edadcefa768d319194724a050eb1169422c0007e..7bac2f113c462780f1236ddabeb9853b
 +    <string name="stylus_action_custom_key">发送自定义按键</string>
  </resources>
 diff --git a/res/values/cr_arrays.xml b/res/values/cr_arrays.xml
-index 8020e58861751f888a9a8f0044789e0c097f7007..d3da5d4f082dca4680d6ec81676a76fc78e820c1 100644
+index 8020e58..d3da5d4 100644
 --- a/res/values/cr_arrays.xml
 +++ b/res/values/cr_arrays.xml
 @@ -1246,4 +1246,67 @@
@@ -127,7 +183,7 @@ index 8020e58861751f888a9a8f0044789e0c097f7007..d3da5d4f082dca4680d6ec81676a76fc
 +    </string-array>
  </resources>
 diff --git a/res/values/cr_strings.xml b/res/values/cr_strings.xml
-index b9d65fc9858ffc3ba4c09b788c91ba659f678fef..e76ee938b23e807a5b15ae9693ba7eaebc8e61f5 100644
+index b9d65fc..e76ee93 100644
 --- a/res/values/cr_strings.xml
 +++ b/res/values/cr_strings.xml
 @@ -1886,4 +1886,51 @@ A small donation helps keep this project alive and improving. You can dismiss th
@@ -183,7 +239,7 @@ index b9d65fc9858ffc3ba4c09b788c91ba659f678fef..e76ee938b23e807a5b15ae9693ba7eae
 +    <string name="stylus_action_custom_key">Send custom key</string>
  </resources>
 diff --git a/res/xml/crdroid_settings_button.xml b/res/xml/crdroid_settings_button.xml
-index bfc0fd627326c8e9e2424c1a0f39072dada71d1f..49f884c85f509b9d7b9eae7f1322a4111694265d 100644
+index bfc0fd6..49f884c 100644
 --- a/res/xml/crdroid_settings_button.xml
 +++ b/res/xml/crdroid_settings_button.xml
 @@ -69,6 +69,18 @@
@@ -206,7 +262,7 @@ index bfc0fd627326c8e9e2424c1a0f39072dada71d1f..49f884c85f509b9d7b9eae7f1322a411
          android:key="power_key"
          android:title="@string/hardware_keys_power_key_title" >
 diff --git a/res/xml/crdroid_settings_misc.xml b/res/xml/crdroid_settings_misc.xml
-index 9fff29cbf55b790d394bb406abdf13e89bd5eed9..4fc3037aadae1bf3b2de150dbcc286db5d60132f 100644
+index 9fff29c..822f34e 100644
 --- a/res/xml/crdroid_settings_misc.xml
 +++ b/res/xml/crdroid_settings_misc.xml
 @@ -34,14 +34,6 @@
@@ -224,8 +280,21 @@ index 9fff29cbf55b790d394bb406abdf13e89bd5eed9..4fc3037aadae1bf3b2de150dbcc286db
      <!-- Gaming mode -->
      <Preference
          android:key="gaming_mode"
+@@ -51,8 +43,10 @@
+ 
+         <intent
+             android:action="android.intent.action.MAIN"
+-            android:targetPackage="io.chaldeaprjkt.gamespace"
+-            android:targetClass="io.chaldeaprjkt.gamespace.settings.SettingsActivity" />
++            android:targetPackage="com.lenovo.kirby.legionparts"
++            android:targetClass="com.lenovo.kirby.legionparts.LegionPartsActivity">
++            <extra android:name="extra_page" android:value="gamespace" />
++        </intent>
+     </Preference>
+ 
+     <!-- Application downgrade -->
 diff --git a/res/xml/qs_layout_settings.xml b/res/xml/qs_layout_settings.xml
-index 4a6f5a017786d08a8f077ecc42de1639579afc71..e4652b270b87c10e34cb8ca2e9a7e76f2e7c2172 100644
+index 4a6f5a0..e4652b2 100644
 --- a/res/xml/qs_layout_settings.xml
 +++ b/res/xml/qs_layout_settings.xml
 @@ -46,7 +46,7 @@
@@ -238,7 +307,7 @@ index 4a6f5a017786d08a8f077ecc42de1639579afc71..e4652b270b87c10e34cb8ca2e9a7e76f
          settings:interval="1"
          android:defaultValue="2" />
 diff --git a/src/com/crdroid/settings/fragments/Buttons.java b/src/com/crdroid/settings/fragments/Buttons.java
-index 280574de3f5836af744b74fb0423bd2af4b64731..3a85aa4de7d46972e0cc03d92eebe48bd1460a7c 100644
+index 280574d..3a85aa4 100644
 --- a/src/com/crdroid/settings/fragments/Buttons.java
 +++ b/src/com/crdroid/settings/fragments/Buttons.java
 @@ -40,6 +40,7 @@ import com.android.settingslib.search.SearchIndexable;

@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="legion_pad_title">Legion Pad</string>
+    <string name="cat_game_battery">Gaming &amp; battery</string>
+    <string name="cat_display">Display</string>
+    <string name="cat_accessories">Accessories</string>
+
+    <string name="gamespace_title">Game Space</string>
+    <string name="gamespace_summary">Per-game rules, bypass charging, touch</string>
+    <string name="battery_care_title">Battery care &amp; health</string>
+    <string name="battery_care_summary">Dual-cell health and charge limit</string>
+
+    <string name="hbm_title">Outdoor brightness</string>
+    <string name="hbm_level_0">Off</string>
+    <string name="hbm_level_1">Level 1 (Balanced)</string>
+    <string name="hbm_level_2">Level 2 (Peak outdoor)</string>
+    <string name="hbm_auto_off_title">Turn off when screen sleeps</string>
+
+    <string name="cabc_title">Adaptive backlight</string>
+    <string-array name="cabc_entries">
+        <item>Off</item>
+        <item>UI mode</item>
+        <item>Still image</item>
+        <item>Video</item>
+    </string-array>
+
+    <string name="accessories_title">Stylus &amp; cover</string>
+    <string name="accessories_summary">Pen buttons, folio lid, double-tap wake</string>
+
+    <!-- GameSpace -->
+    <string name="cat_game_library">Game library</string>
+    <string name="add_game_title">Add game</string>
+    <string name="add_game_summary">Add any app for custom game settings</string>
+    <string name="cat_game_power">Power</string>
+    <string name="cat_game_defaults">Default game settings</string>
+    <string name="cat_game_experience">Experience</string>
+
+    <string name="default_perf_title">Performance profile</string>
+    <string name="default_touch_title">Game touch mode</string>
+    <string name="default_touch_summary">Use hardware gaming touch optimization while playing</string>
+    <string name="default_edge_title">Edge rejection</string>
+
+    <string-array name="perf_entries">
+        <item>Balanced</item>
+        <item>Performance</item>
+        <item>Power save</item>
+    </string-array>
+    <string-array name="edge_entries">
+        <item>Off</item>
+        <item>Standard</item>
+        <item>Strong gaming grip</item>
+    </string-array>
+
+    <string name="game_overlay_title">In-game floating panel</string>
+    <string name="game_overlay_summary">FPS counter, brightness slider, bypass tile</string>
+    <string name="game_dnd_title">Distraction blocking</string>
+    <string name="game_dnd_summary">Do Not Disturb, danmaku, calls &amp; gestures</string>
+
+    <string name="app_picker_title">Add games</string>
+    <string name="app_picker_search_hint">Search apps…</string>
+
+    <!-- Per-game -->
+    <string name="cat_per_game_rules">Overrides for this game</string>
+    <string name="per_game_perf_title">Performance profile</string>
+    <string name="per_game_touch_title">Game touch mode</string>
+    <string name="per_game_edge_title">Edge rejection</string>
+    <string name="per_game_dnd_title">Auto Do Not Disturb</string>
+    <string name="per_game_remove_title">Remove from Game Space</string>
+    <string name="per_game_remove_confirm_title">Remove %1$s?</string>
+    <string name="per_game_remove_confirm_msg">Custom settings for this app will be cleared.</string>
+    <string name="follow_default">Follow default</string>
+    <string name="summary_custom_count">%1$d custom settings</string>
+
+    <string-array name="per_game_toggle_entries">
+        <item>Follow default</item>
+        <item>Always on</item>
+        <item>Always off</item>
+    </string-array>
+    <string-array name="per_game_perf_entries">
+        <item>Follow default</item>
+        <item>Balanced</item>
+        <item>Performance</item>
+        <item>Power save</item>
+    </string-array>
+    <string-array name="per_game_edge_entries">
+        <item>Follow default</item>
+        <item>Off</item>
+        <item>Standard</item>
+        <item>Strong gaming grip</item>
+    </string-array>
+
+    <!-- Bypass charging -->
+    <string name="bypass_title">Bypass charging</string>
+    <string name="bypass_main_switch_title">Use bypass charging</string>
+    <string name="bypass_status_title">Current status</string>
+    <string name="cat_bypass_rules">Safety &amp; automation</string>
+    <string name="bypass_game_auto_title">Enable automatically in games</string>
+    <string name="bypass_game_auto_summary">Applies to games set to Follow default</string>
+    <string name="bypass_unplug_auto_off_title">Turn off after unplugging</string>
+    <string name="bypass_unplug_auto_off_summary">Prevents forgetting manual bypass on next charge</string>
+    <string name="bypass_resume_level_title">Resume charging below</string>
+    <string-array name="bypass_resume_entries">
+        <item>Off</item>
+        <item>15%</item>
+        <item>20%</item>
+        <item>30%</item>
+    </string-array>
+    <string name="bypass_footer_text">Power flows directly from the charger while charging pauses to reduce heat and battery wear. Normal charging always resumes automatically on unplug, shutdown, reboot, or game exit.</string>
+
+    <string name="bypass_state_manual">Active (manual)</string>
+    <string name="bypass_state_game">Active (game auto)</string>
+    <string name="bypass_state_low_batt">Paused (low battery, charging)</string>
+    <string name="bypass_state_unplugged">Standby (unplugged)</string>
+    <string name="bypass_state_limit">Charging paused by limit</string>
+    <string name="bypass_state_off">Off</string>
+    <string name="bypass_state_auto_ready">Auto in games</string>
+
+    <!-- Battery care -->
+    <string name="dual_cell_card_title">Dual-cell battery health</string>
+    <string name="cell_fg1_label">Cell 1 (FG1)</string>
+    <string name="cell_fg2_label">Cell 2 (FG2)</string>
+    <string name="cycles_fmt">%1$d cycles</string>
+    <string name="cycles_na">Cycles: --</string>
+    <string name="vt_fmt">%1$.2f V · %2$.1f°C</string>
+    <string name="power_watts_fmt">%1$.1f W</string>
+    <string name="charging_state_normal">Normal charging</string>
+    <string name="charging_state_bypass">Bypass active (0 mA to battery)</string>
+    <string name="charging_state_limit">Paused at charge limit</string>
+    <string name="charging_state_unplugged">On battery</string>
+    <string name="charging_state_low_batt">Low battery protection charging</string>
+
+    <string name="charge_limit_switch_title">Enable charge limit</string>
+    <string name="cat_charge_protection">Charge protection</string>
+    <string name="charge_limit_level_title">Stop charging at</string>
+    <string-array name="charge_limit_entries">
+        <item>80%</item>
+        <item>85%</item>
+        <item>90%</item>
+    </string-array>
+    <string name="jump_to_bypass_title">Game bypass charging</string>
+    <string name="jump_to_bypass_summary">Configure direct power during gaming</string>
+    <string name="battery_footer_text">Stops charging at your chosen limit and resumes 5% below it to prevent trickle-charge wear. Bypass charging takes priority when active.</string>
+
+    <!-- Accessories -->
+    <string name="cat_stylus">Stylus</string>
+    <string name="stylus_buttons_title">Stylus button mapping</string>
+    <string name="stylus_buttons_summary">Customize single, double, triple &amp; long press</string>
+    <string name="pen_scan_title">Stylus screen scanning</string>
+    <string name="pen_scan_summary">Turn off when not using a stylus to save power</string>
+    <string name="pen_palm_reject_title">Stylus palm rejection</string>
+    <string name="pen_palm_reject_summary">Ignore palm contact while writing or drawing with a stylus</string>
+    <string name="cat_cover_gesture">Cover &amp; gestures</string>
+    <string name="folio_lid_title">Magnetic cover sleep &amp; wake</string>
+    <string name="folio_lid_summary">Sleep when closing the cover and wake when opening</string>
+    <string name="dt2w_title">Double-tap to wake</string>
+    <string name="dt2w_summary">Wake screen with a double tap while sleeping</string>
+
+    <!-- Overlay & DND -->
+    <string name="cat_overlay_panel">Floating panel</string>
+    <string name="gs_show_fps_title">Show FPS counter</string>
+    <string name="gs_fps_graph_title">Show FPS graph</string>
+    <string name="gs_brightness_bar_title">Show brightness slider</string>
+    <string name="gs_icon_alpha_title">Sidebar idle opacity</string>
+    <string-array name="icon_alpha_entries">
+        <item>25%</item>
+        <item>50%</item>
+        <item>75%</item>
+        <item>100%</item>
+    </string-array>
+    <string name="game_overlay_footer_text">You can toggle Bypass Charging and Touch Boost directly inside the floating game panel.</string>
+
+    <string name="cat_dnd_notifications">Notifications &amp; calls</string>
+    <string name="gs_auto_dnd_title">Auto Do Not Disturb</string>
+    <string name="gs_auto_dnd_summary">Default rule when entering games</string>
+    <string name="gs_danmaku_title">Danmaku notifications</string>
+    <string name="gs_danmaku_summary">Show floating text instead of heads-up banners</string>
+    <string name="gs_calls_mode_title">Incoming calls</string>
+    <string-array name="calls_mode_entries">
+        <item>Normal</item>
+        <item>Auto answer (speaker)</item>
+        <item>Auto reject</item>
+    </string-array>
+    <string name="gs_ringer_mode_title">Ringer mode in game</string>
+    <string-array name="ringer_mode_entries">
+        <item>No change</item>
+        <item>Normal</item>
+        <item>Vibrate</item>
+        <item>Silent</item>
+    </string-array>
+    <string name="cat_dnd_system">System toggles</string>
+    <string name="gs_no_auto_brightness_title">Lock auto-brightness</string>
+    <string name="gs_no_three_screenshot_title">Disable three-finger screenshot</string>
+    <string name="gs_stay_awake_title">Keep screen awake</string>
+
+    <!-- QS Tiles -->
+    <string name="tile_bypass_label">Bypass Charging</string>
+    <string name="tile_hbm_label">Outdoor HBM</string>
+    <string name="tile_perf_label">Performance</string>
+    <string name="perf_daily">Daily</string>
+    <string name="perf_balanced">Balanced</string>
+    <string name="perf_performance">Performance</string>
+    <string name="perf_powersave">Power save</string>
+    <string name="status_on">On</string>
+    <string name="status_off">Off</string>
+</resources>

@@ -1,5 +1,5 @@
 diff --git a/aidl/composer3/Android.bp b/aidl/composer3/Android.bp
-index f46b33e3bfae5c527417ccdd5e23f94595f64c06..29b24d3f5d767debbe140d50c8e735f41d54e2a4 100644
+index f46b33e..29b24d3 100644
 --- a/aidl/composer3/Android.bp
 +++ b/aidl/composer3/Android.bp
 @@ -12,6 +12,9 @@ aidl_interface {
@@ -13,7 +13,7 @@ index f46b33e3bfae5c527417ccdd5e23f94595f64c06..29b24d3f5d767debbe140d50c8e735f4
  
      imports: [
 diff --git a/aidl/config/Android.bp b/aidl/config/Android.bp
-index bada2aa192f68656ba824a05498c6c7f34495f0c..dc9c1e77ba69f4a9e2c0ae39619928c57f224883 100644
+index bada2aa..dc9c1e7 100644
 --- a/aidl/config/Android.bp
 +++ b/aidl/config/Android.bp
 @@ -16,6 +16,9 @@ aidl_interface {
@@ -27,7 +27,7 @@ index bada2aa192f68656ba824a05498c6c7f34495f0c..dc9c1e77ba69f4a9e2c0ae39619928c5
  
      owner: "qti",
 diff --git a/aidl/demura/Android.bp b/aidl/demura/Android.bp
-index 18a6fdc3c2fbeeddc09901a0f577acf6be354f2d..c1590d598ba27b2582e0345dd383593b624fd114 100644
+index 18a6fdc..c1590d5 100644
 --- a/aidl/demura/Android.bp
 +++ b/aidl/demura/Android.bp
 @@ -13,6 +13,7 @@ aidl_interface {

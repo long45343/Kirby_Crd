@@ -7,6 +7,37 @@
 <a id="zh"></a>
 ## 简体中文
 
+### R13 · 2026-12-26
+
+本版基于 2026-12-25 22:26 的 `user` 构建，已完成实机验收（`HA282D83`，Enforcing，零崩溃、零系统/HAL SELinux 拒绝）。以下变化以 12 月 23 日的 R12 发布版为基准。
+
+#### 拯救者专属设置与游戏空间整合
+
+- 系统设置一级菜单新增「拯救者专属设置」（英文 `Legion Pad`），采用原生 Android 16 Material You Expressive 界面；同步提供旁路供电、户外高亮与性能模式三个快捷设置磁贴。
+- 将 GameSpace 配置整合进「拯救者专属设置」并移除重复桌面图标；支持自定义添加任意应用，按游戏独立配置性能调度、旁路供电、游戏触控模式、边缘防误触与自动勿扰。游戏库调整至页面底部并在进入时同步加载，避免画面跳动。
+- 游戏内悬浮面板新增「旁路供电」与「触控增强」两个实时开关磁贴，状态与系统设置双向同步。
+- 新增显示设置（2 档户外高亮，支持息屏自动关闭；CABC 动态背光）与配件设置（手写笔按键映射快捷入口、手写笔屏幕扫描、手写笔防手掌误触、磁吸保护套休眠/唤醒开关、双击亮屏）。
+- 按 `/proc/game_mode` 底层实际 2-bit 语义拆分控制：游戏触控模式（`BIGPALM_GAME`）与手写笔防手掌误触（`BIGPALM_PEN`）独立开关，同时开启时自动组合下发；修正了专属设置子页返回时误退出至 crDroid 设置的问题。
+
+#### 旁路供电、充电上限与双电芯电池养护
+
+- 在 `system_server` 中新增统一仲裁服务 `KirbyChargingController`，管理旁路供电（手动开关、游戏自动开启、游戏内临时覆盖、拔线自动关闭、低电量自动恢复充电）和充电上限（80% / 85% / 90%，带 5% 回差）。所有界面入口只读写安全设置项，由 `system_server` 统一写内核节点；拔线、关机与重启时自动恢复正常充电。
+- 移除原 LineageOS 充电控制服务（`vendor.lineage.health-service.default`）。「设置 → 电池」直接跳转至「电池养护与健康」（实时展示 FG1 / FG2 双电芯健康度、循环次数、电压、温度与充电功率）及「游戏旁路供电」。
+
+#### 双 USB-C 数据切换与冲突提醒
+
+- 使用源码编译的 `ucsi_glink.ko` 动态解析 TLMM GPIO 58，恢复短边（C2）USB2 D+/D- 数据与 OTG 路由，避免与功放复位引脚冲突。
+- 在 `UsbService` 中新增 `DualUsbConflictNotifier` 监听 `/devices/virtual/douusb/usbc1c2`；当两个 USB-C 接口同时接入数据设备时弹出 16:10 图示提醒（保持长边数据通信，短边暂停数据并仅供电）。
+
+#### Recovery 多语言与长边 USB 修复
+
+- Recovery 读取 `/metadata/ota/recovery_locale` 中的系统语言，支持简体中文与俄语界面（含二级菜单及刷机输出）。
+- Recovery 内固定锁定 USB 数据通路至长边（C1，`dpdm_gpio_switch_enabled=0`），并在 `boot_adsp` 完成后以及进入 ADB / Sideload 时执行 `none → peripheral` 软重插，解决插着线进 Recovery 需拔插才能识别的问题。
+
+#### 说明
+
+本版发布目录不包含更新后的 `srcbundle` 源码快照归档（如需从零复现可另行导出）。
+
 ### R12 · 2026-12-23
 
 本版沿用 12 月 22 日的关机充电修订构建。以下变化以 12 月 18 日的 R11 公开源码快照为基准，部分游戏调度功能也曾出现在后期 R11 测试版中。
@@ -58,6 +89,37 @@
 <a id="en"></a>
 ## English
 
+### R13 · 2026-12-26
+
+This release is packaged from the verified `user` build dated 2026-12-25 22:26 (Enforcing, 0 crashes and 0 system/HAL SELinux denials on `HA282D83`). Changes are listed relative to the December 23 R12 release.
+
+#### Legion Pad settings & Game Space integration
+
+- Added a top-level **Legion Pad** (`拯救者专属设置`) entry in Settings with native Android 16 Material You Expressive UI, along with Quick Settings tiles for bypass charging, outdoor HBM and performance mode.
+- Consolidated Game Space settings inside Legion Pad settings and removed the duplicate launcher icon. Supports adding any app with per-game performance profile, bypass charging, game touch mode, edge rejection and auto Do Not Disturb. Moved the game library to the bottom with synchronous loading to avoid layout shifts on open.
+- Added live Bypass Charging and Touch Boost tiles to the in-game floating panel, synced bidirectionally with system settings.
+- Added Display controls (2-level outdoor HBM with auto-off on sleep, CABC adaptive backlight) and Stylus & Cover controls (shortcut to stylus button mapping, stylus screen scanning, stylus palm rejection, magnetic cover sleep/wake toggle and double-tap to wake).
+- Updated `/proc/game_mode` handling to match its actual 2-bit hardware meaning: game touch mode (`BIGPALM_GAME`) and stylus palm rejection (`BIGPALM_PEN`) are controlled independently and combined automatically when both are enabled. Fixed Back navigation in subpages unexpectedly exiting back to crDroid Settings.
+
+#### Bypass charging, charge limit & dual-cell battery care
+
+- Added the `KirbyChargingController` single arbiter in `system_server` to manage bypass charging (manual, auto-in-game, in-game override, auto-off on unplug and low-battery resume threshold) and charge limit (80/85/90% with 5% hysteresis). All UI entry points only read/write Secure settings while `system_server` is the sole writer to kernel nodes, automatically restoring normal charging on unplug, shutdown and reboot.
+- Removed the LineageOS charging control service (`vendor.lineage.health-service.default`). Settings → Battery now links directly to Battery care & dual-cell health (live FG1/FG2 SOH, cycle count, voltage, temperature and charging wattage) and Game bypass charging.
+
+#### Dual USB-C routing & conflict alert
+
+- Source-built `ucsi_glink.ko` dynamically resolves TLMM GPIO 58 to restore short-edge (C2) USB2 D+/D- data and OTG routing without colliding with the audio amp reset GPIO.
+- Added `DualUsbConflictNotifier` in `UsbService` monitoring `/devices/virtual/douusb/usbc1c2`; shows a 16:10 illustrated dialog when data devices are attached to both ports at the same time (long-edge remains active while short-edge pauses data).
+
+#### Recovery localization & long-edge USB fix
+
+- Recovery reads the system locale from `/metadata/ota/recovery_locale` and supports Simplified Chinese and Russian interfaces (including submenus and updater output).
+- Locks Recovery USB data routing to the long-edge port (C1, `dpdm_gpio_switch_enabled=0`) and runs a `none -> peripheral` soft replug after `boot_adsp` and when entering ADB or Sideload, fixing pre-plugged cables requiring a manual replug to enumerate.
+
+#### Note
+
+This release folder does not bundle an updated `srcbundle` source snapshot archive; it can be exported separately if needed.
+
 ### R12 · 2026-12-23
 
 This release uses the December 22 build with the offline charging changes. The comparison is against the December 18 R11 source snapshot. Some GameSpace changes also appeared in later R11 test builds.
@@ -108,6 +170,37 @@ The system configuration service logs repeated connection failures. Logs also sh
 
 <a id="ru"></a>
 ## Русский
+
+### R13 · 2026-12-26
+
+Выпуск собран на основе проверенной `user`-сборки от 2026-12-25 22:26 (Enforcing, 0 сбоев и 0 отказов SELinux со стороны системы/HAL на `HA282D83`). Изменения приведены относительно выпуска R12 от 23 декабря.
+
+#### Настройки Legion Pad и интеграция Game Space
+
+- В главное меню Настроек добавлен пункт **Legion Pad** (`拯救者专属设置`) в нативном стиле Android 16 Material You Expressive, а также плитки быстрых настроек для обходной зарядки, уличной яркости HBM и режима производительности.
+- Параметры Game Space объединены внутри настроек Legion Pad, дублирующийся значок в лаунчере убран. Можно добавлять любые приложения и задавать для каждой игры профиль производительности, обходную зарядку, игровой режим касания, защиту краёв и авто «Не беспокоить». Библиотека игр перенесена вниз и загружается синхронно, чтобы список не смещал интерфейс при открытии.
+- В плавающую игровую панель добавлены переключатели обходной зарядки и игрового касания с двусторонней синхронизацией с системными настройками.
+- Добавлены разделы «Экран» (2 уровня уличной яркости HBM с автоотключением при выключении экрана, адаптивная подсветка CABC) и «Стилус и чехол» (переход к настройкам кнопок стилуса, сканирование стилуса, защита от касания ладонью, сон/пробуждение по магнитному чехлу, пробуждение двойным касанием).
+- Управление `/proc/game_mode` приведено в соответствие с реальной 2-битной логикой контроллера: игровой режим касания (`BIGPALM_GAME`) и защита от ладони при работе со стилусом (`BIGPALM_PEN`) включаются независимо и автоматически объединяются при одновременной активации. Исправлена ошибка, из-за которой кнопка «Назад» в подразделах закрывала экран и возвращала в настройки crDroid.
+
+#### Обходная зарядка, лимит заряда и две ячейки батареи
+
+- В `system_server` добавлен единый арбитр `KirbyChargingController` для управления обходной зарядкой (ручной режим, авто в играх, переопределение в сессии, отключение при извлечении кабеля, порог возобновления зарядки) и лимитом заряда (80/85/90% с гистерезисом 5%). Все интерфейсы работают только через Secure-настройки, а запись в узлы ядра выполняет исключительно `system_server`, автоматически восстанавливая обычную зарядку при отключении кабеля, выключении и перезагрузке.
+- Удалена служба управления зарядкой LineageOS (`vendor.lineage.health-service.default`). Раздел «Настройки → Батарея» ведёт напрямую к странице состояния двух ячеек (FG1/FG2: износ SOH, циклы, напряжение, температура и мощность зарядки) и обходной зарядки.
+
+#### Поддержка двух USB-C и предупреждение о конфликте
+
+- Собранный из исходников модуль `ucsi_glink.ko` динамически определяет TLMM GPIO 58 и восстанавливает передачу данных USB2 D+/D- и OTG на короткой стороне (C2) без конфликта с линией сброса аудиоусилителя.
+- В `UsbService` добавлен компонент `DualUsbConflictNotifier`, отслеживающий `/devices/virtual/douusb/usbc1c2`: при одновременном подключении устройств передачи данных к обоим портам показывается диалог со схемой 16:10 (данные остаются на длинной стороне, на короткой временно приостанавливаются).
+
+#### Локализация Recovery и исправление USB
+
+- Recovery считывает системный язык из `/metadata/ota/recovery_locale` и поддерживает интерфейс на упрощённом китайском и русском языках (включая подменю и вывод установщика).
+- В Recovery линия данных USB зафиксирована на длинной стороне (C1, `dpdm_gpio_switch_enabled=0`), а после `boot_adsp` и при входе в ADB / Sideload выполняется программное переподключение `none → peripheral`, устраняющее необходимость переподключать кабель вручную.
+
+#### Примечание
+
+В каталоге выпуска R13 нет обновлённого архива исходников `srcbundle`; при необходимости его можно экспортировать отдельно.
 
 ### R12 · 2026-12-23
 

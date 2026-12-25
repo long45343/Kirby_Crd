@@ -1,5 +1,5 @@
 diff --git a/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java b/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
-index cda18f1ffb97a8972ac381bc117b6aef02d81f0c..c5122705216f3f275cf0ca4fb67192dabed6d057 100644
+index cda18f1ff..c51227052 100644
 --- a/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
 +++ b/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
 @@ -1097,7 +1097,7 @@ public class DeviceIdleController extends SystemService
@@ -37,7 +37,7 @@ index cda18f1ffb97a8972ac381bc117b6aef02d81f0c..c5122705216f3f275cf0ca4fb67192da
                  (60 * 1000L) / (!COMPRESS_TIME ? 1 : 10);
          private long mDefaultIdlePendingTimeout =
 diff --git a/core/java/android/app/ActivityThread.java b/core/java/android/app/ActivityThread.java
-index 02db38391a5047e649ce2448c30ad76001ef9cce..2d5989e7b86abf24b4bde3490b851fdddfcf0119 100644
+index 02db38391..2d5989e7b 100644
 --- a/core/java/android/app/ActivityThread.java
 +++ b/core/java/android/app/ActivityThread.java
 @@ -191,7 +191,6 @@ import android.se.omapi.SeFrameworkInitializer;
@@ -60,8 +60,50 @@ index 02db38391a5047e649ce2448c30ad76001ef9cce..2d5989e7b86abf24b4bde3490b851fdd
          if (PlayIntegritySpoofService.isTargetProcess(data.processName)) {
              PlayIntegritySpoofService pifService = PlayIntegritySpoofService.getInstance();
              if (pifService.shouldSpoof(data.processName)) {
+diff --git a/core/res/res/values-ru-rRU/cr_strings.xml b/core/res/res/values-ru-rRU/cr_strings.xml
+index ad699f2a0..c61d9b962 100644
+--- a/core/res/res/values-ru-rRU/cr_strings.xml
++++ b/core/res/res/values-ru-rRU/cr_strings.xml
+@@ -18,4 +18,9 @@
+     <string name="volume_dialog_ringer_guidance_normal">Звонки и уведомления будут звучать</string>
+     <!-- GameSpace -->
+     <string name="gamespace_new_game_added"><xliff:g id="name" example="MyApp">%s</xliff:g> добавлена в GameSpace</string>
++
++    <!-- Dual USB-C data conflict dialog -->
++    <string name="dual_usb_conflict_title">Конфликт двух портов USB</string>
++    <string name="dual_usb_conflict_message">При подключении устройств передачи данных к обоим портам USB-C данные передаёт только порт на длинной грани. Отключите устройство на длинной грани — порт на короткой грани восстановится автоматически.</string>
++    <string name="dual_usb_conflict_ok">Понятно</string>
+ </resources>
+diff --git a/core/res/res/values-zh-rCN/cr_strings.xml b/core/res/res/values-zh-rCN/cr_strings.xml
+index 14aa3e319..7e2a67ae3 100644
+--- a/core/res/res/values-zh-rCN/cr_strings.xml
++++ b/core/res/res/values-zh-rCN/cr_strings.xml
+@@ -18,4 +18,9 @@
+     <string name="volume_dialog_ringer_guidance_normal">来电和通知时将响铃</string>
+     <!-- GameSpace -->
+     <string name="gamespace_new_game_added"><xliff:g id="name" example="MyApp">%s</xliff:g> 已添加到 游戏空间</string>
++
++    <!-- Dual USB-C data conflict dialog -->
++    <string name="dual_usb_conflict_title">双 USB 接口冲突</string>
++    <string name="dual_usb_conflict_message">两个 USB-C 接口同时连接数据设备时，仅长边接口可传输数据；拔出长边设备后，短边接口将自动恢复。</string>
++    <string name="dual_usb_conflict_ok">知道了</string>
+ </resources>
+diff --git a/core/res/res/values-zh-rTW/cr_strings.xml b/core/res/res/values-zh-rTW/cr_strings.xml
+index 13a18590b..3507c54de 100644
+--- a/core/res/res/values-zh-rTW/cr_strings.xml
++++ b/core/res/res/values-zh-rTW/cr_strings.xml
+@@ -18,4 +18,9 @@
+     <string name="volume_dialog_ringer_guidance_normal">來電與通知將發出鈴聲</string>
+     <!-- GameSpace -->
+     <string name="gamespace_new_game_added"><xliff:g id="name" example="MyApp">%s</xliff:g> 已加入 GameSpace</string>
++
++    <!-- Dual USB-C data conflict dialog -->
++    <string name="dual_usb_conflict_title">雙 USB 連接埠衝突</string>
++    <string name="dual_usb_conflict_message">兩個 USB-C 連接埠同時連接資料裝置時，僅長邊連接埠可傳輸資料；拔除長邊裝置後，短邊連接埠將自動恢復。</string>
++    <string name="dual_usb_conflict_ok">知道了</string>
+ </resources>
 diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
-index 34ad88470e82f564b9e5890a103b33cc642ccbfd..35052589eb69cb4454599cd772d20601a5e8d3ff 100644
+index 34ad88470..35052589e 100644
 --- a/core/res/res/values/config.xml
 +++ b/core/res/res/values/config.xml
 @@ -660,6 +660,12 @@
@@ -77,8 +119,36 @@ index 34ad88470e82f564b9e5890a103b33cc642ccbfd..35052589eb69cb4454599cd772d20601
      <!-- The device states (supplied by DeviceStateManager) that should be treated as open by the
           device fold controller. Default is empty. -->
      <integer-array name="config_openDeviceStates">
+diff --git a/core/res/res/values/cr_strings.xml b/core/res/res/values/cr_strings.xml
+index 209648a84..bd2009f3b 100644
+--- a/core/res/res/values/cr_strings.xml
++++ b/core/res/res/values/cr_strings.xml
+@@ -22,4 +22,9 @@
+ 
+     <!-- GameSpace -->
+     <string name="gamespace_new_game_added"><xliff:g id="name" example="MyApp">%s</xliff:g> added to GameSpace</string>
++
++    <!-- Dual USB-C data conflict dialog -->
++    <string name="dual_usb_conflict_title">Dual USB port conflict</string>
++    <string name="dual_usb_conflict_message">When data devices are connected to both USB-C ports, only the long-edge port transfers data. Unplug the long-edge device and the short-edge port will resume automatically.</string>
++    <string name="dual_usb_conflict_ok">Got it</string>
+ </resources>
+diff --git a/core/res/res/values/cr_symbols.xml b/core/res/res/values/cr_symbols.xml
+index 1119ae01b..aadf7a3f4 100644
+--- a/core/res/res/values/cr_symbols.xml
++++ b/core/res/res/values/cr_symbols.xml
+@@ -79,4 +79,9 @@
+ 
+     <!-- Vibrator service -->
+     <java-symbol type="array" name="config_textureTickVibePattern" />
++
++    <!-- Dual USB-C data conflict dialog -->
++    <java-symbol type="string" name="dual_usb_conflict_title" />
++    <java-symbol type="string" name="dual_usb_conflict_message" />
++    <java-symbol type="string" name="dual_usb_conflict_ok" />
+ </resources>
 diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
-index 45defb6ee5eaa36ac17c41f5e51d36caabf7c4fc..a5f45ccdf49b3afea0de08ffa7eae0b0b2b4db36 100644
+index 45defb6ee..a5f45ccdf 100644
 --- a/core/res/res/values/symbols.xml
 +++ b/core/res/res/values/symbols.xml
 @@ -1875,6 +1875,7 @@
@@ -90,7 +160,7 @@ index 45defb6ee5eaa36ac17c41f5e51d36caabf7c4fc..a5f45ccdf49b3afea0de08ffa7eae0b0
    <java-symbol type="bool" name="config_lockUiMode" />
    <java-symbol type="bool" name="config_reverseDefaultRotation" />
 diff --git a/packages/SystemUI/res/values-sw600dp-land/dimens.xml b/packages/SystemUI/res/values-sw600dp-land/dimens.xml
-index 055c3a641d1b0714d20519aac5639c9dbcddc35e..1306294e7a469979593d3f10910df6b24e7a2c71 100644
+index 055c3a641..1306294e7 100644
 --- a/packages/SystemUI/res/values-sw600dp-land/dimens.xml
 +++ b/packages/SystemUI/res/values-sw600dp-land/dimens.xml
 @@ -47,7 +47,7 @@
@@ -103,7 +173,7 @@ index 055c3a641d1b0714d20519aac5639c9dbcddc35e..1306294e7a469979593d3f10910df6b2
      <dimen name="lockscreen_shade_media_transition_distance">129.28dp</dimen>
      <dimen name="lockscreen_shade_scrim_transition_distance">80dp</dimen>
 diff --git a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt b/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt
-index 966c2a112e65e2a33c91e00526c16255269750cf..a6a17a5a2cc7a9a5e063a1a884ea07d8a886855f 100644
+index 966c2a112..a6a17a5a2 100644
 --- a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt
 +++ b/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt
 @@ -26,15 +26,15 @@ data class SliderHapticFeedbackConfig(
@@ -128,7 +198,7 @@ index 966c2a112e65e2a33c91e00526c16255269750cf..a6a17a5a2cc7a9a5e063a1a884ea07d8
      val numberOfLowTicks: Int = 5,
      /** Maximum velocity allowed for vibration scaling. This is not expected to change. */
 diff --git a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackProvider.kt b/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackProvider.kt
-index 3d091c6c84a1b6498b3e2001850e72b243443d54..812b755d42da49da906c971c13c59f2ded86dc1b 100644
+index 3d091c6c8..812b755d4 100644
 --- a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackProvider.kt
 +++ b/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackProvider.kt
 @@ -65,7 +65,7 @@ class SliderHapticFeedbackProvider(
@@ -164,7 +234,7 @@ index 3d091c6c84a1b6498b3e2001850e72b243443d54..812b755d42da49da906c971c13c59f2d
          }
      }
 diff --git a/services/core/java/com/android/server/clipboard/ClipboardService.java b/services/core/java/com/android/server/clipboard/ClipboardService.java
-index bc32fb18d07253bea9946977cae6207dbb0b799d..b0d683fe71337afe4ddd589aad7734d753f49886 100644
+index bc32fb18d..b0d683fe7 100644
 --- a/services/core/java/com/android/server/clipboard/ClipboardService.java
 +++ b/services/core/java/com/android/server/clipboard/ClipboardService.java
 @@ -1366,7 +1366,8 @@ public class ClipboardService extends SystemService {
@@ -218,7 +288,7 @@ index bc32fb18d07253bea9946977cae6207dbb0b799d..b0d683fe71337afe4ddd589aad7734d7
          }
          if (mContentCaptureInternal != null
 diff --git a/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java b/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java
-index 1b850b32d8ba577fb6f170838aa8626d1636248a..68f0d247ca9394aff5f19254940b7ca8aebfb8ac 100644
+index 1b850b32d..68f0d247c 100644
 --- a/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java
 +++ b/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java
 @@ -83,9 +83,9 @@ public class LockSettingsStrongAuth {
@@ -234,7 +304,7 @@ index 1b850b32d8ba577fb6f170838aa8626d1636248a..68f0d247ca9394aff5f19254940b7ca8
      private final RemoteCallbackList<IStrongAuthTracker> mTrackers = new RemoteCallbackList<>();
      @VisibleForTesting
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index e6314397d80015c954cfa6bb19cd49d37f709834..8b96c4570a48a3e3914b457590e04e27ba2e900f 100644
+index e6314397d..8b96c4570 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
 @@ -636,6 +636,83 @@ public class PhoneWindowManager implements WindowManagerPolicy {
@@ -616,7 +686,7 @@ index e6314397d80015c954cfa6bb19cd49d37f709834..8b96c4570a48a3e3914b457590e04e27
              case KeyEvent.KEYCODE_F24:
                  if (!enableNew25q2Keycodes()) {
 diff --git a/services/core/java/com/android/server/wm/DisplayContent.java b/services/core/java/com/android/server/wm/DisplayContent.java
-index 535bdf6fdb0a651f4a48139b02287142c9d2fcc6..6b97ad36ed6fdb3330d7c66399cba56a56266e6c 100644
+index 535bdf6fd..6b97ad36e 100644
 --- a/services/core/java/com/android/server/wm/DisplayContent.java
 +++ b/services/core/java/com/android/server/wm/DisplayContent.java
 @@ -4370,6 +4370,33 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
@@ -675,8 +745,129 @@ index 535bdf6fdb0a651f4a48139b02287142c9d2fcc6..6b97ad36ed6fdb3330d7c66399cba56a
          }
          if (refreshImeSecureFlag(getPendingTransaction())) {
              mWmService.requestTraversal();
+diff --git a/services/core/java/com/android/server/wm/GameStateDispatcher.java b/services/core/java/com/android/server/wm/GameStateDispatcher.java
+index 967ceb084..36b82e947 100644
+--- a/services/core/java/com/android/server/wm/GameStateDispatcher.java
++++ b/services/core/java/com/android/server/wm/GameStateDispatcher.java
+@@ -20,14 +20,13 @@ import android.app.IActivityManager;
+ import android.content.ComponentName;
+ import android.content.Context;
+ import android.content.Intent;
+-import android.os.BatteryManager;
+ import android.os.RemoteException;
+ import android.os.SystemProperties;
+ import android.os.UserHandle;
+ import android.provider.Settings;
+ import android.util.Slog;
+ 
+-import lineageos.health.HealthInterface;
++import com.android.server.power.KirbyChargingController;
+ 
+ class GameStateDispatcher {
+     private static final String TAG = "GameStateDispatcher";
+@@ -39,18 +38,12 @@ class GameStateDispatcher {
+     private static final String ACTION_GAME_START = "game_start";
+     private static final String EXTRA_PACKAGE_NAME = "package_name";
+     private static final String KEY_GAMING_MODE_ACTIVE = "ax_gaming_mode_active";
+-    private static final String KEY_BYPASS_CHARGE_ENABLED = "bypass_charge_enabled";
+     private static final String KEY_POWER_MODE_PERF_BY_USER = "power_mode_perf_by_user";
+     private static final String KEY_POWER_MODE_PERF = "persist.sys.power_mode_perf";
+-    private static final int DEFAULT_CHARGE_LIMIT = 100;
+ 
+     private final Context mContext;
+     private final IActivityManager mActivityManager;
+ 
+-    private int mChargeControlLimit = DEFAULT_CHARGE_LIMIT;
+-    private boolean mWasChargingControlEnabled;
+-    private boolean mBypassChargeActive;
+-
+     GameStateDispatcher(Context context) {
+         mContext = context;
+         mActivityManager = ActivityManager.getService();
+@@ -60,7 +53,7 @@ class GameStateDispatcher {
+         Settings.Secure.putIntForUser(mContext.getContentResolver(), KEY_GAMING_MODE_ACTIVE,
+                 active ? 1 : 0, UserHandle.USER_CURRENT);
+         updateGameSession(active, packageName);
+-        updateBypassCharge(active);
++        KirbyChargingController.notifyGameStateChanged(active, packageName);
+     }
+ 
+     void boostGame(boolean enable) {
+@@ -110,72 +103,4 @@ class GameStateDispatcher {
+             Slog.w(TAG, "Failed to stop GameSpace session", e);
+         }
+     }
+-
+-    private void updateBypassCharge(boolean active) {
+-        if (active) {
+-            if (!bypassChargeEnabled()) {
+-                return;
+-            }
+-            mChargeControlLimit = getChargingLimit();
+-            setBypassActive(true);
+-            setSmartChargeLevel(batteryLevel());
+-            mBypassChargeActive = true;
+-            return;
+-        }
+-
+-        if (!mBypassChargeActive) {
+-            return;
+-        }
+-        setBypassActive(false);
+-        setSmartChargeLevel(mChargeControlLimit);
+-        mBypassChargeActive = false;
+-    }
+-
+-    private boolean bypassChargeEnabled() {
+-        return Settings.System.getIntForUser(mContext.getContentResolver(),
+-                KEY_BYPASS_CHARGE_ENABLED, 0, UserHandle.USER_CURRENT) == 1;
+-    }
+-
+-    private int getChargingLimit() {
+-        try {
+-            final HealthInterface health = HealthInterface.getInstance(mContext);
+-            mWasChargingControlEnabled = health.getEnabled();
+-            if (mWasChargingControlEnabled) {
+-                return health.getLimit();
+-            }
+-        } catch (Exception e) {
+-            Slog.w(TAG, "Failed to get charging limit", e);
+-        }
+-        return DEFAULT_CHARGE_LIMIT;
+-    }
+-
+-    private int batteryLevel() {
+-        final BatteryManager batteryManager = mContext.getSystemService(BatteryManager.class);
+-        if (batteryManager == null) {
+-            return -1;
+-        }
+-        return batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+-    }
+-
+-    private void setSmartChargeLevel(int value) {
+-        if (value < 0) {
+-            return;
+-        }
+-        try {
+-            final HealthInterface health = HealthInterface.getInstance(mContext);
+-            health.setMode(HealthInterface.MODE_LIMIT);
+-            health.setLimit(value);
+-        } catch (Exception e) {
+-            Slog.w(TAG, "Failed to set charging limit", e);
+-        }
+-    }
+-
+-    private void setBypassActive(boolean value) {
+-        try {
+-            final HealthInterface health = HealthInterface.getInstance(mContext);
+-            health.setEnabled(value || mWasChargingControlEnabled);
+-        } catch (Exception e) {
+-            Slog.w(TAG, "Failed to set charging bypass", e);
+-        }
+-    }
+ }
 diff --git a/services/core/java/com/android/server/wm/ImeInsetsSourceProvider.java b/services/core/java/com/android/server/wm/ImeInsetsSourceProvider.java
-index 3ecc4aa63041fc659ddabf01b259ad25059d9af6..88d2cf6ba9daf653c0e0dc5d913649e187d099c0 100644
+index 3ecc4aa63..88d2cf6ba 100644
 --- a/services/core/java/com/android/server/wm/ImeInsetsSourceProvider.java
 +++ b/services/core/java/com/android/server/wm/ImeInsetsSourceProvider.java
 @@ -374,6 +374,9 @@ final class ImeInsetsSourceProvider extends InsetsSourceProvider {
@@ -706,7 +897,7 @@ index 3ecc4aa63041fc659ddabf01b259ad25059d9af6..88d2cf6ba9daf653c0e0dc5d913649e1
              ImeTracker.forLogging().onProgress(finalStatsToken,
                      ImeTracker.PHASE_WM_POSTING_CHANGED_IME_VISIBILITY);
 diff --git a/services/core/java/com/android/server/wm/RootWindowContainer.java b/services/core/java/com/android/server/wm/RootWindowContainer.java
-index 930e1d173963a037b735190a3cbe6a8109e3de58..073de5b051a33c559bf5054a960ac686935fc4e1 100644
+index 930e1d173..073de5b05 100644
 --- a/services/core/java/com/android/server/wm/RootWindowContainer.java
 +++ b/services/core/java/com/android/server/wm/RootWindowContainer.java
 @@ -1334,6 +1334,12 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
@@ -745,7 +936,7 @@ index 930e1d173963a037b735190a3cbe6a8109e3de58..073de5b051a33c559bf5054a960ac686
       * This resolves the home activity info.
       *
 diff --git a/services/core/java/com/android/server/wm/WindowManagerService.java b/services/core/java/com/android/server/wm/WindowManagerService.java
-index b6393802aa3a05a51ea618747e5ec183e7ebb73b..79e6cfb4ce58bddfa518dada11b8c7ccb66093be 100644
+index b6393802a..79e6cfb4c 100644
 --- a/services/core/java/com/android/server/wm/WindowManagerService.java
 +++ b/services/core/java/com/android/server/wm/WindowManagerService.java
 @@ -8452,16 +8452,35 @@ public class WindowManagerService extends IWindowManager.Stub
@@ -786,8 +977,31 @@ index b6393802aa3a05a51ea618747e5ec183e7ebb73b..79e6cfb4ce58bddfa518dada11b8c7cc
                          }
                      }
                  }
+diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
+index 5350a112a..549367330 100644
+--- a/services/java/com/android/server/SystemServer.java
++++ b/services/java/com/android/server/SystemServer.java
+@@ -243,6 +243,7 @@ import com.android.server.policy.AppOpsPolicy;
+ import com.android.server.policy.PermissionPolicyService;
+ import com.android.server.policy.PhoneWindowManager;
+ import com.android.server.policy.role.RoleServicePlatformHelperImpl;
++import com.android.server.power.KirbyChargingController;
+ import com.android.server.power.PowerManagerService;
+ import com.android.server.power.ShutdownThread;
+ import com.android.server.power.hint.HintManagerService;
+@@ -1492,6 +1493,10 @@ public final class SystemServer implements Dumpable {
+         mSystemServiceManager.startService(BatteryService.class);
+         t.traceEnd();
+ 
++        t.traceBegin("StartKirbyChargingController");
++        mSystemServiceManager.startService(KirbyChargingController.class);
++        t.traceEnd();
++
+         // Tracks application usage stats.
+         t.traceBegin("StartUsageService");
+         mSystemServiceManager.startService(UsageStatsService.class);
 diff --git a/services/tests/mockingservicestests/src/com/android/server/crashrecovery/Android.bp b/services/tests/mockingservicestests/src/com/android/server/crashrecovery/Android.bp
-index 16adf8f8c7fed9dabdd13a5376df6c70bb41efc5..57cf2363ead374adb0ff7bdb6d5a54bbd65d4992 100644
+index 16adf8f8c..57cf2363e 100644
 --- a/services/tests/mockingservicestests/src/com/android/server/crashrecovery/Android.bp
 +++ b/services/tests/mockingservicestests/src/com/android/server/crashrecovery/Android.bp
 @@ -59,7 +59,7 @@ android_test {
@@ -800,7 +1014,7 @@ index 16adf8f8c7fed9dabdd13a5376df6c70bb41efc5..57cf2363ead374adb0ff7bdb6d5a54bb
      // Test coverage system runs on different devices. Need to
      // compile for all architecture.
 diff --git a/services/tests/mockingservicestests/src/com/android/server/rollback/Android.bp b/services/tests/mockingservicestests/src/com/android/server/rollback/Android.bp
-index 7c02370ef75889a9c66f8b9f0e9dcb30efe53587..eca426380181cccd68239b919ff65125ccf8ced9 100644
+index 7c02370ef..eca426380 100644
 --- a/services/tests/mockingservicestests/src/com/android/server/rollback/Android.bp
 +++ b/services/tests/mockingservicestests/src/com/android/server/rollback/Android.bp
 @@ -57,7 +57,7 @@ android_test {
@@ -813,7 +1027,7 @@ index 7c02370ef75889a9c66f8b9f0e9dcb30efe53587..eca426380181cccd68239b919ff65125
      // Test coverage system runs on different devices. Need to
      // compile for all architecture.
 diff --git a/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java b/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java
-index 2ee9305b93bc1055a5ca5dbf0745f49cca0c986d..d0e215357a353ded93252812020617764de2559f 100644
+index 2ee9305b9..d0e215357 100644
 --- a/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java
 +++ b/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java
 @@ -82,6 +82,7 @@ import android.os.RemoteException;
@@ -872,8 +1086,38 @@ index 2ee9305b93bc1055a5ca5dbf0745f49cca0c986d..d0e215357a353ded9325281202061776
      /**
       * Tests that home activities won't be started before booting when display added.
       */
+diff --git a/services/usb/java/com/android/server/usb/UsbService.java b/services/usb/java/com/android/server/usb/UsbService.java
+index 8a724d255..306740332 100644
+--- a/services/usb/java/com/android/server/usb/UsbService.java
++++ b/services/usb/java/com/android/server/usb/UsbService.java
+@@ -163,6 +163,7 @@ public class UsbService extends IUsbManager.Stub {
+     private UsbDeviceManager mDeviceManager;
+     private UsbHostManager mHostManager;
+     private UsbPortManager mPortManager;
++    private DualUsbConflictNotifier mDualUsbConflictNotifier;
+     private Usb4Manager mUsb4Manager;
+     private final UsbAlsaManager mAlsaManager;
+     private KeyguardManager.KeyguardLockedStateListener mKeyguardLockedStateListener;
+@@ -223,6 +224,7 @@ public class UsbService extends IUsbManager.Stub {
+         if (mHostManager != null || mDeviceManager != null) {
+             mPortManager = new UsbPortManager(context);
+         }
++        mDualUsbConflictNotifier = new DualUsbConflictNotifier(context);
+ 
+         onSwitchUser(UserHandle.USER_SYSTEM);
+ 
+@@ -348,6 +350,9 @@ public class UsbService extends IUsbManager.Stub {
+         if (mPortManager != null) {
+             mPortManager.systemReady();
+         }
++        if (mDualUsbConflictNotifier != null) {
++            mDualUsbConflictNotifier.systemReady();
++        }
+ 
+         if (com.android.server.usb.flags.Flags.enableUsb4()
+                 || com.android.server.usb.flags.Flags.enableUsbAuthorization()) {
 diff --git a/tests/PackageWatchdog/Android.bp b/tests/PackageWatchdog/Android.bp
-index 61d4e02d6da8a91b7b964645334466eaf3186a24..b3d04a6a5a6404be80a7148c8c7460261a7d67b1 100644
+index 61d4e02d6..b3d04a6a5 100644
 --- a/tests/PackageWatchdog/Android.bp
 +++ b/tests/PackageWatchdog/Android.bp
 @@ -56,7 +56,7 @@ android_test {

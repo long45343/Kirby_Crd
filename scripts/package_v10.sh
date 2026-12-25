@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package no_ksu and/or sukisu variants from one R12 build and an extracted pkgbase.
+# Package no_ksu and/or sukisu variants from one R13 build and an extracted pkgbase.
 set -euo pipefail
 
 DRY_RUN=0
@@ -78,14 +78,14 @@ case "$FORMAT_MODE" in
 esac
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-BUNDLE="$REPO_ROOT/.local/srcbundle_R12_20261223"
+BUNDLE="$REPO_ROOT/.local/srcbundle_R13_20261226"
 SPLICE_PY="$REPO_ROOT/scripts/splice_ota_variant.py"
 MARK_BUNDLED_PY="$REPO_ROOT/scripts/mark_ksu_bundled.py"
 AUDIT_JS="$REPO_ROOT/scripts/avb-audit.js"
 TOP=${1:-$HOME/crdroid12}
 PKGBASE=${2:-$REPO_ROOT/.local/fastboot_9008_template}
 OUTDIR=${3:-}
-VERSION=${4:-R12_$(date +%Y%m%d)}
+VERSION=${4:-R13_$(date +%Y%m%d)}
 WORK=${KIRBY_PACKAGE_WORK:-}
 FLOOR=1770249600
 EXPECT_PUBKEY_TOP="2597c218aae470a130f61162feaae70afd97f011"
@@ -144,8 +144,8 @@ fi
 
 TOP=$(cd "$TOP" && pwd) || fail "invalid source tree"
 WORKROOT="$TOP/_work"
-OUTDIR=${OUTDIR:-$WORKROOT/out_R12_packaged}
-WORK=${WORK:-$WORKROOT/package_R12_work}
+OUTDIR=${OUTDIR:-$WORKROOT/out_R13_packaged}
+WORK=${WORK:-$WORKROOT/package_R13_work}
 OUT="$TOP/out/target/product/kirby"
 TF="$OUT/obj/PACKAGING/target_files_intermediates/lineage_kirby-target_files"
 IMG="$TF/IMAGES"

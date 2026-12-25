@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory
+        android:key="cat_game_power"
+        android:title="@string/cat_game_power">
+
+        <com.lenovo.kirby.legionparts.ui.BypassPrimarySwitchPreference
+            android:key="entry_bypass_primary"
+            android:title="@string/bypass_title"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="cat_game_defaults"
+        android:title="@string/cat_game_defaults">
+
+        <ListPreference
+            android:key="pref_default_perf"
+            android:title="@string/default_perf_title"
+            android:entries="@array/perf_entries"
+            android:entryValues="@array/perf_values"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_default_touch"
+            android:title="@string/default_touch_title"
+            android:summary="@string/default_touch_summary"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="pref_default_edge"
+            android:title="@string/default_edge_title"
+            android:entries="@array/edge_entries"
+            android:entryValues="@array/edge_values"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="cat_game_experience"
+        android:title="@string/cat_game_experience">
+
+        <Preference
+            android:key="entry_game_overlay"
+            android:title="@string/game_overlay_title"
+            android:summary="@string/game_overlay_summary" />
+
+        <Preference
+            android:key="entry_game_dnd"
+            android:title="@string/game_dnd_title"
+            android:summary="@string/game_dnd_summary" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="cat_game_library"
+        android:title="@string/cat_game_library" />
+</PreferenceScreen>

@@ -1,5 +1,5 @@
 diff --git a/quickstep/res/layout/overview_actions_container.xml b/quickstep/res/layout/overview_actions_container.xml
-index bef0e9d538a020d4e9530926ebf06d6c84427afb..8c45783c8b0de9551e4594434e0f4839563dd160 100644
+index bef0e9d..8c45783 100644
 --- a/quickstep/res/layout/overview_actions_container.xml
 +++ b/quickstep/res/layout/overview_actions_container.xml
 @@ -47,6 +47,15 @@
@@ -18,8 +18,19 @@ index bef0e9d538a020d4e9530926ebf06d6c84427afb..8c45783c8b0de9551e4594434e0f4839
          <Button
              android:id="@+id/action_lens"
              android:layout_width="wrap_content"
+diff --git a/quickstep/res/values-ru/strings.xml b/quickstep/res/values-ru/strings.xml
+index 88c55f8..3bdb543 100644
+--- a/quickstep/res/values-ru/strings.xml
++++ b/quickstep/res/values-ru/strings.xml
+@@ -175,4 +175,6 @@
+     <string name="nudge_a11y_title" msgid="2126529303123687912">"Напоминание"</string>
+     <string name="nudge_a11y_close" msgid="4513937143817625570">"Закрыть"</string>
+     <string name="nudge_a11y_image" msgid="117910310515857252">"Изображение напоминания"</string>
++    <string name="swipe_up_freeform_keep_hint">Тяните выше для окна</string>
++    <string name="swipe_up_freeform_hint">Отпустите для открытия в окне</string>
+ </resources>
 diff --git a/quickstep/res/values-zh-rCN/strings.xml b/quickstep/res/values-zh-rCN/strings.xml
-index 8139c51b729cf9d6a124fe4256e273121e1dad70..6300719bab72dbf55f9d35ee9b4c6830b0cd98a9 100644
+index 8139c51..6300719 100644
 --- a/quickstep/res/values-zh-rCN/strings.xml
 +++ b/quickstep/res/values-zh-rCN/strings.xml
 @@ -175,4 +175,6 @@
@@ -30,7 +41,7 @@ index 8139c51b729cf9d6a124fe4256e273121e1dad70..6300719bab72dbf55f9d35ee9b4c6830
 +    <string name="swipe_up_freeform_hint">松手进入小窗</string>
  </resources>
 diff --git a/quickstep/res/values/strings.xml b/quickstep/res/values/strings.xml
-index 9dc892b0dc3086fb0d2483f7d0d910d77bf5540b..93dcfa825839175d549b2d0a55394f720c9fa27b 100644
+index 9dc892b..93dcfa8 100644
 --- a/quickstep/res/values/strings.xml
 +++ b/quickstep/res/values/strings.xml
 @@ -408,4 +408,6 @@
@@ -41,7 +52,7 @@ index 9dc892b0dc3086fb0d2483f7d0d910d77bf5540b..93dcfa825839175d549b2d0a55394f72
 +    <string name="swipe_up_freeform_hint">Release for floating window</string>
  </resources>
 diff --git a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java b/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
-index e5fc37640a28495d1ded8b3fdb8b3f29324d6e0d..5febf4b445c76b30b154264dc671506453d84bec 100644
+index e5fc376..5febf4b 100644
 --- a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
 +++ b/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
 @@ -182,7 +182,7 @@ public class OverviewState extends LauncherState {
@@ -54,7 +65,7 @@ index e5fc37640a28495d1ded8b3fdb8b3f29324d6e0d..5febf4b445c76b30b154264dc6715064
  
      @Override
 diff --git a/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java b/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
-index 29fcd001f080377b8a6a6256846f792c3d3a813a..b584d0ca3b3277b8eb03caa541e2b861de68f3fa 100644
+index 29fcd00..b584d0c 100644
 --- a/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
 +++ b/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
 @@ -73,6 +73,35 @@ import android.animation.AnimatorListenerAdapter;
@@ -1101,7 +1112,7 @@ index 29fcd001f080377b8a6a6256846f792c3d3a813a..b584d0ca3b3277b8eb03caa541e2b861
          if (msdlFeedback()) {
              mMSDLPlayerWrapper.playToken(MSDLToken.SWIPE_THRESHOLD_INDICATOR);
 diff --git a/quickstep/src/com/android/quickstep/BaseContainerInterface.java b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
-index 5733c6980590aab551791e28e607876619938b63..802a7ac916267e16bcbd1c0696bc0b60f57f46b0 100644
+index 5733c69..802a7ac 100644
 --- a/quickstep/src/com/android/quickstep/BaseContainerInterface.java
 +++ b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
 @@ -377,7 +377,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
@@ -1123,7 +1134,7 @@ index 5733c6980590aab551791e28e607876619938b63..802a7ac916267e16bcbd1c0696bc0b60
          if (!isGridOnlyOverview) {
              float maxScale = context.getResources().getFloat(R.dimen.overview_modal_max_scale);
 diff --git a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
-index 2b7bf1989c683f12f8f668c424cb26b768414b50..9bb75207bae380dc8e032ce656a5fdcb6c7a6fdc 100644
+index 2b7bf19..9bb7520 100644
 --- a/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
 +++ b/quickstep/src/com/android/quickstep/TaskOverlayFactory.java
 @@ -39,6 +39,7 @@ import com.android.launcher3.R;
@@ -1169,7 +1180,7 @@ index 2b7bf1989c683f12f8f668c424cb26b768414b50..9bb75207bae380dc8e032ce656a5fdcb
          void onSaveAppPair();
  
 diff --git a/quickstep/src/com/android/quickstep/fallback/RecentsState.kt b/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
-index 6ca14f51a6d99fe48e276045ef571061aa05a886..6a554ef7ec4bedbd77c10e27834bb6614cd43839 100644
+index 6ca14f5..6a554ef 100644
 --- a/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
 +++ b/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
 @@ -105,7 +105,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
@@ -1182,7 +1193,7 @@ index 6ca14f51a6d99fe48e276045ef571061aa05a886..6a554ef7ec4bedbd77c10e27834bb661
      override fun showTaskThumbnailSplash() = hasFlag(FLAG_TASK_THUMBNAIL_SPLASH)
  
 diff --git a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java b/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
-index f4b99d40058a5ab1d61b1d170c5d50d3b5bde8a1..f993965ec8fa7af08e7beb6926a3eb7931f5261c 100644
+index f4b99d4..f993965 100644
 --- a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
 +++ b/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
 @@ -157,7 +157,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
@@ -1204,7 +1215,7 @@ index f4b99d40058a5ab1d61b1d170c5d50d3b5bde8a1..f993965ec8fa7af08e7beb6926a3eb79
              carouselScale.value = mCarouselTaskSize.width() / (float) mFullTaskSize.width();
          }
 diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
-index f1875c17a31788d2e9f2b410ff9901d4cf9e514a..1a5f85ee2a225b8bf080f9566baa4ac7d522e87a 100644
+index f1875c1..1a5f85e 100644
 --- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
 +++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
 @@ -229,6 +229,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
@@ -1270,7 +1281,7 @@ index f1875c17a31788d2e9f2b410ff9901d4cf9e514a..1a5f85ee2a225b8bf080f9566baa4ac7
  
      /**
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
-index 64906fad1965451300efe74c048395ab2e470199..ac2ab283449f54df644afdaf4288c704b28207ca 100644
+index 64906fa..ac2ab28 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsView.java
 +++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
 @@ -1262,6 +1262,8 @@ public abstract class RecentsView<
@@ -1368,7 +1379,7 @@ index 64906fad1965451300efe74c048395ab2e470199..ac2ab283449f54df644afdaf4288c704
          int childCount = Math.min(mPageScrolls.length, getChildCount());
          for (int i = 0; i < childCount; i++) {
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt b/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
-index 890ba666165530b0ad2afe7c17c5679c92d59480..3694e7cf0cdb10cdfde771350fc5c0be7e9461ab 100644
+index 890ba66..3694e7c 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
 +++ b/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
 @@ -562,7 +562,7 @@ class RecentsViewUtils(private val recentsView: RecentsView<*, *>) : DesktopVisi
@@ -1381,7 +1392,7 @@ index 890ba666165530b0ad2afe7c17c5679c92d59480..3694e7cf0cdb10cdfde771350fc5c0be
              return
          }
 diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
-index 4dbab4549788be21dfe5ed905f820e90402bcf68..12b1d1ab75cd1ac35adc8932047afe18e4021354 100644
+index 4dbab45..12b1d1a 100644
 --- a/quickstep/src/com/android/quickstep/views/TaskView.kt
 +++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
 @@ -165,7 +165,7 @@ constructor(
@@ -1411,8 +1422,21 @@ index 4dbab4549788be21dfe5ed905f820e90402bcf68..12b1d1ab75cd1ac35adc8932047afe18
              val boxWidth: Int
              val boxHeight: Int
  
+diff --git a/res/values-ru-rRU/cr_strings.xml b/res/values-ru-rRU/cr_strings.xml
+index 2baec56..64a7d65 100644
+--- a/res/values-ru-rRU/cr_strings.xml
++++ b/res/values-ru-rRU/cr_strings.xml
+@@ -457,4 +457,8 @@
+     <string name="app_info_custom_icon_title">Свой значок</string>
+     <string name="app_info_custom_icon_summary">Выбор любого значка из любого набора значков</string>
+     <string name="icon_picker_search_hint">Поиск значков</string>
++
++    <!-- Single-row recents -->
++    <string name="recents_single_row_title">Недавние в один ряд</string>
++    <string name="recents_single_row_summary">Использовать горизонтальную ленту вместо сетки в 2 ряда на планшетах</string>
+ </resources>
 diff --git a/res/values-zh-rCN/cr_strings.xml b/res/values-zh-rCN/cr_strings.xml
-index 4a66af50075deb78d8b2ed1a52a1e1e8cff1b926..d2a3daaf1cdb90d7238b646dc04f612cbd561783 100644
+index 4a66af5..d2a3daa 100644
 --- a/res/values-zh-rCN/cr_strings.xml
 +++ b/res/values-zh-rCN/cr_strings.xml
 @@ -442,6 +442,8 @@
@@ -1425,7 +1449,7 @@ index 4a66af50075deb78d8b2ed1a52a1e1e8cff1b926..d2a3daaf1cdb90d7238b646dc04f612c
      <string name="rename_app_label">重命名</string>
      <string name="rename_app_title">输入应用名称</string>
 diff --git a/res/values/cr_strings.xml b/res/values/cr_strings.xml
-index 488a4ff9c76efd964fe81356f957d54d48cd4d80..10741142e95c54b786a9973dd280e4a6ee8ba50d 100644
+index 488a4ff..1074114 100644
 --- a/res/values/cr_strings.xml
 +++ b/res/values/cr_strings.xml
 @@ -505,6 +505,8 @@
@@ -1438,7 +1462,7 @@ index 488a4ff9c76efd964fe81356f957d54d48cd4d80..10741142e95c54b786a9973dd280e4a6
      <!-- Rename app shortcut -->
      <string name="rename_app_label">Rename</string>
 diff --git a/res/xml/launcher_recents_preferences.xml b/res/xml/launcher_recents_preferences.xml
-index 7ad30ba1b35db141dee4be8f083c88ab548ca7c5..56928d33a16c253777c73b3a9923b8876aace37a 100644
+index 7ad30ba..56928d3 100644
 --- a/res/xml/launcher_recents_preferences.xml
 +++ b/res/xml/launcher_recents_preferences.xml
 @@ -23,6 +23,14 @@
@@ -1457,7 +1481,7 @@ index 7ad30ba1b35db141dee4be8f083c88ab548ca7c5..56928d33a16c253777c73b3a9923b887
              android:key="pref_recents_scroll_vibrate"
              android:title="@string/recents_scroll_vibrate_title"
 diff --git a/src/com/android/launcher3/DeviceProfile.java b/src/com/android/launcher3/DeviceProfile.java
-index 25ed69e5653d953ab0b51854ca00f41acd01b827..a81e534827fedca45fa6109e201be720a28c8a20 100644
+index 25ed69e..a81e534 100644
 --- a/src/com/android/launcher3/DeviceProfile.java
 +++ b/src/com/android/launcher3/DeviceProfile.java
 @@ -616,6 +616,20 @@ public class DeviceProfile {
@@ -1491,7 +1515,7 @@ index 25ed69e5653d953ab0b51854ca00f41acd01b827..a81e534827fedca45fa6109e201be720
                  : (overviewProfile.getActionsTopMarginPx() + overviewProfile.getActionsHeight());
          return overviewActionsSpace + memInfoHeight + getOverviewActionsClaimedSpaceBelow();
 diff --git a/src/com/android/launcher3/LauncherPrefs.kt b/src/com/android/launcher3/LauncherPrefs.kt
-index 8da22d08650b81ef583d1107ff0cee06dbf91b9f..4755e8d9af131b7955d067a629023ea905bea130 100644
+index 8da22d0..4755e8d 100644
 --- a/src/com/android/launcher3/LauncherPrefs.kt
 +++ b/src/com/android/launcher3/LauncherPrefs.kt
 @@ -297,6 +297,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
@@ -1503,7 +1527,7 @@ index 8da22d08650b81ef583d1107ff0cee06dbf91b9f..4755e8d9af131b7955d067a629023ea9
          @JvmField val SEARCH_RADIUS_SIZE = backedUpItem("pref_search_radius_size", 100)
          @JvmField val SERAPHIX_HOLDER_ID = backedUpItem("pref_seraphix_holder_id", -1)
 diff --git a/src/com/android/launcher3/Utilities.java b/src/com/android/launcher3/Utilities.java
-index 84e369e4a6f32fe8d0a84615431949e2c45efca6..02914ab64238ed7f1ce29f536192335dd3569d67 100644
+index 84e369e..02914ab 100644
 --- a/src/com/android/launcher3/Utilities.java
 +++ b/src/com/android/launcher3/Utilities.java
 @@ -68,6 +68,8 @@ import android.os.DeadObjectException;
@@ -1573,7 +1597,7 @@ index 84e369e4a6f32fe8d0a84615431949e2c45efca6..02914ab64238ed7f1ce29f536192335d
      }
  
 diff --git a/src/com/android/launcher3/settings/SettingsRecents.java b/src/com/android/launcher3/settings/SettingsRecents.java
-index 47e1c92097ffc45e4d5b3f007812f046796289e1..06ceb721ff592095f9ae2e34bb9720b462a4848f 100644
+index 47e1c92..06ceb72 100644
 --- a/src/com/android/launcher3/settings/SettingsRecents.java
 +++ b/src/com/android/launcher3/settings/SettingsRecents.java
 @@ -76,6 +76,7 @@ public class SettingsRecents extends CollapsingToolbarBaseActivity

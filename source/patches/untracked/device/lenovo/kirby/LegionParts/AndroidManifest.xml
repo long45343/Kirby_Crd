@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.lenovo.kirby.legionparts"
+    android:sharedUserId="android.uid.system">
+
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <application
+        android:label="@string/legion_pad_title"
+        android:icon="@drawable/ic_legion_pad"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SubSettingsBase.Expressive"
+        android:enableOnBackInvokedCallback="true">
+
+        <activity
+            android:name=".LegionPartsActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:label="@string/legion_pad_title">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".tiles.BypassChargingTileService"
+            android:icon="@drawable/ic_tile_bypass"
+            android:label="@string/tile_bypass_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.OutdoorHbmTileService"
+            android:icon="@drawable/ic_tile_hbm"
+            android:label="@string/tile_hbm_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.PerformanceModeTileService"
+            android:icon="@drawable/ic_tile_perf"
+            android:label="@string/tile_perf_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+    </application>
+</manifest>

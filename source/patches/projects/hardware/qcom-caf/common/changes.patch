@@ -1,5 +1,5 @@
 diff --git a/Android.bp b/Android.bp
-index a45aa86fa4c79f54e7dd6b8c65641786558f9eec..863149438ac28d962ff3b900f205bf358c8e9caa 100644
+index a45aa86..8631494 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -5,32 +5,32 @@

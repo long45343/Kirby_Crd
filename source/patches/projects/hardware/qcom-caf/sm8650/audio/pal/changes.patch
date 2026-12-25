@@ -1,5 +1,5 @@
 diff --git a/Android.bp b/Android.bp
-index 5fa0468d056b47c2f91835c659a284903744c4cb..c7405eb0a4eaf64674239c8cf4f01ce938ec9a5e 100644
+index 5fa0468..c7405eb 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -123,7 +123,7 @@ cc_library_shared {
@@ -20,7 +20,7 @@ index 5fa0468d056b47c2f91835c659a284903744c4cb..c7405eb0a4eaf64674239c8cf4f01ce9
          "libvui_dmgr_headers",
      ] + select(soong_config_variable("qtiaudio", "feature_ar_memlogger"), {
 diff --git a/peripheral_utils/Android.bp b/peripheral_utils/Android.bp
-index 8b3e99874b2be5ab1df7ecef17db21cf044c5ac7..12c402253c7dec18f03407cef7d3045605245cd4 100644
+index 8b3e998..12c4022 100644
 --- a/peripheral_utils/Android.bp
 +++ b/peripheral_utils/Android.bp
 @@ -7,4 +7,5 @@ cc_library_headers {

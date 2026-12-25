@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="freeform_menu_hangup">Свернуть</string>
+    <string name="freeform_menu_fullscreen">Макс.</string>
+    <string name="freeform_menu_close">Закрыть</string>
+    <string name="freeform_hint_pull_max">Потяните вниз для полного экрана</string>
+    <string name="freeform_hint_release_max">Отпустите для полного экрана</string>
+    <string name="freeform_hint_push_close">Смахните вверх, чтобы закрыть</string>
+    <string name="freeform_hint_release_close">Отпустите, чтобы закрыть</string>
+</resources>

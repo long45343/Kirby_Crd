@@ -1,5 +1,5 @@
 diff --git a/cc/cc.go b/cc/cc.go
-index a9bbec3b8546ee2b12440f428eb36b9c938f8cc3..fb8391a47aa92cc5a925340ee0eca3e9976ec30f 100644
+index a9bbec3..fb8391a 100644
 --- a/cc/cc.go
 +++ b/cc/cc.go
 @@ -3242,16 +3242,20 @@ func (c *Module) DepsMutator(actx android.BottomUpMutatorContext) {

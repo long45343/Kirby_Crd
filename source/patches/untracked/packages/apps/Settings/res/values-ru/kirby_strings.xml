@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="legion_pad_settings_title">Legion Pad</string>
+    <string name="legion_pad_settings_summary">Игры, батарея, экран и стилус</string>
+    <string name="kirby_battery_care_title">Забота о батарее и две ячейки</string>
+    <string name="kirby_battery_care_summary">Состояние FG1/FG2 и лимит заряда</string>
+    <string name="kirby_bypass_charging_title">Обходная зарядка в играх</string>
+    <string name="kirby_bypass_charging_summary">Прямое питание от адаптера во время игры</string>
+</resources>

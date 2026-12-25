@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create a clean crDroid 16 tree from the bundled R12 pinned manifest.
+# Create a clean crDroid 16 tree from the bundled R13 pinned manifest.
 set -euo pipefail
 
 DRY_RUN=0
@@ -10,7 +10,7 @@ fi
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 TOP=${1:-$HOME/crdroid12}
-BUNDLE=${2:-$REPO_ROOT/.local/srcbundle_R12_20261223}
+BUNDLE=${2:-$REPO_ROOT/.local/srcbundle_R13_20261226}
 JOBS=${JOBS:-$(nproc)}
 
 fail() {
@@ -34,8 +34,8 @@ projects = [p for p in root.iter('project') if (p.get('path') or p.get('name'))]
 non_sha = [p.get('path') or p.get('name') for p in projects
            if not __import__('re').fullmatch(r'[0-9a-f]{40}', p.get('revision', ''))]
 if len(projects) != 1185 or non_sha:
-    raise SystemExit(f'invalid R12 manifest: projects={len(projects)}, non_sha={non_sha[:10]}')
-print('R12 manifest: 1185 projects, all revisions are full commit IDs')
+    raise SystemExit(f'invalid R13 manifest: projects={len(projects)}, non_sha={non_sha[:10]}')
+print('R13 manifest: 1185 projects, all revisions are full commit IDs')
 PY
 
 bash "$BUNDLE/apply.sh" --self-check
@@ -57,7 +57,7 @@ PY
 
 mkdir -p "$TOP"
 TOP=$(cd "$TOP" && pwd)
-MANIFEST_REPO="$TOP/.r12-manifest"
+MANIFEST_REPO="$TOP/.r13-manifest"
 mkdir -p "$MANIFEST_REPO"
 
 python3 - "$BUNDLE/manifest-pinned.xml" "$MANIFEST_REPO/default.xml" <<'PY'
@@ -75,10 +75,10 @@ ET.indent(tree, space='  ')
 tree.write(dst, encoding='utf-8', xml_declaration=True)
 PY
 
-git init -q -b R12 "$MANIFEST_REPO"
+git init -q -b R13 "$MANIFEST_REPO"
 git -C "$MANIFEST_REPO" add default.xml
-git -C "$MANIFEST_REPO" -c user.name='kirby-R12' -c user.email='kirby-R12@localhost' \
-  commit -q -m 'Pin crDroid Kirby R12 sources'
+git -C "$MANIFEST_REPO" -c user.name='kirby-R13' -c user.email='kirby-R13@localhost' \
+  commit -q -m 'Pin crDroid Kirby R13 sources'
 MANIFEST_URI=$(python3 - "$MANIFEST_REPO" <<'PY'
 import pathlib, sys
 print(pathlib.Path(sys.argv[1]).resolve().as_uri())
@@ -86,9 +86,9 @@ PY
 )
 
 cd "$TOP"
-repo init -u "$MANIFEST_URI" -b R12 --git-lfs
+repo init -u "$MANIFEST_URI" -b R13 --git-lfs
 repo sync -c -j"$JOBS" --no-tags --no-clone-bundle --fail-fast
 
 bash "$BUNDLE/apply.sh" "$TOP"
-printf '\nR12 source preparation completed: %s\n' "$TOP"
+printf '\nR13 source preparation completed: %s\n' "$TOP"
 printf 'Next: bash %s/scripts/build_v10.sh %s\n' "$REPO_ROOT" "$TOP"

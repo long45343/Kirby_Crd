@@ -1,5 +1,5 @@
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index ba85c5fc21e263b02b04a5b4397cc819267de748..ff8343b4eda4fc299a787bd9a719b8a473c6031a 100644
+index ba85c5f..7afb765 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -40,8 +40,6 @@
@@ -11,8 +11,17 @@ index ba85c5fc21e263b02b04a5b4397cc819267de748..ff8343b4eda4fc299a787bd9a719b8a4
      <uses-permission android:name="android.permission.DELETE_CACHE_FILES" />
      <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
      <uses-permission android:name="android.permission.READ_CALL_LOG" />
+@@ -62,7 +60,7 @@
+             android:exported="true">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+-                <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.DEFAULT" />
+             </intent-filter>
+         </activity>
+ 
 diff --git a/app/src/main/java/io/chaldeaprjkt/gamespace/GameSpace.kt b/app/src/main/java/io/chaldeaprjkt/gamespace/GameSpace.kt
-index a5ecb84fbbeb39b897d5e524401f9d79a5780edd..1deebf8334a0d56728be5b85fcadcdffde5faf9f 100644
+index a5ecb84..1deebf8 100644
 --- a/app/src/main/java/io/chaldeaprjkt/gamespace/GameSpace.kt
 +++ b/app/src/main/java/io/chaldeaprjkt/gamespace/GameSpace.kt
 @@ -17,6 +17,7 @@
@@ -35,11 +44,211 @@ index a5ecb84fbbeb39b897d5e524401f9d79a5780edd..1deebf8334a0d56728be5b85fcadcdff
 +        }
      }
  }
+diff --git a/app/src/main/java/io/chaldeaprjkt/gamespace/data/AppSettings.kt b/app/src/main/java/io/chaldeaprjkt/gamespace/data/AppSettings.kt
+index 9b832d9..fa9e45e 100644
+--- a/app/src/main/java/io/chaldeaprjkt/gamespace/data/AppSettings.kt
++++ b/app/src/main/java/io/chaldeaprjkt/gamespace/data/AppSettings.kt
+@@ -19,6 +19,7 @@ package io.chaldeaprjkt.gamespace.data
+ 
+ import android.app.Service
+ import android.content.Context
++import android.os.UserHandle
+ import android.provider.Settings
+ import android.view.WindowManager
+ import androidx.preference.PreferenceManager
+@@ -29,8 +30,45 @@ import javax.inject.Inject
+ class AppSettings @Inject constructor(private val context: Context) {
+ 
+     private val db by lazy { PreferenceManager.getDefaultSharedPreferences(context) }
++    private val resolver by lazy { context.contentResolver }
+     private val wm by lazy { context.getSystemService(Service.WINDOW_SERVICE) as WindowManager }
+ 
++    private fun getSharedBool(secureKey: String, prefKey: String, defaultValue: Boolean): Boolean {
++        val raw = Settings.Secure.getIntForUser(resolver, secureKey, -1, UserHandle.USER_CURRENT)
++        if (raw == 0) return false
++        if (raw == 1) return true
++        return db.getBoolean(prefKey, defaultValue)
++    }
++
++    private fun setSharedBool(secureKey: String, prefKey: String, value: Boolean) {
++        db.edit().putBoolean(prefKey, value).apply()
++        Settings.Secure.putIntForUser(
++            resolver, secureKey, if (value) 1 else 0, UserHandle.USER_CURRENT
++        )
++    }
++
++    private fun getSharedInt(secureKey: String, prefKey: String, defaultValue: Int): Int {
++        val raw = Settings.Secure.getIntForUser(resolver, secureKey, -1, UserHandle.USER_CURRENT)
++        if (raw != -1) return raw
++        return db.getInt(prefKey, defaultValue)
++    }
++
++    private fun setSharedInt(secureKey: String, prefKey: String, value: Int) {
++        db.edit().putInt(prefKey, value).apply()
++        Settings.Secure.putIntForUser(resolver, secureKey, value, UserHandle.USER_CURRENT)
++    }
++
++    private fun getSharedIntStr(secureKey: String, prefKey: String, defaultValue: Int): Int {
++        val raw = Settings.Secure.getIntForUser(resolver, secureKey, -1, UserHandle.USER_CURRENT)
++        if (raw != -1) return raw
++        return db.getString(prefKey, defaultValue.toString())?.toIntOrNull() ?: defaultValue
++    }
++
++    private fun setSharedIntStr(secureKey: String, prefKey: String, value: Int) {
++        db.edit().putString(prefKey, value.toString()).apply()
++        Settings.Secure.putIntForUser(resolver, secureKey, value, UserHandle.USER_CURRENT)
++    }
++
+     var x
+         get() = db.getInt("offset_x", wm.maximumWindowMetrics.bounds.width() / 2)
+         set(point) = db.edit().putInt("offset_x", point).apply()
+@@ -40,28 +78,28 @@ class AppSettings @Inject constructor(private val context: Context) {
+         set(point) = db.edit().putInt("offset_y", point).apply()
+ 
+     var showFps
+-        get() = db.getBoolean("show_fps", false)
+-        set(point) = db.edit().putBoolean("show_fps", point).apply()
++        get() = getSharedBool(SECURE_SHOW_FPS, "show_fps", false)
++        set(point) = setSharedBool(SECURE_SHOW_FPS, "show_fps", point)
+ 
+     var noAutoBrightness
+-        get() = db.getBoolean(KEY_AUTO_BRIGHTNESS_DISABLE, true)
+-        set(it) = db.edit().putBoolean(KEY_AUTO_BRIGHTNESS_DISABLE, it).apply()
++        get() = getSharedBool(SECURE_NO_AUTO_BRIGHTNESS, KEY_AUTO_BRIGHTNESS_DISABLE, true)
++        set(it) = setSharedBool(SECURE_NO_AUTO_BRIGHTNESS, KEY_AUTO_BRIGHTNESS_DISABLE, it)
+ 
+     var noThreeScreenshot
+-        get() = db.getBoolean(KEY_3SCREENSHOT_DISABLE, false)
+-        set(it) = db.edit().putBoolean(KEY_3SCREENSHOT_DISABLE, it).apply()
++        get() = getSharedBool(SECURE_NO_THREE_SCREENSHOT, KEY_3SCREENSHOT_DISABLE, false)
++        set(it) = setSharedBool(SECURE_NO_THREE_SCREENSHOT, KEY_3SCREENSHOT_DISABLE, it)
+ 
+     var danmakuNotification
+-        get() = db.getBoolean(KEY_DANMAKU_NOTIFICATION_MODE, true)
+-        set(value) = db.edit().putBoolean(KEY_DANMAKU_NOTIFICATION_MODE, value).apply()
++        get() = getSharedBool(SECURE_DANMAKU, KEY_DANMAKU_NOTIFICATION_MODE, true)
++        set(value) = setSharedBool(SECURE_DANMAKU, KEY_DANMAKU_NOTIFICATION_MODE, value)
+ 
+     var callsMode: Int
+-        get() = db.getString(KEY_CALLS_MODE, "0")?.toIntOrNull() ?: 0
+-        set(value) = db.edit().putString(KEY_CALLS_MODE, value.toString()).apply()
++        get() = getSharedIntStr(SECURE_CALLS_MODE, KEY_CALLS_MODE, 0)
++        set(value) = setSharedIntStr(SECURE_CALLS_MODE, KEY_CALLS_MODE, value)
+ 
+     var ringerMode: Int
+-        get() = db.getString(KEY_RINGER_MODE, "3")?.toIntOrNull() ?: 3
+-        set(value) = db.edit().putString(KEY_RINGER_MODE, value.toString()).apply()
++        get() = getSharedIntStr(SECURE_RINGER_MODE, KEY_RINGER_MODE, 3)
++        set(value) = setSharedIntStr(SECURE_RINGER_MODE, KEY_RINGER_MODE, value)
+ 
+     var menuOpacity: Int
+         get() = db.getInt(KEY_MENU_OPACITY, 100)
+@@ -71,14 +109,18 @@ class AppSettings @Inject constructor(private val context: Context) {
+         get() = db.getString(KEY_TILE_ORDER, null)?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
+         set(value) = db.edit().putString(KEY_TILE_ORDER, value.joinToString(",")).apply()
+ 
++    var kirbyTilesSeeded: Boolean
++        get() = db.getBoolean(KEY_KIRBY_TILES_SEEDED, false)
++        set(value) = db.edit().putBoolean(KEY_KIRBY_TILES_SEEDED, value).apply()
++
+     var brightnessEnabled: Boolean
+-        get() = db.getBoolean(KEY_BRIGHTNESS_ENABLED, true)
+-        set(value) = db.edit().putBoolean(KEY_BRIGHTNESS_ENABLED, value).apply()
++        get() = getSharedBool(SECURE_BRIGHTNESS_BAR, KEY_BRIGHTNESS_ENABLED, true)
++        set(value) = setSharedBool(SECURE_BRIGHTNESS_BAR, KEY_BRIGHTNESS_ENABLED, value)
+ 
+     var fpsGraphEnabled: Boolean
+-        get() = db.getBoolean(KEY_FPS_GRAPH_ENABLED, true)
+-        set(value) = db.edit().putBoolean(KEY_FPS_GRAPH_ENABLED, value).apply()
+-        
++        get() = getSharedBool(SECURE_FPS_GRAPH, KEY_FPS_GRAPH_ENABLED, true)
++        set(value) = setSharedBool(SECURE_FPS_GRAPH, KEY_FPS_GRAPH_ENABLED, value)
++
+     var quickStartApps: String
+         get() = db.getString(KEY_QUICK_START_APPS, "") ?: ""
+         set(value) = db.edit().putString(KEY_QUICK_START_APPS, value).apply()
+@@ -88,20 +130,20 @@ class AppSettings @Inject constructor(private val context: Context) {
+         set(point) = db.edit().putBoolean(KEY_CALL_OVERLAY_ENABLED, point).apply()
+ 
+     var iconIdleAlpha: Int
+-        get() = db.getInt(KEY_ICON_IDLE_ALPHA, 25)
+-        set(value) = db.edit().putInt(KEY_ICON_IDLE_ALPHA, value).apply()
++        get() = getSharedInt(SECURE_ICON_IDLE_ALPHA, KEY_ICON_IDLE_ALPHA, 25)
++        set(value) = setSharedInt(SECURE_ICON_IDLE_ALPHA, KEY_ICON_IDLE_ALPHA, value)
+ 
+     var autoDnd: Boolean
+-        get() = db.getBoolean(KEY_AUTO_DND, false)
+-        set(value) = db.edit().putBoolean(KEY_AUTO_DND, value).apply()
++        get() = getSharedBool(SECURE_AUTO_DND, KEY_AUTO_DND, false)
++        set(value) = setSharedBool(SECURE_AUTO_DND, KEY_AUTO_DND, value)
+ 
+     var lockGesture
+         get() = db.getBoolean(KEY_LOCK_GESTURE, false)
+         set(value) = db.edit().putBoolean(KEY_LOCK_GESTURE, value).apply()
+ 
+     var stayAwake
+-        get() = db.getBoolean(KEY_STAY_AWAKE, false)
+-        set(value) = db.edit().putBoolean(KEY_STAY_AWAKE, value).apply()
++        get() = getSharedBool(SECURE_STAY_AWAKE, KEY_STAY_AWAKE, false)
++        set(value) = setSharedBool(SECURE_STAY_AWAKE, KEY_STAY_AWAKE, value)
+ 
+     var noPulseBassHaptics
+         get() = db.getBoolean(KEY_PULSE_BASS_DISABLE, true)
+@@ -117,6 +159,7 @@ class AppSettings @Inject constructor(private val context: Context) {
+         const val KEY_LOCK_GESTURE = "gamespace_lock_gesture"
+         const val KEY_MENU_OPACITY = "gamespace_menu_opacity"
+         const val KEY_TILE_ORDER = "tile_order"
++        const val KEY_KIRBY_TILES_SEEDED = "kirby_tiles_seeded_v1"
+         const val KEY_BRIGHTNESS_ENABLED = "brightness_enabled"
+         const val KEY_FPS_GRAPH_ENABLED = "fps_graph_enabled"
+         const val KEY_QUICK_START_APPS = "quick_start_apps"
+@@ -124,5 +167,17 @@ class AppSettings @Inject constructor(private val context: Context) {
+         const val KEY_ICON_IDLE_ALPHA = "gamespace_icon_idle_alpha"
+         const val KEY_AUTO_DND = "gamespace_auto_dnd"
+         const val KEY_PULSE_BASS_DISABLE = "gamespace_pulse_bass_haptics_disabled"
++
++        const val SECURE_AUTO_DND = "kirby_gs_auto_dnd"
++        const val SECURE_DANMAKU = "kirby_gs_danmaku"
++        const val SECURE_NO_AUTO_BRIGHTNESS = "kirby_gs_no_auto_brightness"
++        const val SECURE_NO_THREE_SCREENSHOT = "kirby_gs_no_three_screenshot"
++        const val SECURE_STAY_AWAKE = "kirby_gs_stay_awake"
++        const val SECURE_SHOW_FPS = "kirby_gs_show_fps"
++        const val SECURE_BRIGHTNESS_BAR = "kirby_gs_brightness_bar"
++        const val SECURE_FPS_GRAPH = "kirby_gs_fps_graph"
++        const val SECURE_CALLS_MODE = "kirby_gs_calls_mode"
++        const val SECURE_RINGER_MODE = "kirby_gs_ringer_mode"
++        const val SECURE_ICON_IDLE_ALPHA = "kirby_gs_icon_idle_alpha"
+     }
+ }
 diff --git a/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/SessionService.kt b/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/SessionService.kt
-index 1a018062b00811e1a59856235165b3c9807332d1..6eaba3ec533d02a5d2ab9a209b088c31c6c572c7 100644
+index 1a01806..9ba1c3d 100644
 --- a/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/SessionService.kt
 +++ b/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/SessionService.kt
-@@ -153,6 +153,7 @@ class SessionService : Hilt_SessionService() {
+@@ -27,11 +27,14 @@ import android.content.res.Configuration
+ import android.os.Handler
+ import android.os.IBinder
+ import android.os.Looper
++import android.os.UserHandle
++import android.provider.Settings
+ import android.util.Log
+ import android.view.WindowManager
+ import com.android.axion.platform.AxPlatformClient
+ import dagger.hilt.android.AndroidEntryPoint
+ import com.google.gson.Gson
++import org.json.JSONObject
+ import io.chaldeaprjkt.gamespace.data.AppSettings
+ import io.chaldeaprjkt.gamespace.data.GameSession
+ import io.chaldeaprjkt.gamespace.data.SystemSettings
+@@ -143,7 +146,7 @@ class SessionService : Hilt_SessionService() {
+         
+         applyGameModeConfig(packageName)
+         
+-        applyAutoDnd()
++        applyAutoDnd(packageName)
+ 
+         sidebar.onGameStart(packageName)
+ 
+@@ -153,6 +156,7 @@ class SessionService : Hilt_SessionService() {
      private fun stopGameSession() {
          Log.i(TAG, "Stopping game session")
  
@@ -47,16 +256,325 @@ index 1a018062b00811e1a59856235165b3c9807332d1..6eaba3ec533d02a5d2ab9a209b088c31
          sidebar.onGameLeave()
          session.unregister()
          callListener.destroy()
-@@ -185,6 +186,7 @@ class SessionService : Hilt_SessionService() {
-         val preferred = userGame?.mode ?: GameModeUtils.defaultPreferredMode
+@@ -161,8 +165,26 @@ class SessionService : Hilt_SessionService() {
+         currentPackage = null
+     }
+ 
+-    private fun applyAutoDnd() {
+-        if (!appSettings.autoDnd) return
++    private fun getPerGameOverride(packageName: String, field: String): String {
++        val raw = Settings.Secure.getStringForUser(
++            contentResolver, KEY_PER_APP_CONFIG, UserHandle.USER_CURRENT
++        ) ?: return "follow"
++        if (raw.isEmpty()) return "follow"
++        return try {
++            JSONObject(raw).optJSONObject(packageName)?.optString(field, "follow") ?: "follow"
++        } catch (_: Exception) {
++            "follow"
++        }
++    }
++
++    private fun applyAutoDnd(packageName: String) {
++        val perDnd = getPerGameOverride(packageName, "dnd")
++        val shouldEnable = when (perDnd) {
++            "on" -> true
++            "off" -> false
++            else -> appSettings.autoDnd
++        }
++        if (!shouldEnable) return
+         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+         val currentFilter = nm.currentInterruptionFilter
+         if (currentFilter == NotificationManager.INTERRUPTION_FILTER_ALL ||
+@@ -182,9 +204,15 @@ class SessionService : Hilt_SessionService() {
+ 
+     private fun applyGameModeConfig(app: String) {
+         val userGame = settings.userGames.firstOrNull { it.packageName == app }
+-        val preferred = userGame?.mode ?: GameModeUtils.defaultPreferredMode
++        val perPerf = getPerGameOverride(app, "perf").toIntOrNull()
++        val defaultPerf = Settings.Secure.getIntForUser(
++            contentResolver, KEY_DEFAULT_PERF, GameManager.GAME_MODE_PERFORMANCE,
++            UserHandle.USER_CURRENT
++        )
++        val preferred = perPerf ?: userGame?.mode ?: defaultPerf
          
          gameModeUtils.activeGame = userGame
 +        gameModeUtils.applyHardwareGameMode(preferred)
          
          val availableModes = gameManager.getAvailableGameModes(app)
          if (availableModes.contains(preferred)) {
+@@ -207,5 +235,7 @@ class SessionService : Hilt_SessionService() {
+         const val TAG = "SessionService"
+         const val ACTION_START = "game_start"
+         const val EXTRA_PACKAGE_NAME = "package_name"
++        const val KEY_PER_APP_CONFIG = "kirby_game_per_app_config"
++        const val KEY_DEFAULT_PERF = "kirby_game_default_perf"
+     }
+ }
+diff --git a/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/tiles/TileRepository.kt b/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/tiles/TileRepository.kt
+index 2b99f04..fd4c591 100644
+--- a/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/tiles/TileRepository.kt
++++ b/app/src/main/java/io/chaldeaprjkt/gamespace/gamebar/tiles/TileRepository.kt
+@@ -17,7 +17,13 @@ package io.chaldeaprjkt.gamespace.gamebar.tiles
+ 
+ import android.app.ActivityManager
+ import android.content.Context
++import android.content.ComponentName
+ import android.content.Intent
++import android.database.ContentObserver
++import android.net.Uri
++import android.os.Handler
++import android.os.Looper
++import android.os.UserHandle
+ import android.os.Bundle
+ import android.os.SystemProperties
+ import android.provider.Settings
+@@ -34,6 +40,7 @@ import io.chaldeaprjkt.gamespace.R
+ import io.chaldeaprjkt.gamespace.data.AppSettings
+ import io.chaldeaprjkt.gamespace.data.SystemSettings
+ import javax.inject.Inject
++import org.json.JSONObject
+ import javax.inject.Singleton
+ 
+ interface TileAction {
+@@ -126,9 +133,71 @@ class TileRepository @Inject constructor(
+ 
+     val isBrightnessVisible: MutableState<Boolean> = mutableStateOf(appSettings.brightnessEnabled)
+     val isFpsGraphVisible: MutableState<Boolean> = mutableStateOf(appSettings.fpsGraphEnabled)
++
++    private val kirbyBypassState = mutableStateOf(false)
++    private val kirbyGameTouchState = mutableStateOf(false)
++    private val kirbyHandler = Handler(Looper.getMainLooper())
++    private var kirbyObserver: ContentObserver? = null
++
++    private fun isKirbyBypassActive(): Boolean {
++        val resolver = context.contentResolver
++        val reason = Settings.Secure.getStringForUser(
++            resolver, KEY_CHARGING_REASON, UserHandle.USER_CURRENT
++        )
++        if (reason == "bypass_game" || reason == "bypass_manual") return true
++        val manual = Settings.Secure.getIntForUser(
++            resolver, KEY_BYPASS_MANUAL, 0, UserHandle.USER_CURRENT
++        ) == 1
++        val override = Settings.Secure.getIntForUser(
++            resolver, KEY_BYPASS_GAME_OVERRIDE, -1, UserHandle.USER_CURRENT
++        )
++        return manual || override == 1
++    }
++
++    private fun isKirbyGameTouchActive(): Boolean {
++        val resolver = context.contentResolver
++        val override = Settings.Secure.getIntForUser(
++            resolver, KEY_GAME_IN_SESSION_TOUCH, -1, UserHandle.USER_CURRENT
++        )
++        if (override >= 0) return override > 0
++        val defaultTouch = Settings.Secure.getIntForUser(
++            resolver, KEY_GAME_DEFAULT_TOUCH, 1, UserHandle.USER_CURRENT
++        )
++        return defaultTouch > 0
++    }
++
++    private fun refreshKirbyStates() {
++        kirbyBypassState.value = isKirbyBypassActive()
++        kirbyGameTouchState.value = isKirbyGameTouchActive()
++    }
++
+     fun init(platform: AxPlatformClient) {
+         this.platform = platform
+ 
++        refreshKirbyStates()
++        if (kirbyObserver == null) {
++            val observer = object : ContentObserver(kirbyHandler) {
++                override fun onChange(selfChange: Boolean, uri: Uri?) {
++                    refreshKirbyStates()
++                }
++            }
++            kirbyObserver = observer
++            val resolver = context.contentResolver
++            listOf(
++                KEY_CHARGING_EFFECTIVE,
++                KEY_CHARGING_REASON,
++                KEY_BYPASS_MANUAL,
++                KEY_BYPASS_GAME_OVERRIDE,
++                KEY_GAME_IN_SESSION_TOUCH,
++                KEY_GAME_DEFAULT_TOUCH,
++                KEY_GAME_PER_APP_CONFIG,
++            ).forEach { key ->
++                resolver.registerContentObserver(
++                    Settings.Secure.getUriFor(key), false, observer, UserHandle.USER_ALL
++                )
++            }
++        }
++
+         defaultTiles = buildDefaultTiles()
+ 
+         platform.addListener(platformListener)
+@@ -154,6 +223,10 @@ class TileRepository @Inject constructor(
+     }
+ 
+     fun dispose() {
++        kirbyObserver?.let {
++            context.contentResolver.unregisterContentObserver(it)
++            kirbyObserver = null
++        }
+         platform.removeListener(platformListener)
+     }
+ 
+@@ -173,11 +246,18 @@ class TileRepository @Inject constructor(
+ 
+     private fun loadTileOrder(): List<String> {
+         val savedOrder = appSettings.tileOrder
+-        return if (savedOrder.isNotEmpty()) {
+-            savedOrder.filter { id -> defaultTiles.any { it.id == id } }
+-        } else {
+-            defaultTiles.map { it.id }
++        if (savedOrder.isEmpty()) {
++            appSettings.kirbyTilesSeeded = true
++            return defaultTiles.map { it.id }
++        }
++        val filtered = savedOrder.filter { id -> defaultTiles.any { it.id == id } }.toMutableList()
++        if (!appSettings.kirbyTilesSeeded) {
++            if (!filtered.contains(TILE_KIRBY_BYPASS)) filtered.add(0, TILE_KIRBY_BYPASS)
++            if (!filtered.contains(TILE_KIRBY_GAME_TOUCH)) filtered.add(1, TILE_KIRBY_GAME_TOUCH)
++            appSettings.tileOrder = filtered
++            appSettings.kirbyTilesSeeded = true
+         }
++        return filtered
+     }
+ 
+     private fun clearBackgroundProcesses() {
+@@ -219,6 +299,54 @@ class TileRepository @Inject constructor(
+     private fun buildDefaultTiles(): List<TileAction> = buildList {
+         platformTiles.clear()
+ 
++        add(
++            ToggleableTile(
++                id = TILE_KIRBY_BYPASS,
++                label = context.getString(R.string.tile_kirby_bypass),
++                icon = R.drawable.materialsymbols_ic_battery_charging_full_rounded_filled,
++                state = kirbyBypassState,
++                setter = { enable ->
++                    val resolver = context.contentResolver
++                    if (enable) {
++                        Settings.Secure.putIntForUser(
++                            resolver, KEY_BYPASS_GAME_OVERRIDE, 1, UserHandle.USER_CURRENT
++                        )
++                    } else {
++                        Settings.Secure.putIntForUser(
++                            resolver, KEY_BYPASS_GAME_OVERRIDE, 0, UserHandle.USER_CURRENT
++                        )
++                        if (Settings.Secure.getIntForUser(
++                                resolver, KEY_BYPASS_MANUAL, 0, UserHandle.USER_CURRENT
++                            ) == 1
++                        ) {
++                            Settings.Secure.putIntForUser(
++                                resolver, KEY_BYPASS_MANUAL, 0, UserHandle.USER_CURRENT
++                            )
++                        }
++                    }
++                    refreshKirbyStates()
++                }
++            )
++        )
++
++        add(
++            ToggleableTile(
++                id = TILE_KIRBY_GAME_TOUCH,
++                label = context.getString(R.string.tile_kirby_game_touch),
++                icon = R.drawable.materialsymbols_ic_touch_app_rounded_filled,
++                state = kirbyGameTouchState,
++                setter = { enable ->
++                    Settings.Secure.putIntForUser(
++                        context.contentResolver,
++                        KEY_GAME_IN_SESSION_TOUCH,
++                        if (enable) 1 else 0,
++                        UserHandle.USER_CURRENT,
++                    )
++                    refreshKirbyStates()
++                }
++            )
++        )
++
+         add(platformTile(
+             AxPlatformClient.FEATURE_WIFI,
+             R.drawable.materialsymbols_ic_wifi_rounded_filled,
+@@ -448,10 +576,21 @@ class TileRepository @Inject constructor(
+                 label = context.getString(R.string.tile_settings),
+                 icon = R.drawable.materialsymbols_ic_settings_rounded_filled,
+                 action = {
+-                    val intent = Intent(Settings.ACTION_SETTINGS).apply {
++                    val intent = Intent(Intent.ACTION_MAIN).apply {
++                        component = ComponentName(
++                            "com.lenovo.kirby.legionparts",
++                            "com.lenovo.kirby.legionparts.LegionPartsActivity",
++                        )
++                        putExtra("extra_page", "gamespace")
+                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                     }
+-                    context.startActivity(intent)
++                    try {
++                        context.startActivity(intent)
++                    } catch (_: Exception) {
++                        context.startActivity(Intent(Settings.ACTION_SETTINGS).apply {
++                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
++                        })
++                    }
+                 }
+             )
+         )
+@@ -475,4 +614,16 @@ class TileRepository @Inject constructor(
+             )
+         }
+     }
++
++    companion object {
++        const val TILE_KIRBY_BYPASS = "kirby_bypass"
++        const val TILE_KIRBY_GAME_TOUCH = "kirby_game_touch"
++        const val KEY_CHARGING_EFFECTIVE = "kirby_charging_effective"
++        const val KEY_CHARGING_REASON = "kirby_charging_reason"
++        const val KEY_BYPASS_MANUAL = "kirby_bypass_manual"
++        const val KEY_BYPASS_GAME_OVERRIDE = "kirby_bypass_game_override"
++        const val KEY_GAME_IN_SESSION_TOUCH = "kirby_game_in_session_touch"
++        const val KEY_GAME_DEFAULT_TOUCH = "kirby_game_default_touch"
++        const val KEY_GAME_PER_APP_CONFIG = "kirby_game_per_app_config"
++    }
+ }
+diff --git a/app/src/main/java/io/chaldeaprjkt/gamespace/settings/SettingsActivity.kt b/app/src/main/java/io/chaldeaprjkt/gamespace/settings/SettingsActivity.kt
+index 9449320..c0edf1f 100644
+--- a/app/src/main/java/io/chaldeaprjkt/gamespace/settings/SettingsActivity.kt
++++ b/app/src/main/java/io/chaldeaprjkt/gamespace/settings/SettingsActivity.kt
+@@ -17,6 +17,8 @@
+  */
+ package io.chaldeaprjkt.gamespace.settings
+ 
++import android.content.ComponentName
++import android.content.Intent
+ import android.os.Bundle
+ import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity
+ import dagger.hilt.android.AndroidEntryPoint
+@@ -27,6 +29,21 @@ class SettingsActivity : Hilt_SettingsActivity() {
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+         if (savedInstanceState == null) {
++            try {
++                startActivity(
++                    Intent(Intent.ACTION_MAIN).apply {
++                        component = ComponentName(
++                            "com.lenovo.kirby.legionparts",
++                            "com.lenovo.kirby.legionparts.LegionPartsActivity",
++                        )
++                        putExtra("extra_page", "gamespace")
++                    }
++                )
++                finish()
++                return
++            } catch (_: Exception) {
++                // Fall back to legacy fragment if LegionParts is unavailable.
++            }
+             supportFragmentManager
+                 .beginTransaction()
+                 .replace(
 diff --git a/app/src/main/java/io/chaldeaprjkt/gamespace/utils/GameModeUtils.kt b/app/src/main/java/io/chaldeaprjkt/gamespace/utils/GameModeUtils.kt
-index 02317611a4ed8ed9e737c0136fa9d6f2c13d6b7b..101241c134a5b8089e0abe72e5d5e95307e6745d 100644
+index 0231761..101241c 100644
 --- a/app/src/main/java/io/chaldeaprjkt/gamespace/utils/GameModeUtils.kt
 +++ b/app/src/main/java/io/chaldeaprjkt/gamespace/utils/GameModeUtils.kt
 @@ -23,6 +23,8 @@ import android.content.pm.PackageManager
@@ -100,3 +618,37 @@ index 02317611a4ed8ed9e737c0136fa9d6f2c13d6b7b..101241c134a5b8089e0abe72e5d5e953
          const val defaultPreferredMode = GameManager.GAME_MODE_STANDARD
          const val ACTION_ANGLE_FOR_ANDROID = "android.app.action.ANGLE_FOR_ANDROID"
          private const val DRIVER_SELECTION_PACKAGES = "angle_gl_driver_selection_pkgs"
+diff --git a/app/src/main/res/values-ru-rRU/strings.xml b/app/src/main/res/values-ru-rRU/strings.xml
+index f033bc1..dde4952 100644
+--- a/app/src/main/res/values-ru-rRU/strings.xml
++++ b/app/src/main/res/values-ru-rRU/strings.xml
+@@ -151,4 +151,6 @@
+     <!-- Pulse bass haptics -->
+     <string name="pulse_bass_haptics_disabled_title">Отключить пульсирующую басовую вибрацию</string>
+     <string name="pulse_bass_haptics_disabled_summary">Автоматически отключать пульсирующую басовую вибрацию, если включена</string>
++    <string name="tile_kirby_bypass">Обходная зарядка</string>
++    <string name="tile_kirby_game_touch">Усиление касания</string>
+ </resources>
+diff --git a/app/src/main/res/values-zh-rCN/strings.xml b/app/src/main/res/values-zh-rCN/strings.xml
+index 9e10d30..1130cce 100644
+--- a/app/src/main/res/values-zh-rCN/strings.xml
++++ b/app/src/main/res/values-zh-rCN/strings.xml
+@@ -151,4 +151,6 @@
+     <!-- Pulse bass haptics -->
+     <string name="pulse_bass_haptics_disabled_title">禁用脉冲低音触觉</string>
+     <string name="pulse_bass_haptics_disabled_summary">如果启用，则自动禁用脉冲低音触觉反馈</string>
++    <string name="tile_kirby_bypass">旁路供电</string>
++    <string name="tile_kirby_game_touch">触控增强</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 7f1c84f..785e6d7 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -176,4 +176,6 @@
+     <!-- Pulse bass haptics -->
+     <string name="pulse_bass_haptics_disabled_title">Disable pulse bass haptics</string>
+     <string name="pulse_bass_haptics_disabled_summary">Automatically disable pulse bass haptics if enabled</string>
+- </resources>
++     <string name="tile_kirby_bypass">Bypass Charging</string>
++    <string name="tile_kirby_game_touch">Touch Boost</string>
++</resources>

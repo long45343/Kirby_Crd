@@ -18,6 +18,7 @@ packages/apps/GameSpace	patches/projects/packages/apps/GameSpace/changes.patch
 packages/apps/Glimpse	patches/projects/packages/apps/Glimpse/changes.patch
 packages/apps/LMOFreeform	patches/projects/packages/apps/LMOFreeform/changes.patch
 packages/apps/Launcher3	patches/projects/packages/apps/Launcher3/changes.patch
+packages/apps/Settings	patches/projects/packages/apps/Settings/changes.patch
 packages/apps/SetupWizard	patches/projects/packages/apps/SetupWizard/changes.patch
 packages/apps/crDroidSettings	patches/projects/packages/apps/crDroidSettings/changes.patch
 packages/modules/Bluetooth	patches/projects/packages/modules/Bluetooth/changes.patch

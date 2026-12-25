@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp"
+        android:background="@drawable/bg_dual_cell_outer">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/dual_cell_card_title"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:textColor="@color/settingslib_materialColorPrimary"
+            android:layout_marginBottom="12dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <!-- FG1 Cell -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:background="@drawable/bg_dual_cell_inner">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cell_fg1_label"
+                    android:textAppearance="?android:attr/textAppearanceSmall"
+                    android:textStyle="bold"
+                    android:textColor="@color/settingslib_materialColorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/fg1_soh"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="--%"
+                    android:textAppearance="?android:attr/textAppearanceLarge"
+                    android:textSize="26sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/settingslib_materialColorOnSurface" />
+
+                <TextView
+                    android:id="@+id/fg1_cycles"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="--"
+                    android:textAppearance="?android:attr/textAppearanceSmall"
+                    android:textColor="@color/settingslib_materialColorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/fg1_vt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="--"
+                    android:textAppearance="?android:attr/textAppearanceSmall"
+                    android:textColor="@color/settingslib_materialColorOnSurfaceVariant" />
+            </LinearLayout>
+
+            <!-- FG2 Cell -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:background="@drawable/bg_dual_cell_inner">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cell_fg2_label"
+                    android:textAppearance="?android:attr/textAppearanceSmall"
+                    android:textStyle="bold"
+                    android:textColor="@color/settingslib_materialColorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/fg2_soh"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="--%"
+                    android:textAppearance="?android:attr/textAppearanceLarge"
+                    android:textSize="26sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/settingslib_materialColorOnSurface" />
+
+                <TextView
+                    android:id="@+id/fg2_cycles"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="--"
+                    android:textAppearance="?android:attr/textAppearanceSmall"
+                    android:textColor="@color/settingslib_materialColorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/fg2_vt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="--"
+                    android:textAppearance="?android:attr/textAppearanceSmall"
+                    android:textColor="@color/settingslib_materialColorOnSurfaceVariant" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/charging_status_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/charging_state_normal"
+                android:textAppearance="?android:attr/textAppearanceMedium"
+                android:textSize="14sp"
+                android:textColor="@color/settingslib_materialColorOnSurface" />
+
+            <TextView
+                android:id="@+id/charging_power_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="--"
+                android:textAppearance="?android:attr/textAppearanceSmall"
+                android:textStyle="bold"
+                android:textSize="14sp"
+                android:textColor="@color/settingslib_materialColorPrimary" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

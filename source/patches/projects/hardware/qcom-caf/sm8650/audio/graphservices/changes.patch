@@ -1,5 +1,5 @@
 diff --git a/gsl/Android.bp b/gsl/Android.bp
-index baa484f15f3cebe6f7bd3bd563c061ec934f2678..4c24f43b140a5356a8faf92f2b9eb82447d3d3c9 100644
+index baa484f..4c24f43 100644
 --- a/gsl/Android.bp
 +++ b/gsl/Android.bp
 @@ -1,3 +1,16 @@

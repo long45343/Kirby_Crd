@@ -1,5 +1,5 @@
 diff --git a/service/ServiceWifiResources/res/values/config.xml b/service/ServiceWifiResources/res/values/config.xml
-index 4fa0c2427c25935c0c84f609c3e1fa2182c793ca..80e45c6d2672d09a352db3a51adac254918c4ae8 100644
+index 4fa0c24..80e45c6 100644
 --- a/service/ServiceWifiResources/res/values/config.xml
 +++ b/service/ServiceWifiResources/res/values/config.xml
 @@ -947,6 +947,14 @@
@@ -18,7 +18,7 @@ index 4fa0c2427c25935c0c84f609c3e1fa2182c793ca..80e45c6d2672d09a352db3a51adac254
           setting the bssid on the connection alone does not disable fw roaming on this chip) -->
      <bool translatable="false" name="config_wifiUseHalApiToDisableFwRoaming">false</bool>
 diff --git a/service/ServiceWifiResources/res/values/overlayable.xml b/service/ServiceWifiResources/res/values/overlayable.xml
-index fb5bf4b6f6854b1e77e3347589916796733745f4..252cddc0a2e6d89e1c844fd8d648b2cf064903e0 100644
+index fb5bf4b..252cddc 100644
 --- a/service/ServiceWifiResources/res/values/overlayable.xml
 +++ b/service/ServiceWifiResources/res/values/overlayable.xml
 @@ -269,6 +269,7 @@
@@ -30,7 +30,7 @@ index fb5bf4b6f6854b1e77e3347589916796733745f4..252cddc0a2e6d89e1c844fd8d648b2cf
            <item type="bool" name="config_wifiSaeH2eSupported" />
            <item type="bool" name="config_wifiLinkLayerAllRadiosStatsAggregationEnabled" />
 diff --git a/service/java/com/android/server/wifi/ClientModeImpl.java b/service/java/com/android/server/wifi/ClientModeImpl.java
-index eacd2ff5b6bcf012737e0568613233b50f7e1769..8d616b12021afc88b54f26966914012a435105a8 100644
+index eacd2ff..8d616b1 100644
 --- a/service/java/com/android/server/wifi/ClientModeImpl.java
 +++ b/service/java/com/android/server/wifi/ClientModeImpl.java
 @@ -78,6 +78,7 @@ import android.net.StaticIpConfiguration;
@@ -79,7 +79,7 @@ index eacd2ff5b6bcf012737e0568613233b50f7e1769..8d616b12021afc88b54f26966914012a
       * Invoked by parent ConcreteClientModeManager whenever a role change occurs.
       */
 diff --git a/service/java/com/android/server/wifi/scanner/WifiScanningServiceImpl.java b/service/java/com/android/server/wifi/scanner/WifiScanningServiceImpl.java
-index a7ba6ed906b917cec498b243bd9724d1329e6619..aec2ce4fa97fb85c9cbe4b4933becb80bdaa98dc 100644
+index a7ba6ed..aec2ce4 100644
 --- a/service/java/com/android/server/wifi/scanner/WifiScanningServiceImpl.java
 +++ b/service/java/com/android/server/wifi/scanner/WifiScanningServiceImpl.java
 @@ -2673,8 +2673,12 @@ public class WifiScanningServiceImpl extends IWifiScanner.Stub {
@@ -98,7 +98,7 @@ index a7ba6ed906b917cec498b243bd9724d1329e6619..aec2ce4fa97fb85c9cbe4b4933becb80
                              transitionTo(mSwPnoScanState);
                          } else {
 diff --git a/service/tests/wifitests/src/com/android/server/wifi/scanner/WifiScanningServiceTest.java b/service/tests/wifitests/src/com/android/server/wifi/scanner/WifiScanningServiceTest.java
-index a4711cb567e577a0f56a3465b07a927c48491525..bb4f185c6ba509c89abcc8a526a9938dbb2eca7a 100644
+index a4711cb..bb4f185 100644
 --- a/service/tests/wifitests/src/com/android/server/wifi/scanner/WifiScanningServiceTest.java
 +++ b/service/tests/wifitests/src/com/android/server/wifi/scanner/WifiScanningServiceTest.java
 @@ -2557,7 +2557,6 @@ public class WifiScanningServiceTest extends WifiBaseTest {

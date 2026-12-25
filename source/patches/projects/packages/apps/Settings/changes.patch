@@ -1,0 +1,169 @@
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 723d8c4..df547e9 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -6204,6 +6204,19 @@
+             <meta-data android:name="com.android.settings.PRIMARY_PROFILE_CONTROLLED"
+                        android:value="true" />
+         </activity>
++        <activity android:name="Settings$StylusButtonSettingsActivity"
++                android:exported="true"
++                android:taskAffinity="com.android.settings"
++                android:parentActivityName="Settings">
++            <intent-filter>
++                <action android:name="com.crdroid.settings.STYLUS_BUTTON_SETTINGS" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++            <meta-data android:name="com.android.settings.FRAGMENT_CLASS"
++                       android:value="com.crdroid.settings.fragments.buttons.StylusButtonSettings" />
++            <meta-data android:name="com.android.settings.PRIMARY_PROFILE_CONTROLLED"
++                       android:value="true" />
++        </activity>
+         <activity android:name="com.crdroid.settings.fragments.about.ChangelogActivity"
+                 android:label="@string/changelog_crdroid_title"
+                 android:theme="@style/Theme.SubSettingsBase"
+diff --git a/res/xml/power_usage_summary.xml b/res/xml/power_usage_summary.xml
+index b62a3db..0fa0ae5 100644
+--- a/res/xml/power_usage_summary.xml
++++ b/res/xml/power_usage_summary.xml
+@@ -90,6 +90,30 @@
+             android:title="@*lineageos.platform:string/charging_speed"
+             settings:controller="com.android.settings.fuelgauge.ChargingSpeedPreferenceController"
+             settings:requiresService="lineagehealth" />
++
++        <Preference
++            android:key="kirby_battery_care_entry"
++            android:title="@string/kirby_battery_care_title"
++            android:summary="@string/kirby_battery_care_summary">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="com.lenovo.kirby.legionparts"
++                android:targetClass="com.lenovo.kirby.legionparts.LegionPartsActivity">
++                <extra android:name="extra_page" android:value="battery" />
++            </intent>
++        </Preference>
++
++        <Preference
++            android:key="kirby_bypass_charging_entry"
++            android:title="@string/kirby_bypass_charging_title"
++            android:summary="@string/kirby_bypass_charging_summary">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="com.lenovo.kirby.legionparts"
++                android:targetClass="com.lenovo.kirby.legionparts.LegionPartsActivity">
++                <extra android:name="extra_page" android:value="bypass" />
++            </intent>
++        </Preference>
+     </com.android.settingslib.widget.UntitledPreferenceCategory>
+ 
+     <com.android.settingslib.widget.UntitledPreferenceCategory
+diff --git a/res/xml/top_level_settings.xml b/res/xml/top_level_settings.xml
+index e372ed0..29d7d44 100644
+--- a/res/xml/top_level_settings.xml
++++ b/res/xml/top_level_settings.xml
+@@ -65,6 +65,18 @@
+             android:summary="@string/crdroid_settings_summary"
+             settings:controller="com.crdroid.settings.TopLevelSettingsPreferenceController"/>
+ 
++        <com.android.settings.widget.HomepagePreference
++            android:icon="@drawable/ic_settings_legion_pad_filled"
++            android:key="top_level_legion_pad"
++            android:order="-55"
++            android:title="@string/legion_pad_settings_title"
++            android:summary="@string/legion_pad_settings_summary">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="com.lenovo.kirby.legionparts"
++                android:targetClass="com.lenovo.kirby.legionparts.LegionPartsActivity" />
++        </com.android.settings.widget.HomepagePreference>
++
+         <com.android.settings.widget.HomepagePreference
+             android:fragment="com.android.settings.applications.AppDashboardFragment"
+             android:icon="@drawable/ic_apps_filled"
+diff --git a/res/xml/top_level_settings_expressive.xml b/res/xml/top_level_settings_expressive.xml
+index 1e60fe5..05c7f0c 100644
+--- a/res/xml/top_level_settings_expressive.xml
++++ b/res/xml/top_level_settings_expressive.xml
+@@ -61,6 +61,18 @@
+             android:summary="@string/crdroid_settings_summary"
+             settings:controller="com.crdroid.settings.TopLevelSettingsPreferenceController"/>
+ 
++        <com.android.settings.widget.HomepagePreference
++            android:icon="@drawable/ic_settings_legion_pad_filled"
++            android:key="top_level_legion_pad"
++            android:order="-55"
++            android:title="@string/legion_pad_settings_title"
++            android:summary="@string/legion_pad_settings_summary">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="com.lenovo.kirby.legionparts"
++                android:targetClass="com.lenovo.kirby.legionparts.LegionPartsActivity" />
++        </com.android.settings.widget.HomepagePreference>
++
+         <com.android.settings.widget.HomepagePreference
+             android:fragment="com.android.settings.notification.ConfigureNotificationSettings"
+             android:icon="@drawable/ic_notifications_filled"
+diff --git a/src/com/android/settings/Settings.java b/src/com/android/settings/Settings.java
+index 5b91630..2091f04 100644
+--- a/src/com/android/settings/Settings.java
++++ b/src/com/android/settings/Settings.java
+@@ -657,6 +657,8 @@ public class Settings extends SettingsActivity {
+ 
+     public static class crDroidSettingsLayoutActivity extends SettingsActivity {}
+ 
++    public static class StylusButtonSettingsActivity extends SettingsActivity {}
++
+     public static class DevRunningServicesActivity extends SettingsActivity { /* empty */ }
+ 
+     public static class SmartPixelsActivity extends SettingsActivity {}
+diff --git a/src/com/android/settings/core/gateway/SettingsGateway.java b/src/com/android/settings/core/gateway/SettingsGateway.java
+index 38d56a2..8947e1a 100644
+--- a/src/com/android/settings/core/gateway/SettingsGateway.java
++++ b/src/com/android/settings/core/gateway/SettingsGateway.java
+@@ -226,6 +226,7 @@ import com.android.settings.wifi.savedaccesspoints2.SavedAccessPointsWifiSetting
+ import com.android.settings.wifi.tether.WifiTetherSettings;
+ 
+ import com.crdroid.settings.crDroidSettingsLayout;
++import com.crdroid.settings.fragments.buttons.StylusButtonSettings;
+ import com.crdroid.settings.fragments.ui.SmartPixels;
+ 
+ public class SettingsGateway {
+@@ -440,6 +441,7 @@ public class SettingsGateway {
+             SummarizationPreferenceFragment.class.getName(),
+             SafetyCenterFragment.class.getName(),
+             crDroidSettingsLayout.class.getName(),
++            StylusButtonSettings.class.getName(),
+             RunningServices.class.getName(),
+             SmartPixels.class.getName(),
+             PrivateDnsSettings.class.getName(),
+@@ -492,6 +494,7 @@ public class SettingsGateway {
+             Settings.NavigationModeSettingsActivity.class.getName(),
+             Settings.ShadeSettingsActivity.class.getName(),
+             Settings.crDroidSettingsLayoutActivity.class.getName(),
++            Settings.StylusButtonSettingsActivity.class.getName(),
+             Settings.DevRunningServicesActivity.class.getName(),
+             Settings.SmartPixelsActivity.class.getName(),
+             Settings.PrivateDnsSettingsActivity.class.getName(),
+diff --git a/src/com/android/settings/homepage/TopLevelSettings.java b/src/com/android/settings/homepage/TopLevelSettings.java
+index fedc05e..f023d7c 100644
+--- a/src/com/android/settings/homepage/TopLevelSettings.java
++++ b/src/com/android/settings/homepage/TopLevelSettings.java
+@@ -67,6 +67,7 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
+     private static final String TAG = "TopLevelSettings";
+     private static final String SAVED_HIGHLIGHT_MIXIN = "highlight_mixin";
+     private static final String PREF_KEY_SUPPORT = "top_level_support";
++    private static final String PREF_KEY_LEGION_PAD = "top_level_legion_pad";
+ 
+     private boolean mIsEmbeddingActivityEnabled;
+     private TopLevelHighlightMixin mHighlightMixin;
+@@ -269,7 +270,9 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
+     /** Highlight a preference with specified preference key */
+     public void setHighlightPreferenceKey(String prefKey) {
+         // Skip Tips & support since it's full screen
+-        if (mHighlightMixin != null && !TextUtils.equals(prefKey, PREF_KEY_SUPPORT)) {
++        if (mHighlightMixin != null
++                && !TextUtils.equals(prefKey, PREF_KEY_SUPPORT)
++                && !TextUtils.equals(prefKey, PREF_KEY_LEGION_PAD)) {
+             mHighlightMixin.setHighlightPreferenceKey(prefKey);
+         }
+     }

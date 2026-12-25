@@ -1,4 +1,4 @@
-# R12 project bases
+# R13 project bases
 
 See [all pinned projects](sources.tsv) and [additional files](source/SHA256SUMS.txt).
 
@@ -26,6 +26,7 @@ Project | Base commit | Changes
 [packages/apps/Glimpse](https://github.com/LineageOS/android_packages_apps_Glimpse) | [f5324e9fd7f3](https://github.com/LineageOS/android_packages_apps_Glimpse/commit/f5324e9fd7f388d52df8bccd503c819a8136b7c0) | [patch](source/patches/projects/packages/apps/Glimpse/changes.patch)
 [packages/apps/LMOFreeform](https://github.com/crdroidandroid/android_packages_apps_LMOFreeform) | [4bbb83b1dd38](https://github.com/crdroidandroid/android_packages_apps_LMOFreeform/commit/4bbb83b1dd389c74ccaf480d700fcc0fea3fc16e) | [patch](source/patches/projects/packages/apps/LMOFreeform/changes.patch)
 [packages/apps/Launcher3](https://github.com/crdroidandroid/android_packages_apps_Launcher3) | [847208e355aa](https://github.com/crdroidandroid/android_packages_apps_Launcher3/commit/847208e355aa7a19b8e09cac6ea3e300eb648c18) | [patch](source/patches/projects/packages/apps/Launcher3/changes.patch)
+[packages/apps/Settings](https://github.com/crdroidandroid/android_packages_apps_Settings) | [dd16e223d7f6](https://github.com/crdroidandroid/android_packages_apps_Settings/commit/dd16e223d7f6d555aff21f142d55e428f4ea2c36) | [patch](source/patches/projects/packages/apps/Settings/changes.patch)
 [packages/apps/SetupWizard](https://github.com/crdroidandroid/android_packages_apps_SetupWizard) | [09ec79b08dd5](https://github.com/crdroidandroid/android_packages_apps_SetupWizard/commit/09ec79b08dd5b88707680ca93231f01312b5cfe4) | [patch](source/patches/projects/packages/apps/SetupWizard/changes.patch)
 [packages/apps/crDroidSettings](https://github.com/crdroidandroid/android_packages_apps_crDroidSettings) | [c4148f669dff](https://github.com/crdroidandroid/android_packages_apps_crDroidSettings/commit/c4148f669dff1491af900397d9279d5a2c3e8897) | [patch](source/patches/projects/packages/apps/crDroidSettings/changes.patch)
 [packages/modules/Bluetooth](https://github.com/crdroidandroid/android_packages_modules_Bluetooth) | [bb8e5243e25f](https://github.com/crdroidandroid/android_packages_modules_Bluetooth/commit/bb8e5243e25fbb3a45efcddaef057085aed43665) | [patch](source/patches/projects/packages/modules/Bluetooth/changes.patch)

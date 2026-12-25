@@ -1,5 +1,5 @@
 diff --git a/tools/releasetools/common.py b/tools/releasetools/common.py
-index d95e25f8fa3a726fbf28262eed92f14053c250d9..aec89ccf1f4b975141c16d6a55dde6fdafbbf671 100644
+index d95e25f..aec89cc 100644
 --- a/tools/releasetools/common.py
 +++ b/tools/releasetools/common.py
 @@ -1105,6 +1105,11 @@ class PartitionBuildProps(object):

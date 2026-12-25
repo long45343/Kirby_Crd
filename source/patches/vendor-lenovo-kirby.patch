@@ -1,5 +1,5 @@
 diff --git a/Android.bp b/Android.bp
-index 227beaee63d169d585938e281b38d499f6751f28..9cb0587bcd539cb9c82fff63d19fc5299e91329e 100644
+index 227beae..9cb0587 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -2930,6 +2930,32 @@ cc_prebuilt_library_shared {
@@ -84,7 +84,7 @@ index 227beaee63d169d585938e281b38d499f6751f28..9cb0587bcd539cb9c82fff63d19fc529
      soc_specific: true,
  }
 diff --git a/kirby-vendor.mk b/kirby-vendor.mk
-index 360382f0c1d40a060550c9bdb9f046bd10e220d2..9929cc0f89c957ea3a0e03faf35a70aac936f998 100644
+index 360382f..9929cc0 100644
 --- a/kirby-vendor.mk
 +++ b/kirby-vendor.mk
 @@ -150,6 +150,7 @@ PRODUCT_PACKAGES += \
@@ -159,7 +159,7 @@ index 360382f0c1d40a060550c9bdb9f046bd10e220d2..9929cc0f89c957ea3a0e03faf35a70aa
 +# Qualcomm Android-to-genoff/RTC writeback; sign for this ROM's platform seinfo.
 +PRODUCT_PACKAGES += TimeService
 diff --git a/proprietary/vendor/bin/init.kernel.post_boot-pineapple_default_2_3_2_1.sh b/proprietary/vendor/bin/init.kernel.post_boot-pineapple_default_2_3_2_1.sh
-index 8fb15f2b5fa56041f2773bb66788bbcfe3e755af..e8cae9db5530696ee9af0656d23999285d07526d 100755
+index 8fb15f2..e8cae9d 100755
 --- a/proprietary/vendor/bin/init.kernel.post_boot-pineapple_default_2_3_2_1.sh
 +++ b/proprietary/vendor/bin/init.kernel.post_boot-pineapple_default_2_3_2_1.sh
 @@ -74,7 +74,7 @@ if [ -d /proc/sys/walt ]; then
@@ -195,7 +195,7 @@ index 8fb15f2b5fa56041f2773bb66788bbcfe3e755af..e8cae9db5530696ee9af0656d2399928
  	echo 100 > /proc/sys/walt/input_boost/input_boost_ms
  
 diff --git a/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc b/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc
-index f7007edb8415d89458bb5a0d7edffe12b48b94b6..74f1e3c41c7187c8d35cc135405de33ce9344501 100644
+index f7007ed..74f1e3c 100644
 --- a/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc
 +++ b/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc
 @@ -27,7 +27,7 @@ service vendor.qti.vibrator /vendor/bin/hw/vendor.qti.hardware.vibrator.service
@@ -208,7 +208,7 @@ index f7007edb8415d89458bb5a0d7edffe12b48b94b6..74f1e3c41c7187c8d35cc135405de33c
  on property:sys.boot_completed=1
      setprop vendor.haptic.calibrate.done 1
 diff --git a/proprietary/vendor/etc/perf/perfboostsconfig.xml b/proprietary/vendor/etc/perf/perfboostsconfig.xml
-index e6c3e61cd6347fc29cc0c509168a52a194c88f66..e3925c5a63ce7abbe4b16c9bf3bc7ed3e27ef21a 100644
+index e6c3e61..e3925c5 100644
 --- a/proprietary/vendor/etc/perf/perfboostsconfig.xml
 +++ b/proprietary/vendor/etc/perf/perfboostsconfig.xml
 @@ -381,7 +381,7 @@
@@ -396,7 +396,7 @@ index e6c3e61cd6347fc29cc0c509168a52a194c88f66..e3925c5a63ce7abbe4b16c9bf3bc7ed3
      </PerfBoost>
  </BoostConfigs>
 diff --git a/proprietary/vendor/etc/perf/perfconfigstore.xml b/proprietary/vendor/etc/perf/perfconfigstore.xml
-index cc71e537b3b2a87cf8322453f873a3c202748c59..b5e48cd61b23f9d53ba06a8d279dd62a9a19a483 100644
+index cc71e53..b5e48cd 100644
 --- a/proprietary/vendor/etc/perf/perfconfigstore.xml
 +++ b/proprietary/vendor/etc/perf/perfconfigstore.xml
 @@ -84,7 +84,7 @@ ________________________________________________________________________________
@@ -418,7 +418,7 @@ index cc71e537b3b2a87cf8322453f873a3c202748c59..b5e48cd61b23f9d53ba06a8d279dd62a
      </PerfConfigs>
  </PerfConfigsStore>
 diff --git a/proprietary/vendor/etc/wifi/kiwi_v2/WCNSS_qcom_cfg.ini b/proprietary/vendor/etc/wifi/kiwi_v2/WCNSS_qcom_cfg.ini
-index 85faf09e509c94efaca9e0b7622727e86cae3c2a..4f1b24bc417106d3cc1cc06d3c393cdeb5dfcfec 100644
+index 85faf09..4f1b24b 100644
 --- a/proprietary/vendor/etc/wifi/kiwi_v2/WCNSS_qcom_cfg.ini
 +++ b/proprietary/vendor/etc/wifi/kiwi_v2/WCNSS_qcom_cfg.ini
 @@ -119,6 +119,9 @@ gEdcaBkAifs=7
@@ -432,7 +432,7 @@ index 85faf09e509c94efaca9e0b7622727e86cae3c2a..4f1b24bc417106d3cc1cc06d3c393cde
  
  # Note: Configuration parser would not read anything past the END marker
 diff --git a/proprietary/vendor/firmware/wlan/qca_cld/kiwi_v2/WCNSS_qcom_cfg.ini b/proprietary/vendor/firmware/wlan/qca_cld/kiwi_v2/WCNSS_qcom_cfg.ini
-index 85faf09e509c94efaca9e0b7622727e86cae3c2a..4f1b24bc417106d3cc1cc06d3c393cdeb5dfcfec 100644
+index 85faf09..4f1b24b 100644
 --- a/proprietary/vendor/firmware/wlan/qca_cld/kiwi_v2/WCNSS_qcom_cfg.ini
 +++ b/proprietary/vendor/firmware/wlan/qca_cld/kiwi_v2/WCNSS_qcom_cfg.ini
 @@ -119,6 +119,9 @@ gEdcaBkAifs=7

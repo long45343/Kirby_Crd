@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="freeform_menu_hangup">掛起</string>
+    <string name="freeform_menu_fullscreen">全螢幕</string>
+    <string name="freeform_menu_close">關閉</string>
+    <string name="freeform_hint_pull_max">繼續下拉進入全螢幕</string>
+    <string name="freeform_hint_release_max">放開進入全螢幕</string>
+    <string name="freeform_hint_push_close">繼續上推關閉小視窗</string>
+    <string name="freeform_hint_release_close">放開關閉小視窗</string>
+</resources>

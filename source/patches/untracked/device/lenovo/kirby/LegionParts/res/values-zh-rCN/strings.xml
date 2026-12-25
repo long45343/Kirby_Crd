@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="legion_pad_title">拯救者专属设置</string>
+    <string name="cat_game_battery">游戏与电池</string>
+    <string name="cat_display">显示</string>
+    <string name="cat_accessories">配件</string>
+
+    <string name="gamespace_title">游戏空间</string>
+    <string name="gamespace_summary">单游戏规则、旁路供电、触控增强</string>
+    <string name="battery_care_title">电池养护与健康</string>
+    <string name="battery_care_summary">双电芯健康状态与充电上限</string>
+
+    <string name="hbm_title">户外高亮</string>
+    <string name="hbm_level_0">关闭</string>
+    <string name="hbm_level_1">1 档（均衡高亮）</string>
+    <string name="hbm_level_2">2 档（户外峰值）</string>
+    <string name="hbm_auto_off_title">息屏后自动关闭</string>
+
+    <string name="cabc_title">动态背光</string>
+    <string-array name="cabc_entries">
+        <item>关闭</item>
+        <item>界面模式</item>
+        <item>静态图片</item>
+        <item>视频模式</item>
+    </string-array>
+
+    <string name="accessories_title">手写笔与保护套</string>
+    <string name="accessories_summary">笔身按键、磁吸休眠、双击亮屏</string>
+
+    <!-- GameSpace -->
+    <string name="cat_game_library">游戏库</string>
+    <string name="add_game_title">添加游戏</string>
+    <string name="add_game_summary">自定义添加任意应用并独立配置</string>
+    <string name="cat_game_power">游戏电源</string>
+    <string name="cat_game_defaults">默认游戏配置</string>
+    <string name="cat_game_experience">游戏体验</string>
+
+    <string name="default_perf_title">默认性能调度</string>
+    <string name="default_touch_title">游戏触控模式</string>
+    <string name="default_touch_summary">游戏时启用触控芯片硬件游戏模式</string>
+    <string name="default_edge_title">默认边缘防误触</string>
+
+    <string-array name="perf_entries">
+        <item>均衡模式</item>
+        <item>性能模式</item>
+        <item>省电模式</item>
+    </string-array>
+    <string-array name="edge_entries">
+        <item>关闭</item>
+        <item>标准防误触</item>
+        <item>强力握持防误触</item>
+    </string-array>
+
+    <string name="game_overlay_title">游戏内悬浮面板</string>
+    <string name="game_overlay_summary">帧率监控、亮度条、旁路供电快捷磁贴</string>
+    <string name="game_dnd_title">游戏防打扰</string>
+    <string name="game_dnd_summary">勿扰、弹幕通知、来电与手势锁定</string>
+
+    <string name="app_picker_title">添加游戏</string>
+    <string name="app_picker_search_hint">搜索应用…</string>
+
+    <!-- Per-game -->
+    <string name="cat_per_game_rules">此游戏独立配置</string>
+    <string name="per_game_perf_title">性能调度</string>
+    <string name="per_game_touch_title">游戏触控模式</string>
+    <string name="per_game_edge_title">边缘防误触</string>
+    <string name="per_game_dnd_title">自动勿扰</string>
+    <string name="per_game_remove_title">从游戏空间移除</string>
+    <string name="per_game_remove_confirm_title">移除 %1$s？</string>
+    <string name="per_game_remove_confirm_msg">将清除此应用的独立游戏配置。</string>
+    <string name="follow_default">跟随默认</string>
+    <string name="summary_custom_count">已自定义 %1$d 项</string>
+
+    <string-array name="per_game_toggle_entries">
+        <item>跟随默认</item>
+        <item>强制开启</item>
+        <item>强制关闭</item>
+    </string-array>
+    <string-array name="per_game_perf_entries">
+        <item>跟随默认</item>
+        <item>均衡模式</item>
+        <item>性能模式</item>
+        <item>省电模式</item>
+    </string-array>
+    <string-array name="per_game_edge_entries">
+        <item>跟随默认</item>
+        <item>关闭</item>
+        <item>标准防误触</item>
+        <item>强力握持防误触</item>
+    </string-array>
+
+    <!-- Bypass charging -->
+    <string name="bypass_title">旁路供电</string>
+    <string name="bypass_main_switch_title">使用旁路供电</string>
+    <string name="bypass_status_title">当前状态</string>
+    <string name="cat_bypass_rules">安全与自动化</string>
+    <string name="bypass_game_auto_title">游戏时默认自动开启</string>
+    <string name="bypass_game_auto_summary">对设为“跟随默认”的游戏生效</string>
+    <string name="bypass_unplug_auto_off_title">拔线后自动关闭</string>
+    <string name="bypass_unplug_auto_off_summary">防止下次插电忘记关闭手动旁路</string>
+    <string name="bypass_resume_level_title">低电量自动恢复充电</string>
+    <string-array name="bypass_resume_entries">
+        <item>关闭</item>
+        <item>低于 15%</item>
+        <item>低于 20%</item>
+        <item>低于 30%</item>
+    </string-array>
+    <string name="bypass_footer_text">开启后电源直接向整机供电，暂停向电池充电以降低发热与电池损耗。拔线、关机、重启或退出游戏时都会自动恢复常规充电。</string>
+
+    <string name="bypass_state_manual">已开启（手动）</string>
+    <string name="bypass_state_game">已开启（游戏自动）</string>
+    <string name="bypass_state_low_batt">低电量保护，已恢复充电</string>
+    <string name="bypass_state_unplugged">未连接充电器</string>
+    <string name="bypass_state_limit">已达充电上限，暂停充电</string>
+    <string name="bypass_state_off">已关闭</string>
+    <string name="bypass_state_auto_ready">游戏自动开启</string>
+
+    <!-- Battery care -->
+    <string name="dual_cell_card_title">双电芯健康状态</string>
+    <string name="cell_fg1_label">主电芯 (FG1)</string>
+    <string name="cell_fg2_label">副电芯 (FG2)</string>
+    <string name="cycles_fmt">循环 %1$d 次</string>
+    <string name="cycles_na">循环：--</string>
+    <string name="vt_fmt">%1$.2f V · %2$.1f°C</string>
+    <string name="power_watts_fmt">%1$.1f W</string>
+    <string name="charging_state_normal">常规充电中</string>
+    <string name="charging_state_bypass">旁路直供中</string>
+    <string name="charging_state_limit">已达上限，暂停充电</string>
+    <string name="charging_state_unplugged">电池供电中</string>
+    <string name="charging_state_low_batt">低电量保护充电中</string>
+
+    <string name="charge_limit_switch_title">开启充电上限保护</string>
+    <string name="cat_charge_protection">充电保护</string>
+    <string name="charge_limit_level_title">充电停止阈值</string>
+    <string-array name="charge_limit_entries">
+        <item>80%</item>
+        <item>85%</item>
+        <item>90%</item>
+    </string-array>
+    <string name="jump_to_bypass_title">游戏旁路供电</string>
+    <string name="jump_to_bypass_summary">设置游戏时直接由充电器供电</string>
+    <string name="battery_footer_text">达到设定上限后暂停充电，电量下降 5% 后自动恢复，避免长期满电损耗。旁路供电激活时优先级高于充电上限。</string>
+
+    <!-- Accessories -->
+    <string name="cat_stylus">手写笔</string>
+    <string name="stylus_buttons_title">手写笔按键映射</string>
+    <string name="stylus_buttons_summary">自定义单击、双击、三击与长按功能</string>
+    <string name="pen_scan_title">手写笔屏幕扫描</string>
+    <string name="pen_scan_summary">不使用手写笔时可关闭以降低触控功耗</string>
+    <string name="pen_palm_reject_title">手写笔防手掌误触</string>
+    <string name="pen_palm_reject_summary">书写或绘画时抑制手掌大面积贴屏误触</string>
+    <string name="cat_cover_gesture">保护套与手势</string>
+    <string name="folio_lid_title">磁吸保护套休眠/唤醒</string>
+    <string name="folio_lid_summary">合盖自动息屏，翻盖自动唤醒</string>
+    <string name="dt2w_title">息屏双击亮屏</string>
+    <string name="dt2w_summary">黑屏状态下双击屏幕唤醒设备</string>
+
+    <!-- Overlay & DND -->
+    <string name="cat_overlay_panel">悬浮面板</string>
+    <string name="gs_show_fps_title">显示帧率角标</string>
+    <string name="gs_fps_graph_title">显示帧率曲线</string>
+    <string name="gs_brightness_bar_title">显示亮度滑块</string>
+    <string name="gs_icon_alpha_title">侧边栏闲置透明度</string>
+    <string-array name="icon_alpha_entries">
+        <item>25%</item>
+        <item>50%</item>
+        <item>75%</item>
+        <item>100%</item>
+    </string-array>
+    <string name="game_overlay_footer_text">进入游戏后，可在悬浮面板中一键切换旁路供电与触控增强。</string>
+
+    <string name="cat_dnd_notifications">通知与来电</string>
+    <string name="gs_auto_dnd_title">自动开启勿扰</string>
+    <string name="gs_auto_dnd_summary">进入游戏时的默认防打扰规则</string>
+    <string name="gs_danmaku_title">弹幕通知</string>
+    <string name="gs_danmaku_summary">以轻量弹幕代替顶部悬浮横幅通知</string>
+    <string name="gs_calls_mode_title">游戏来电处理</string>
+    <string-array name="calls_mode_entries">
+        <item>正常提醒</item>
+        <item>自动免提接听</item>
+        <item>自动拒接</item>
+    </string-array>
+    <string name="gs_ringer_mode_title">游戏内铃声模式</string>
+    <string-array name="ringer_mode_entries">
+        <item>不改变</item>
+        <item>响铃</item>
+        <item>振动</item>
+        <item>静音</item>
+    </string-array>
+    <string name="cat_dnd_system">系统开关</string>
+    <string name="gs_no_auto_brightness_title">锁定自动亮度</string>
+    <string name="gs_no_three_screenshot_title">禁用三指截屏</string>
+    <string name="gs_stay_awake_title">游戏时屏幕常亮</string>
+
+    <!-- QS Tiles -->
+    <string name="tile_bypass_label">旁路供电</string>
+    <string name="tile_hbm_label">户外高亮</string>
+    <string name="tile_perf_label">性能模式</string>
+    <string name="perf_daily">日常</string>
+    <string name="perf_balanced">均衡</string>
+    <string name="perf_performance">性能</string>
+    <string name="perf_powersave">省电</string>
+    <string name="status_on">已开启</string>
+    <string name="status_off">已关闭</string>
+</resources>

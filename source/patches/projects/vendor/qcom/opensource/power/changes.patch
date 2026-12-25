@@ -1,5 +1,5 @@
 diff --git a/PowerHintSession.cpp b/PowerHintSession.cpp
-index fddc3471034923c9d84a7591b282d4327c26e75b..a79d815c5aec8864558ed39201c968a33845b1d5 100644
+index fddc347..a79d815 100644
 --- a/PowerHintSession.cpp
 +++ b/PowerHintSession.cpp
 @@ -183,7 +183,7 @@ std::shared_ptr<aidl::android::hardware::power::IPowerHintSession> setPowerHintS

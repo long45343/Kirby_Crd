@@ -1,5 +1,5 @@
 diff --git a/media/codec2/sfplugin/CCodec.cpp b/media/codec2/sfplugin/CCodec.cpp
-index ea44e121d48ede933496fda2ce003ba4c7de3d36..1c6f46d43a9c502767767ab3f1043c5fe26a0bec 100644
+index ea44e12..1c6f46d 100644
 --- a/media/codec2/sfplugin/CCodec.cpp
 +++ b/media/codec2/sfplugin/CCodec.cpp
 @@ -2187,6 +2187,12 @@ void CCodec::createInputSurface() {
@@ -29,7 +29,7 @@ index ea44e121d48ede933496fda2ce003ba4c7de3d36..1c6f46d43a9c502767767ab3f1043c5f
      uint64_t usage = 0;
      {
 diff --git a/media/codec2/vndk/C2Fence.cpp b/media/codec2/vndk/C2Fence.cpp
-index c095035c1dc295ea19b4953e3362ff26e1ae6362..79eee82a2e4398ccfeea5574de6faed335e2695b 100644
+index c095035..79eee82 100644
 --- a/media/codec2/vndk/C2Fence.cpp
 +++ b/media/codec2/vndk/C2Fence.cpp
 @@ -791,6 +791,10 @@ native_handle_t* _C2FenceFactory::CreateNativeHandle(const C2Fence& fence) {
@@ -44,7 +44,7 @@ index c095035c1dc295ea19b4953e3362ff26e1ae6362..79eee82a2e4398ccfeea5574de6faed3
          const native_handle_t* handle, bool takeOwnership) {
      if (!handle) {
 diff --git a/media/codec2/vndk/include/C2FenceFactory.h b/media/codec2/vndk/include/C2FenceFactory.h
-index d8e1bb3f261b0fbfeae71c3664b395d0e4cdacc6..a3e238f5bfecbe962a956d9dcfb03d05472310e3 100644
+index d8e1bb3..a3e238f 100644
 --- a/media/codec2/vndk/include/C2FenceFactory.h
 +++ b/media/codec2/vndk/include/C2FenceFactory.h
 @@ -67,8 +67,6 @@ struct _C2FenceFactory {
@@ -68,7 +68,7 @@ index d8e1bb3f261b0fbfeae71c3664b395d0e4cdacc6..a3e238f5bfecbe962a956d9dcfb03d05
  
  #endif // STAGEFRIGHT_CODEC2_FENCE_FACTORY_H_
 diff --git a/media/module/bqhelper/Android.bp b/media/module/bqhelper/Android.bp
-index 6fd30032be994be9dfe9c390cc918965e76513bb..5ee8a26f61da7d3c53ad2e6d358bc0035b1f9c80 100644
+index 6fd3003..5ee8a26 100644
 --- a/media/module/bqhelper/Android.bp
 +++ b/media/module/bqhelper/Android.bp
 @@ -47,12 +47,14 @@ cc_defaults {
@@ -87,7 +87,7 @@ index 6fd30032be994be9dfe9c390cc918965e76513bb..5ee8a26f61da7d3c53ad2e6d358bc003
  
      cflags: [
 diff --git a/media/module/bqhelper/flagged_files/DeprecatedGraphicBufferSource.inc b/media/module/bqhelper/flagged_files/DeprecatedGraphicBufferSource.inc
-index 8d4c8c513f3b4f6052560f60069320403f4be3f3..efdd384d33478276aa35cafb8c91335975bc8c5e 100644
+index 8d4c8c5..efdd384 100644
 --- a/media/module/bqhelper/flagged_files/DeprecatedGraphicBufferSource.inc
 +++ b/media/module/bqhelper/flagged_files/DeprecatedGraphicBufferSource.inc
 @@ -35,6 +35,7 @@
@@ -112,7 +112,7 @@ index 8d4c8c513f3b4f6052560f60069320403f4be3f3..efdd384d33478276aa35cafb8c913359
      Mutex::Autolock autoLock(mMutex);
      ALOGV("--> start; available=%zu, submittable=%zd",
 diff --git a/media/module/bqhelper/flagged_files/GraphicBufferSource.inc b/media/module/bqhelper/flagged_files/GraphicBufferSource.inc
-index 368c97902ee911539d24159014e300a56459eb06..628d64c2f0a876bdcc7caf24f171721fdfcbbf7d 100644
+index 368c979..628d64c 100644
 --- a/media/module/bqhelper/flagged_files/GraphicBufferSource.inc
 +++ b/media/module/bqhelper/flagged_files/GraphicBufferSource.inc
 @@ -35,6 +35,7 @@
@@ -137,7 +137,7 @@ index 368c97902ee911539d24159014e300a56459eb06..628d64c2f0a876bdcc7caf24f171721f
      Mutex::Autolock autoLock(mMutex);
      ALOGV("--> start; available=%zu, submittable=%zd", mAvailableBuffers.size(),
 diff --git a/media/module/bqhelper/include/media/stagefright/bqhelper/GraphicBufferSource.h b/media/module/bqhelper/include/media/stagefright/bqhelper/GraphicBufferSource.h
-index 1521ef31df70ed4128a6dcb2b8466da7a66b92e0..e3f6b3388a72db160bafa252848d98a4eb338a53 100644
+index 1521ef3..e3f6b33 100644
 --- a/media/module/bqhelper/include/media/stagefright/bqhelper/GraphicBufferSource.h
 +++ b/media/module/bqhelper/include/media/stagefright/bqhelper/GraphicBufferSource.h
 @@ -28,6 +28,7 @@
@@ -159,3 +159,168 @@ index 1521ef31df70ed4128a6dcb2b8466da7a66b92e0..e3f6b3388a72db160bafa252848d98a4
      // This is called when component transitions to running state, which means
      // we can start handing it buffers.  If we already have buffers of data
      // sitting in the BufferQueue, this will send them to the codec.
+diff --git a/services/camera/libcameraservice/ext/CameraServiceExtFactory.cpp b/services/camera/libcameraservice/ext/CameraServiceExtFactory.cpp
+index df12292..e0ab041 100644
+--- a/services/camera/libcameraservice/ext/CameraServiceExtFactory.cpp
++++ b/services/camera/libcameraservice/ext/CameraServiceExtFactory.cpp
+@@ -1,6 +1,7 @@
+ #include "CameraServiceExtFactory.h"
+ #include <dlfcn.h>
+ #include <log/log.h>
++#include <mutex>
+ 
+ namespace android {
+ 
+@@ -8,61 +9,64 @@ void* CameraServiceExtFactory::sFunctionTable = nullptr;
+ void* CameraServiceExtFactory::sExtObject = nullptr;
+ int (*CameraServiceExtFactory::sOnTransactFunc)(void*, uint32_t, const Parcel&, Parcel*, uint32_t) = nullptr;
+ 
++static std::once_flag sLoadOnce;
++static std::once_flag sExtObjOnce;
++
+ void CameraServiceExtFactory::ensureLoaded() {
+-    if (sFunctionTable != nullptr) return;
++    std::call_once(sLoadOnce, []() {
++        const char* libPath = "system_ext/lib64/libcsextimpl.so";
++        void* handle = dlopen(libPath, RTLD_NOW);
++        if (handle == nullptr) {
++            ALOGI("CameraServiceExtFactory: optional extension %s not loaded (%s)", libPath, dlerror());
++            return;
++        }
++        ALOGI("CameraServiceExtFactory: dlopen succeeded, handle=%p", handle);
+ 
+-    const char* libPath = "system_ext/lib64/libcsextimpl.so";
+-    void* handle = dlopen(libPath, RTLD_NOW);
+-    if (handle == nullptr) {
+-        ALOGE("CameraServiceExtFactory: dlopen failed: %s", dlerror());
+-        return;
+-    }
+-    ALOGI("CameraServiceExtFactory: dlopen succeeded, handle=%p", handle);
+-
+-    typedef void* (*GetFactoryFunc)();
+-    GetFactoryFunc getExtFactoryImpl = (GetFactoryFunc)dlsym(handle, "getExtFactoryImpl");
+-    if (getExtFactoryImpl == nullptr) {
+-        ALOGE("CameraServiceExtFactory: dlsym getExtFactoryImpl failed: %s", dlerror());
+-        dlclose(handle);
+-        return;
+-    }
+-    ALOGI("CameraServiceExtFactory: getExtFactoryImpl at %p", getExtFactoryImpl);
+-
+-    // Triple indirection as determined from logs: getExtFactoryImpl returns ptr to ptr to ptr to function
+-    void* ptrToPtr = getExtFactoryImpl();
+-    if (ptrToPtr == nullptr) {
+-        ALOGE("CameraServiceExtFactory: getExtFactoryImpl returned null");
+-        dlclose(handle);
+-        return;
+-    }
++        typedef void* (*GetFactoryFunc)();
++        GetFactoryFunc getExtFactoryImpl = (GetFactoryFunc)dlsym(handle, "getExtFactoryImpl");
++        if (getExtFactoryImpl == nullptr) {
++            ALOGE("CameraServiceExtFactory: dlsym getExtFactoryImpl failed: %s", dlerror());
++            dlclose(handle);
++            return;
++        }
++        ALOGI("CameraServiceExtFactory: getExtFactoryImpl at %p", getExtFactoryImpl);
+ 
+-    void* ptrToFunc = *(void**)ptrToPtr;
+-    if (ptrToFunc == nullptr) {
+-        ALOGE("CameraServiceExtFactory: first deref gave null");
+-        dlclose(handle);
+-        return;
+-    }
++        // Triple indirection as determined from logs: getExtFactoryImpl returns ptr to ptr to ptr to function
++        void* ptrToPtr = getExtFactoryImpl();
++        if (ptrToPtr == nullptr) {
++            ALOGE("CameraServiceExtFactory: getExtFactoryImpl returned null");
++            dlclose(handle);
++            return;
++        }
+ 
+-    void* actualFunc = *(void**)ptrToFunc;
+-    if (actualFunc == nullptr) {
+-        ALOGE("CameraServiceExtFactory: second deref gave null");
+-        dlclose(handle);
+-        return;
+-    }
+-    ALOGI("CameraServiceExtFactory: actual factory function at %p", actualFunc);
+-
+-    sFunctionTable = operator new(8);
+-    *(void**)sFunctionTable = actualFunc;
+-    ALOGI("CameraServiceExtFactory: function table at %p", sFunctionTable);
+-
+-    // Resolve onTransact (for direct call via vtable)
+-    sOnTransactFunc = (int (*)(void*, uint32_t, const Parcel&, Parcel*, uint32_t))
+-        dlsym(handle, "_ZN7android20CameraServiceExtImpl10onTransactEjRKNS_6ParcelEPS1_j");
+-    if (sOnTransactFunc == nullptr) {
+-        ALOGE("CameraServiceExtFactory: dlsym onTransact failed: %s", dlerror());
+-    } else {
+-        ALOGI("CameraServiceExtFactory: onTransact found at %p", sOnTransactFunc);
+-    }
++        void* ptrToFunc = *(void**)ptrToPtr;
++        if (ptrToFunc == nullptr) {
++            ALOGE("CameraServiceExtFactory: first deref gave null");
++            dlclose(handle);
++            return;
++        }
++
++        void* actualFunc = *(void**)ptrToFunc;
++        if (actualFunc == nullptr) {
++            ALOGE("CameraServiceExtFactory: second deref gave null");
++            dlclose(handle);
++            return;
++        }
++        ALOGI("CameraServiceExtFactory: actual factory function at %p", actualFunc);
++
++        sFunctionTable = operator new(8);
++        *(void**)sFunctionTable = actualFunc;
++        ALOGI("CameraServiceExtFactory: function table at %p", sFunctionTable);
++
++        // Resolve onTransact (for direct call via vtable)
++        sOnTransactFunc = (int (*)(void*, uint32_t, const Parcel&, Parcel*, uint32_t))
++            dlsym(handle, "_ZN7android20CameraServiceExtImpl10onTransactEjRKNS_6ParcelEPS1_j");
++        if (sOnTransactFunc == nullptr) {
++            ALOGE("CameraServiceExtFactory: dlsym onTransact failed: %s", dlerror());
++        } else {
++            ALOGI("CameraServiceExtFactory: onTransact found at %p", sOnTransactFunc);
++        }
++    });
+ }
+ 
+ void* CameraServiceExtFactory::getInstance() {
+@@ -72,26 +76,26 @@ void* CameraServiceExtFactory::getInstance() {
+ 
+ int CameraServiceExtFactory::onTransact(uint32_t code, const Parcel& data, Parcel* reply, uint32_t flags) {
+     ensureLoaded();
+-    if (sExtObject == nullptr) {
+-        if (sFunctionTable == nullptr) {
+-            ALOGE("CameraServiceExtFactory::onTransact: extension not loaded");
+-            return -1;
+-        }
++    if (sFunctionTable == nullptr || sOnTransactFunc == nullptr) {
++        return -1;
++    }
++
++    std::call_once(sExtObjOnce, []() {
+         void* actualFunc = *(void**)sFunctionTable;
+-        if (actualFunc == nullptr) return -1;
++        if (actualFunc == nullptr) return;
+         typedef void* (*GetObjectFunc)();
+         sExtObject = ((GetObjectFunc)actualFunc)();
+         if (sExtObject == nullptr) {
+             ALOGE("CameraServiceExtFactory: factory returned null");
+-            return -1;
++            return;
+         }
+         ALOGI("CameraServiceExtFactory: real extension object at %p", sExtObject);
+-    }
++    });
+ 
+-    if (sOnTransactFunc == nullptr) {
+-        ALOGE("CameraServiceExtFactory::onTransact: no function pointer");
++    if (sExtObject == nullptr) {
+         return -1;
+     }
++
+     return sOnTransactFunc(sExtObject, code, data, reply, flags);
+ }
+ 

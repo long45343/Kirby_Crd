@@ -1,5 +1,5 @@
 diff --git a/cmds/servicemanager/ServiceManager.cpp b/cmds/servicemanager/ServiceManager.cpp
-index 8e53615346d75d333e3c6f15ae21da3ea02a0156..dd2e25db1e13680af71f9a0ce8c791604e7d7348 100644
+index 8e53615..dd2e25d 100644
 --- a/cmds/servicemanager/ServiceManager.cpp
 +++ b/cmds/servicemanager/ServiceManager.cpp
 @@ -449,7 +449,9 @@ os::Service ServiceManager::tryGetService(const std::string& name, bool startIfN
@@ -14,7 +14,7 @@ index 8e53615346d75d333e3c6f15ae21da3ea02a0156..dd2e25db1e13680af71f9a0ce8c79160
  
  static bool isUntrustedCaller(const Access::CallingContext& ctx) {
 diff --git a/libs/gui/IGraphicBufferProducer.cpp b/libs/gui/IGraphicBufferProducer.cpp
-index 786a2aed2d5107eb5b72b43f770812240fa0f76f..3534df5bc4f16526299a963759285b1bc03ed460 100644
+index 786a2ae..3534df5 100644
 --- a/libs/gui/IGraphicBufferProducer.cpp
 +++ b/libs/gui/IGraphicBufferProducer.cpp
 @@ -957,7 +957,9 @@ public:
@@ -28,7 +28,7 @@ index 786a2aed2d5107eb5b72b43f770812240fa0f76f..3534df5bc4f16526299a963759285b1b
      status_t setLegacyBufferDrop(bool drop) override {
          return mBase->setLegacyBufferDrop(drop);
 diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h
-index 3fd53d6b7fa25d8d08cbd82a2d242e66044ddf15..66ab63178102717e61ec1b8805e311604fdbcce2 100644
+index 3fd53d6..66ab631 100644
 --- a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h
 +++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h
 @@ -110,6 +110,7 @@ private:
@@ -40,7 +40,7 @@ index 3fd53d6b7fa25d8d08cbd82a2d242e66044ddf15..66ab63178102717e61ec1b8805e31160
      int32_t mMaxLayerPictureProfiles = 0;
  };
 diff --git a/services/surfaceflinger/CompositionEngine/src/Display.cpp b/services/surfaceflinger/CompositionEngine/src/Display.cpp
-index 5144c967ed9dc266a9af8ae4aadd8868c4106eb5..226f97e9a8e349efce9ab5800eb59f1823ae4828 100644
+index 5144c96..226f97e 100644
 --- a/services/surfaceflinger/CompositionEngine/src/Display.cpp
 +++ b/services/surfaceflinger/CompositionEngine/src/Display.cpp
 @@ -104,6 +104,7 @@ void Display::disconnect() {
@@ -70,7 +70,7 @@ index 5144c967ed9dc266a9af8ae4aadd8868c4106eb5..226f97e9a8e349efce9ab5800eb59f18
      auto& hwc = getCompositionEngine().getHwComposer();
      status_t result = hwc.setColorTransform(*halDisplayId, *args.colorTransformMatrix);
 diff --git a/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp b/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp
-index 4424a0454161068c0904165648453b8514f89e4c..6c1a6ce500eeec37edd55e330103a74750a0e725 100644
+index 4424a04..6c1a6ce 100644
 --- a/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp
 +++ b/services/surfaceflinger/CompositionEngine/src/DisplayColorProfile.cpp
 @@ -348,7 +348,7 @@ void DisplayColorProfile::getBestColorMode(Dataspace dataspace, RenderIntent int
@@ -83,7 +83,7 @@ index 4424a0454161068c0904165648453b8514f89e4c..6c1a6ce500eeec37edd55e330103a747
                decodeRenderIntent(intent).c_str());
          *outDataspace = Dataspace::UNKNOWN;
 diff --git a/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp b/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
-index d6028bf4cf910f2256ce3a9501510fa47ca12de0..2674e428e7dde8f90127248eb97c7f14304bdb27 100644
+index d6028bf..2674e42 100644
 --- a/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
 +++ b/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
 @@ -16,6 +16,7 @@
@@ -143,7 +143,7 @@ index d6028bf4cf910f2256ce3a9501510fa47ca12de0..2674e428e7dde8f90127248eb97c7f14
      const int status = native_window_set_usage(mNativeWindow.get(), usageFlags);
      ALOGE_IF(status != NO_ERROR, "Unable to set BQ usage bits for protected content: %d", status);
 diff --git a/services/surfaceflinger/DisplayHardware/AidlComposerHal.cpp b/services/surfaceflinger/DisplayHardware/AidlComposerHal.cpp
-index 0ab9a4c59765d8f93a8ab26689ea8080592b5ddc..44c942f0d17bc2602223d59eb93e0d01733d6e70 100644
+index 0ab9a4c..44c942f 100644
 --- a/services/surfaceflinger/DisplayHardware/AidlComposerHal.cpp
 +++ b/services/surfaceflinger/DisplayHardware/AidlComposerHal.cpp
 @@ -1203,8 +1203,14 @@ Error AidlComposer::execute(Display display) {
@@ -164,7 +164,7 @@ index 0ab9a4c59765d8f93a8ab26689ea8080592b5ddc..44c942f0d17bc2602223d59eb93e0d01
              ALOGW("command '%s' generated error %" PRId32, command.toString().c_str(),
                    cmdErr.errorCode);
 diff --git a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
-index 709dd9b7d01cc50cffefbb3526fa7989ba9c5a2a..a8ba854939bb3288bb1890bf64d03e4a86ab9eb3 100644
+index 709dd9b..a8ba854 100644
 --- a/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
 +++ b/services/surfaceflinger/DisplayHardware/FramebufferSurface.cpp
 @@ -21,7 +21,10 @@
@@ -215,7 +215,7 @@ index 709dd9b7d01cc50cffefbb3526fa7989ba9c5a2a..a8ba854939bb3288bb1890bf64d03e4a
          hwcBuffer = mCurrentBuffer; // HWC hasn't previously seen this buffer in this slot
      }
 diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
-index c3a2693834115d704ecb746a4ccc1a4b28130aec..92cfe78ade962f87e342daa6920bdfe224fafdd0 100644
+index c3a2693..92cfe78 100644
 --- a/services/surfaceflinger/SurfaceFlinger.cpp
 +++ b/services/surfaceflinger/SurfaceFlinger.cpp
 @@ -2982,7 +2982,8 @@ bool SurfaceFlinger::commit(PhysicalDisplayId pacesetterId,
@@ -258,7 +258,7 @@ index c3a2693834115d704ecb746a4ccc1a4b28130aec..92cfe78ade962f87e342daa6920bdfe2
      {
          // Transactions are added via a lockless queue and does not need to be added from the main
 diff --git a/services/surfaceflinger/surfaceflinger.rc b/services/surfaceflinger/surfaceflinger.rc
-index dfdd4aa38ccaef26da440fcfbf0342a26d20e615..067df293dd118ee481dd0e528122258c4fa6627f 100644
+index dfdd4aa..067df29 100644
 --- a/services/surfaceflinger/surfaceflinger.rc
 +++ b/services/surfaceflinger/surfaceflinger.rc
 @@ -1,5 +1,6 @@

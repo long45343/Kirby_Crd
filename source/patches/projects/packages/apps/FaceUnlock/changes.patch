@@ -1,5 +1,5 @@
 diff --git a/src/co/aospa/sense/SenseService.kt b/src/co/aospa/sense/SenseService.kt
-index 075905e0b4abd15d0cc7076afd3aa66c8a620651..59ba0c73935a593e88099e9a6302cf3b33ead6ae 100644
+index 075905e..59ba0c7 100644
 --- a/src/co/aospa/sense/SenseService.kt
 +++ b/src/co/aospa/sense/SenseService.kt
 @@ -637,8 +637,7 @@ class SenseService : Service() {

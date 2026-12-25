@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <com.android.settingslib.widget.MainSwitchPreference
+        android:key="bypass_main_switch"
+        android:title="@string/bypass_main_switch_title"
+        android:persistent="false" />
+
+    <Preference
+        android:key="bypass_live_status"
+        android:title="@string/bypass_status_title"
+        android:selectable="false"
+        android:persistent="false" />
+
+    <PreferenceCategory android:title="@string/cat_bypass_rules">
+        <SwitchPreferenceCompat
+            android:key="bypass_game_auto"
+            android:title="@string/bypass_game_auto_title"
+            android:summary="@string/bypass_game_auto_summary"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="bypass_unplug_auto_off"
+            android:title="@string/bypass_unplug_auto_off_title"
+            android:summary="@string/bypass_unplug_auto_off_summary"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="bypass_resume_level"
+            android:title="@string/bypass_resume_level_title"
+            android:entries="@array/bypass_resume_entries"
+            android:entryValues="@array/bypass_resume_values"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <com.android.settingslib.widget.FooterPreference
+        android:key="bypass_footer"
+        android:title="@string/bypass_footer_text"
+        android:selectable="false" />
+</PreferenceScreen>
