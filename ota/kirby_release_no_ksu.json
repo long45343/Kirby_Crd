@@ -1,0 +1,23 @@
+{
+    "response":  [
+                     {
+                         "filename":  "crDroid12_kirby_rec_R14.1_20261230_no_ksu_Unofficial.zip",
+                         "download":  "https://sourceforge.net/projects/crdroid-kirby/files/R14.1/crDroid12_kirby_rec_R14.1_20261230_no_ksu_Unofficial.zip/download",
+                         "mirrors":  [
+
+                                     ],
+                         "timestamp":  1798621001,
+                         "sha256":  "650435a7bacc6638032b8a24e3b310f3e4826f2693365665867ec8c02f5e49eb",
+                         "size":  2189508025,
+                         "version":  "12.14",
+                         "kirby_version":  "R14.1-20261230-Release",
+                         "channel":  "release",
+                         "variant":  "no_ksu",
+                         "buildtype":  "Unofficial",
+                         "device":  "kirby",
+                         "oem":  "Lenovo",
+                         "os_patch_level":  "2026-11-05",
+                         "os_sdk_level":  36
+                     }
+                 ]
+}
