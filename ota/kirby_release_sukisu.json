@@ -1,0 +1,23 @@
+{
+    "response":  [
+                     {
+                         "filename":  "crDroid12_kirby_rec_R14.1_20261230_sukisu_Unofficial.zip",
+                         "download":  "https://sourceforge.net/projects/crdroid-kirby/files/R14.1/crDroid12_kirby_rec_R14.1_20261230_sukisu_Unofficial.zip/download",
+                         "mirrors":  [
+
+                                     ],
+                         "timestamp":  1798621001,
+                         "sha256":  "766c5f52f1881e45622a633cad7c1c122375a1c45c2abcfd8d2796c103f5fd3f",
+                         "size":  2189990889,
+                         "version":  "12.14",
+                         "kirby_version":  "R14.1-20261230-Release",
+                         "channel":  "release",
+                         "variant":  "sukisu",
+                         "buildtype":  "Unofficial",
+                         "device":  "kirby",
+                         "oem":  "Lenovo",
+                         "os_patch_level":  "2026-11-05",
+                         "os_sdk_level":  36
+                     }
+                 ]
+}
