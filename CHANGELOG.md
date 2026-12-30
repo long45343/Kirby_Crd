@@ -7,6 +7,45 @@
 <a id="zh"></a>
 ## 简体中文
 
+### R14.1 · 2026-12-30
+
+本版基于 2026-12-30 的 `user` 构建，以下变化以同日发布的 R14 为基准。
+
+#### 修复与调整
+
+- **修复未完成初始向导时重启卡第二屏（开机动画死锁）**：在 `frameworks/base/services/core/java/com/android/server/wm/RootWindowContainer.java` 中保留上游 M9.585 对 Google 向导 `CheckUserUnlock` 竞态的延迟保护（`config_delaySetupWizardUntilUserUnlocked`），但不再直接 `return false`，改为拉起系统自带、支持 Direct Boot 的纯黑过渡页 `com.android.settings/.FallbackHome`（不可用时回退默认 Home 解析），确保开机动画正常退出并触发 `finishBooting()` 解锁用户 0 后再交还给 Google 向导。已实机验证：双清首次进向导、未过向导手动重启均正常进入向导，不再卡第二屏。
+- **默认锁定横屏显示**：新增静态资源叠加层 `device/lenovo/kirby/overlay/SettingsProviderOverlayTB321FU`（`priority=350`，`def_accelerometer_rotation=false`、`def_user_rotation=1`）并注册到 `device/lenovo/kirby/device.mk`；同时在 `FrameworksResOverlayTB321FU/res/values/config.xml` 中启用 `config_enableLockScreenRotation=true` 与 `config_allowAllRotations=true`。双清后首次进入向导即为横屏锁定。
+- **修复人脸识别启动竞态导致无法解锁**：在 `device/lenovo/kirby/product.prop` 中固定 `ro.face.sense_service.camera_id=1`，消除 `co.aospa.sense` 与相机 HAL 同秒启动时 `mCameraId` 误缓存为 `-1` 的竞态；同时在 `packages/apps/FaceUnlock/src/co/aospa/sense/SenseService.kt` 中为 `mIsAuthenticated` 添加 `@Volatile`，并在 `onCameraAvailable` / `authenticate` 中遇 `mCameraId < 0` 时自动重新解析前摄 ID。已实机验证锁屏刷脸正常解锁。
+- **修复横屏人脸录入预览拉伸**：新增 `packages/apps/FaceUnlock/res/layout-land/face_enroll.xml`，横屏下将 `CircleSurfaceView` 尺寸调整为 `320dp × 240dp`（与前摄 `640×480` 画面 1:1 匹配），竖屏保持 `240dp × 320dp`，圆环直径不变且零拉伸。已实机验证。
+- **修复 9008 线刷后 `/data` 容量锁死在 45 GB**：在 `rawprogram0_kirby.xml` 中保留原厂空 F2FS `metadata_1..7.img`（满足 `first_stage_mount` 挂载），移除写死的 ~48 GB `userdata_1..10.img`，改为 `<erase>` 抹除 `userdata` 开头 256 MB；首次开机由第二阶段 `fs_mgr` 自动按真实闪存全容量格式化并加密。已实机验证。
+- **9008 / Fastboot 刷机脚本支持中/英/俄三语**：`flash_9008.bat` 与 `flash_fastboot.bat` 改为纯 ASCII 启动器配合 UTF-8 PowerShell 脚本（`flash_9008.ps1` / `flash_fastboot.ps1`），启动时自动匹配系统语言并支持 `[1] 简体中文 / [2] English / [3] Русский` 切换（亦支持命令行参数 `zh`/`en`/`ru` 与 `no_ksu`/`sukisu`）。
+
+### R14 · 2026-12-30
+
+本版基于 2026-12-29 18:04 的 `user` 构建，以下变化以 12 月 26 日的 R13 发布版为基准。
+
+#### CRITICAL · 严重修复
+
+- **修复 R11 / R13 全新线刷必进 Qualcomm CrashDump 的致命打包缺陷**：定位到线刷打包脚本中 `lpmake` 参数将 `--super-name super` 误写为 `--super-name supe`，导致线刷包生成的 `super.img` 动态分区元数据中块设备名变为 `supe`，全新线刷（9008 / Fastboot）开机第一阶段 `init` 轮询 10 秒找不到 `supe` 分区而触发 Kernel Panic 进入 CrashDump（从 v9/v10 通过卡刷 OTA 升级的用户不受影响）。本版已修正为 `--super-name super`，并在打包脚本中加入 `lpmake` 后 LP 元数据强校验断言（验证块设备名与尺寸），杜绝同类问题复发。
+
+#### 功耗、游戏触控与高刷调度优化
+
+- **消除触控高频唤醒 `init` 耗电**：在 `system/core/init/keychords.cpp` 中屏蔽 PID 1 对直接触摸屏设备的 `evdev` 监听，避免触摸报点持续唤醒 `init` 进程。
+- **游戏内降低手势监听分发开销**：联动 `GameStateDispatcher` 与 `InputDispatcher`（`sys.kirby.in_game`），全屏游戏时中央区域（距四边 180 px 内）绕过边缘与三指手势监视器分发，降低触控延迟与 CPU 占用。
+- **高刷时序与内存参数调优**（`vendor.prop`）：
+  - 补齐 90 / 120 / 144 / 165 Hz 分挡 SurfaceFlinger WorkDuration 参数；
+  - 恢复空闲 / 手写笔 / 桌面自动降频定时器（`idle=2s`、`pen=10s`、`launcher=30s`），开启 `has_HDR_display=true`，关闭 `force_linear_client_target`；
+  - 优化 Dalvik 堆参数（`heapstartsize=16m`、`heapgrowthlimit=384m`、`heaptargetutilization=0.6`）。
+
+#### 实验性功能 · 外接显示器桌面体验
+
+> 本部分功能标记为实验性（Experimental），仍在持续打磨中，欢迎反馈兼容性与交互问题。
+
+- **统一原生 Android 16 桌面模式**：支持扩展模式、仅外接显示器与镜像模式；支持通过窗口菜单将应用直接流转至外接显示器或切换全屏；修复拔线后残留桌面/平板叠加态、扩展坞热插拔键鼠误将内屏切进桌面模式，以及外接屏多任务 `RecentsView` / `MemInfoView` 闪退问题。
+- **外接显示器参数面板**（设置 → 已连接的设备 → 外接显示屏，支持中/英/俄三语）：支持在线调整分辨率、刷新率、DPI 缩放与方向，并将度量变更合并为单次过渡减少闪烁；外接屏移动指针时自动拉起当前物理刷新率（750 ms 交互保持）以减少掉帧。
+- **内屏变 Windows 风格精准触控板**：仅外接显示器模式下支持熄灭内屏背光作为触控板，支持单指点击、双指右键、三指中键、双指捏合缩放、双指惯性滚动（附带滚动灵敏度调节与 Y 轴反转开关）、三指上下多任务/桌面；修复仅外接显示器模式下单按电源键立刻息屏退出的问题。
+- **外接桌面任务栏系统托盘**：仅在外接屏任务栏右下角显示电量/充电与 Wi-Fi 状态托盘，不干扰平板内屏。
+
 ### R13 · 2026-12-26
 
 本版基于 2026-12-25 22:26 的 `user` 构建，已完成实机验收（`HA282D83`，Enforcing，零崩溃、零系统/HAL SELinux 拒绝）。以下变化以 12 月 23 日的 R12 发布版为基准。
@@ -33,10 +72,6 @@
 
 - Recovery 读取 `/metadata/ota/recovery_locale` 中的系统语言，支持简体中文与俄语界面（含二级菜单及刷机输出）。
 - Recovery 内固定锁定 USB 数据通路至长边（C1，`dpdm_gpio_switch_enabled=0`），并在 `boot_adsp` 完成后以及进入 ADB / Sideload 时执行 `none → peripheral` 软重插，解决插着线进 Recovery 需拔插才能识别的问题。
-
-#### 说明
-
-本版发布目录不包含更新后的 `srcbundle` 源码快照归档（如需从零复现可另行导出）。
 
 ### R12 · 2026-12-23
 
@@ -89,6 +124,45 @@
 <a id="en"></a>
 ## English
 
+### R14.1 · 2026-12-30
+
+This release is packaged from the `user` build dated 2026-12-30. Changes are listed relative to the R14 release from earlier the same day.
+
+#### Fixes & Adjustments
+
+- **Fixed bootanimation deadlock when rebooting before finishing Setup Wizard**: In `frameworks/base/services/core/java/com/android/server/wm/RootWindowContainer.java`, kept the upstream M9.585 `config_delaySetupWizardUntilUserUnlocked` race guard for Google Setup Wizard's `CheckUserUnlock`, but instead of returning `false`, launch AOSP's direct-boot-aware black placeholder `com.android.settings/.FallbackHome` (falling back to default Home resolution if unavailable). This breaks the circular deadlock so `bootanimation` exits, `finishBooting()` unlocks user 0 CE storage, and Setup Wizard launches cleanly after unlock. Verified on device.
+- **Default to locked landscape orientation**: Added static product RRO `device/lenovo/kirby/overlay/SettingsProviderOverlayTB321FU` (`priority=350`, `def_accelerometer_rotation=false`, `def_user_rotation=1`) registered in `device/lenovo/kirby/device.mk`, and enabled `config_enableLockScreenRotation=true` and `config_allowAllRotations=true` in `FrameworksResOverlayTB321FU/res/values/config.xml`. Setup Wizard now starts in locked landscape immediately after a clean wipe.
+- **Fixed Face Unlock boot-time race preventing unlock**: Pinned `ro.face.sense_service.camera_id=1` in `device/lenovo/kirby/product.prop` so `SenseService` no longer caches `mCameraId = -1` when racing with the camera HAL at boot. Also marked `mIsAuthenticated` as `@Volatile` in `packages/apps/FaceUnlock/src/co/aospa/sense/SenseService.kt` and re-resolve `mCameraId` if `< 0`. Verified on device.
+- **Fixed stretched Face Unlock preview in landscape**: Added `packages/apps/FaceUnlock/res/layout-land/face_enroll.xml` setting `CircleSurfaceView` to `320dp × 240dp` (1:1 with the `640×480` front camera buffer) while keeping `240dp × 320dp` in portrait. Verified on device.
+- **Fixed 9008 clean flash locking `/data` to 45 GB**: Updated `rawprogram0_kirby.xml` to keep the empty stock F2FS `metadata_1..7.img` (required by `first_stage_mount`) while replacing the hardcoded ~48 GB `userdata_1..10.img` chunks with a 256 MB `<erase>` on `userdata`. Second-stage `fs_mgr` now auto-formats and encrypts `/data` to full storage capacity on first boot. Verified on device.
+- **Trilingual (CN/EN/RU) Windows flashing scripts**: Replaced legacy GBK-only batch UI with pure-ASCII `.bat` launchers (`flash_9008.bat`, `flash_fastboot.bat`) calling UTF-8 PowerShell runners (`flash_9008.ps1`, `flash_fastboot.ps1`) with OS-language auto-detection, interactive language switching (`[1] 简体中文 / [2] English / [3] Русский`) and optional CLI arguments (`zh`/`en`/`ru`, `no_ksu`/`sukisu`).
+
+### R14 · 2026-12-30
+
+This release is packaged from the `user` build dated 2026-12-29 18:04. Changes are listed relative to the December 26 R13 release.
+
+#### CRITICAL · Fatal Packaging Fix
+
+- **Fixed R11 / R13 clean-flash Qualcomm CrashDump**: Found a typo in `package_v10.sh` where `lpmake` received `--super-name supe` instead of `--super-name super`. Any clean 9008 or Fastboot flash of R11/R13 wrote `supe` as the LP metadata block device name inside `super.img`, causing first-stage `init` to time out after 10 s looking for partition `supe` and trigger a kernel panic into CrashDump (users upgrading via recovery OTA from v9/v10 were unaffected). Fixed to `--super-name super` and added a post-`lpmake` LP metadata assertion verifying the block device name and size.
+
+#### Power, Gaming Touch & High-Refresh Scheduling
+
+- **Eliminated touchscreen wakeups of PID 1 `init`**: Excluded direct touchscreen `evdev` nodes from `init` keychord monitoring (`system/core/init/keychords.cpp`) so touch report rates no longer wake PID 1.
+- **Reduced in-game gesture spy overhead**: Linked `GameStateDispatcher` and `InputDispatcher` via `sys.kirby.in_game` to skip edge and three-finger gesture monitors for interior touches (>180 px from screen edges) during full-screen games, lowering touch latency and CPU overhead.
+- **SurfaceFlinger & Dalvik tuning** (`vendor.prop`):
+  - Added per-refresh-rate SurfaceFlinger WorkDuration profiles for 90 / 120 / 144 / 165 Hz;
+  - Restored idle / stylus / launcher refresh timers (`idle=2s`, `pen=10s`, `launcher=30s`), enabled `has_HDR_display=true`, and disabled `force_linear_client_target`;
+  - Tuned Dalvik heap sizing (`heapstartsize=16m`, `heapgrowthlimit=384m`, `heaptargetutilization=0.6`).
+
+#### Experimental · External Display Desktop Experience
+
+> Features in this section are marked **Experimental** and remain under active refinement.
+
+- **Unified native Android 16 Desktop mode**: Supports Extended, External-Only and Mirror modes, moving apps to the external display and toggling fullscreen from the window handle menu, and fixes disconnect desktop/tablet limbo states, dock input hotplug unintentionally promoting the tablet screen to desktop mode, and external Recents `RecentsView` / `MemInfoView` NPE crashes.
+- **External display controls** (Settings → Connected devices → External display, CN/EN/RU): Live adjustment of resolution, refresh rate, DPI scaling and rotation in a single batched transition, plus a 750 ms pointer-interaction refresh boost on the external display to reduce frame drops.
+- **Windows-style precision touchpad on tablet screen**: In External-Only mode, blanks the internal screen and turns it into a touchpad with 1-finger tap, 2-finger right-click, 3-finger middle-click, pinch zoom, 2-finger inertial scrolling (with sensitivity slider and Y-axis invert toggle) and 3-finger Recents/Home gestures; intercepts single Power key presses so External-Only mode does not immediately sleep and exit.
+- **External taskbar system tray**: Displays battery/charging and Wi-Fi status in the bottom-right corner of the external desktop taskbar only, leaving the internal tablet screen untouched.
+
 ### R13 · 2026-12-26
 
 This release is packaged from the verified `user` build dated 2026-12-25 22:26 (Enforcing, 0 crashes and 0 system/HAL SELinux denials on `HA282D83`). Changes are listed relative to the December 23 R12 release.
@@ -115,10 +189,6 @@ This release is packaged from the verified `user` build dated 2026-12-25 22:26 (
 
 - Recovery reads the system locale from `/metadata/ota/recovery_locale` and supports Simplified Chinese and Russian interfaces (including submenus and updater output).
 - Locks Recovery USB data routing to the long-edge port (C1, `dpdm_gpio_switch_enabled=0`) and runs a `none -> peripheral` soft replug after `boot_adsp` and when entering ADB or Sideload, fixing pre-plugged cables requiring a manual replug to enumerate.
-
-#### Note
-
-This release folder does not bundle an updated `srcbundle` source snapshot archive; it can be exported separately if needed.
 
 ### R12 · 2026-12-23
 
@@ -171,6 +241,45 @@ The system configuration service logs repeated connection failures. Logs also sh
 <a id="ru"></a>
 ## Русский
 
+### R14.1 · 2026-12-30
+
+Выпуск собран на основе `user`-сборки от 2026-12-30. Изменения приведены относительно выпуска R14 за тот же день.
+
+#### Исправления и настройки
+
+- **Исправлено зависание на анимации загрузки при перезагрузке до завершения первоначальной настройки**: в `frameworks/base/services/core/java/com/android/server/wm/RootWindowContainer.java` сохранена защита M9.585 от состояния гонки `CheckUserUnlock` в мастере настройки Google (`config_delaySetupWizardUntilUserUnlocked`), но вместо прямого `return false` запускается штатная чёрная заглушка `com.android.settings/.FallbackHome` с поддержкой Direct Boot (при недоступности выполняется откат к обычному выбору Home). Это разрывает взаимную блокировку, завершает анимацию загрузки, разблокирует CE-хранилище пользователя 0 через `finishBooting()` и корректно передаёт управление мастеру настройки. Проверено на устройстве.
+- **Заблокированная альбомная ориентация по умолчанию**: добавлен статический product RRO `device/lenovo/kirby/overlay/SettingsProviderOverlayTB321FU` (`priority=350`, `def_accelerometer_rotation=false`, `def_user_rotation=1`) с регистрацией в `device/lenovo/kirby/device.mk`, а в `FrameworksResOverlayTB321FU/res/values/config.xml` включены `config_enableLockScreenRotation=true` и `config_allowAllRotations=true`. После очистки данных мастер настройки сразу открывается в заблокированной альбомной ориентации.
+- **Исправлена гонка запуска Face Unlock, из-за которой не работала разблокировка**: в `device/lenovo/kirby/product.prop` закреплено свойство `ro.face.sense_service.camera_id=1`, чтобы `SenseService` не кэшировал `mCameraId = -1` при одновременном запуске с HAL камеры. В `packages/apps/FaceUnlock/src/co/aospa/sense/SenseService.kt` поле `mIsAuthenticated` помечено как `@Volatile` и добавлен повторный опрос `mCameraId`, если его значение `< 0`. Проверено на устройстве.
+- **Исправлено растяжение предпросмотра при записи лица в альбомной ориентации**: добавлен макет `packages/apps/FaceUnlock/res/layout-land/face_enroll.xml` с размером `CircleSurfaceView` `320dp × 240dp` (1:1 для кадра `640×480`), в книжной ориентации сохранено `240dp × 320dp`. Проверено на устройстве.
+- **Исправлено ограничение объёма `/data` до 45 ГБ после прошивки 9008**: в `rawprogram0_kirby.xml` сохранены пустые заводские образы `metadata_1..7.img` (требуются для `first_stage_mount`), а жёстко заданные фрагменты `userdata_1..10.img` (~48 ГБ) заменены командой `<erase>` первых 256 МБ `userdata`. При первой загрузке `fs_mgr` автоматически форматирует и шифрует `/data` на весь реальный объём памяти. Проверено на устройстве.
+- **Трёхъязычные (CN/EN/RU) скрипты прошивки для Windows**: `flash_9008.bat` и `flash_fastboot.bat` переведены на чистые ASCII-загрузчики с UTF-8 сценариями PowerShell (`flash_9008.ps1`, `flash_fastboot.ps1`), автоопределением языка системы, выбором `[1] 简体中文 / [2] English / [3] Русский` и поддержкой аргументов командной строки (`zh`/`en`/`ru`, `no_ksu`/`sukisu`).
+
+### R14 · 2026-12-30
+
+Выпуск собран на основе `user`-сборки от 2026-12-29 18:04. Изменения приведены относительно выпуска R13 от 26 декабря.
+
+#### CRITICAL · Критическое исправление упаковки
+
+- **Исправлен переход в Qualcomm CrashDump после чистой прошивки R11 / R13**: в скрипте упаковки `package_v10.sh` обнаружена опечатка `--super-name supe` вместо `--super-name super`. При чистой прошивке (9008 / Fastboot) в метаданные LP внутри `super.img` записывалось имя блочного устройства `supe`, из-за чего `init` на первом этапе загрузки 10 секунд не мог найти раздел `supe` и вызывал Kernel Panic с переходом в CrashDump (пользователей, обновлявшихся через OTA поверх v9/v10, проблема не затрагивала). Параметр исправлен на `--super-name super`, добавлена обязательная проверка имени и размера блочного устройства в метаданных LP сразу после `lpmake`.
+
+#### Энергопотребление, игровой ввод и высокая герцовка
+
+- **Устранены пробуждения процесса `init` (PID 1) от касаний экрана**: прямые сенсорные устройства исключены из мониторинга `keychords` (`system/core/init/keychords.cpp`), чтобы частота опроса тачскрина не будила `init`.
+- **Снижена нагрузка обработчиков жестов в играх**: через `GameStateDispatcher`, `InputDispatcher` и свойство `sys.kirby.in_game` касания в центральной области экрана (дальше 180 px от краёв) в полноэкранных играх минуют перехватчики краевых жестов и жеста тремя пальцами, снижая задержку ввода и нагрузку на ЦП.
+- **Настройка SurfaceFlinger и кучи Dalvik** (`vendor.prop`):
+  - Добавлены профили WorkDuration для 90 / 120 / 144 / 165 Гц;
+  - Восстановлены таймеры снижения частоты при простое / работе стилусом / на рабочем столе (`idle=2s`, `pen=10s`, `launcher=30s`), включён `has_HDR_display=true`, отключён `force_linear_client_target`;
+  - Скорректированы параметры кучи Dalvik (`heapstartsize=16m`, `heapgrowthlimit=384m`, `heaptargetutilization=0.6`).
+
+#### Экспериментально · Режим рабочего стола на внешнем мониторе
+
+> Функции этого раздела имеют статус экспериментальных (Experimental) и продолжают дорабатываться.
+
+- **Единый нативный режим рабочего стола Android 16**: поддержка режимов расширения, только внешнего экрана и зеркалирования; перенос приложений на внешний экран и переключение в полноэкранный режим через меню заголовка окна; исправлены зависание в промежуточном состоянии после отключения кабеля, ложное переключение внутреннего экрана в режим рабочего стола при подключении док-станции/периферии, а также вылеты `RecentsView` / `MemInfoView` в списке недавних на внешнем экране.
+- **Панель параметров внешнего монитора** (Настройки → Подключённые устройства → Внешний экран, CN/EN/RU): изменение разрешения, частоты обновления, масштаба DPI и ориентации в одном переходе с уменьшением мерцания; удержание максимальной физической частоты обновления на 750 мс при движении указателя на внешнем экране.
+- **Сенсорная панель в стиле Windows на экране планшета**: в режиме «Только внешний экран» внутренний экран гасится и работает как прецизионный тачпад — касание одним пальцем, ПКМ двумя, СКМ тремя, масштабирование щипком, инерционная прокрутка двумя пальцами (с настройкой чувствительности и инверсией оси Y), жесты тремя пальцами вверх/вниз для недавних/домой; перехвачено одиночное нажатие кнопки питания, чтобы экран не засыпал и не выходил из режима.
+- **Системный трей панели задач внешнего экрана**: отображение заряда/зарядки и Wi-Fi в правом нижнем углу панели задач только на внешнем мониторе.
+
 ### R13 · 2026-12-26
 
 Выпуск собран на основе проверенной `user`-сборки от 2026-12-25 22:26 (Enforcing, 0 сбоев и 0 отказов SELinux со стороны системы/HAL на `HA282D83`). Изменения приведены относительно выпуска R12 от 23 декабря.
@@ -197,10 +306,6 @@ The system configuration service logs repeated connection failures. Logs also sh
 
 - Recovery считывает системный язык из `/metadata/ota/recovery_locale` и поддерживает интерфейс на упрощённом китайском и русском языках (включая подменю и вывод установщика).
 - В Recovery линия данных USB зафиксирована на длинной стороне (C1, `dpdm_gpio_switch_enabled=0`), а после `boot_adsp` и при входе в ADB / Sideload выполняется программное переподключение `none → peripheral`, устраняющее необходимость переподключать кабель вручную.
-
-#### Примечание
-
-В каталоге выпуска R13 нет обновлённого архива исходников `srcbundle`; при необходимости его можно экспортировать отдельно.
 
 ### R12 · 2026-12-23
 

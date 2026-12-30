@@ -106,7 +106,7 @@ index 072c5e7..0b52331 100644
  
  # vbmeta_system chains: system, system_ext, product
 diff --git a/device.mk b/device.mk
-index 43a219f..46206e2 100644
+index 43a219f..40787d9 100644
 --- a/device.mk
 +++ b/device.mk
 @@ -108,8 +108,11 @@ PRODUCT_PACKAGES += \
@@ -144,15 +144,16 @@ index 43a219f..46206e2 100644
      $(LOCAL_PATH)/init/init.recovery.qcom.rc:recovery/root/init.recovery.qcom.rc
  
  # Early userspace still probes the legacy text linker config path during the
-@@ -159,6 +166,7 @@ DEVICE_PACKAGE_OVERLAYS += \
+@@ -159,6 +166,8 @@ DEVICE_PACKAGE_OVERLAYS += \
  
  PRODUCT_PACKAGES += \
      FrameworksResOverlayTB321FU \
 +    NetworkStackOverlayTB321FU \
++    SettingsProviderOverlayTB321FU \
      SettingsResOverlayTB321FU \
      WifiResOverlayTB321FU
  
-@@ -177,10 +185,13 @@ PRODUCT_BUILD_PVMFW_IMAGE := false
+@@ -177,10 +186,13 @@ PRODUCT_BUILD_PVMFW_IMAGE := false
  PRODUCT_BUILD_SYSTEM_DLKM_IMAGE := false
  PRODUCT_BUILD_VENDOR_DLKM_IMAGE := false
  
@@ -167,7 +168,7 @@ index 43a219f..46206e2 100644
  # Folio case
  PRODUCT_PACKAGES += \
      tb321fu_hall_lid_bridge
-@@ -269,7 +280,8 @@ PRODUCT_COPY_FILES += \
+@@ -269,7 +281,8 @@ PRODUCT_COPY_FILES += \
  PRODUCT_COPY_FILES += \
      frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml \
      $(LOCAL_PATH)/input/NVTCapacitivePen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/NVTCapacitivePen.idc \
@@ -584,7 +585,7 @@ index ee4343a..199b2b7 100644
 +
 +# The exact F v9 ZIP is selected with TARGET_BOOTANIMATION in BoardConfig.mk.
 diff --git a/overlay/FrameworksResOverlayTB321FU/res/values/config.xml b/overlay/FrameworksResOverlayTB321FU/res/values/config.xml
-index 2426123..e7a8ab8 100644
+index 2426123..bbfa7b1 100644
 --- a/overlay/FrameworksResOverlayTB321FU/res/values/config.xml
 +++ b/overlay/FrameworksResOverlayTB321FU/res/values/config.xml
 @@ -23,7 +23,7 @@
@@ -596,7 +597,7 @@ index 2426123..e7a8ab8 100644
  
      <!-- Disable WiFi Always On Scanning -->
      <bool name="config_wifiScanAlwaysAvailable">false</bool>
-@@ -50,4 +50,80 @@
+@@ -50,4 +50,85 @@
          powered/charging state once Android is alive.
      -->
      <bool name="config_unplugTurnsOnScreen">true</bool>
@@ -676,6 +677,11 @@ index 2426123..e7a8ab8 100644
 +        <item>0</item>
 +        <item>8</item>
 +    </integer-array>
++    <bool name="config_isDesktopModeSupported">true</bool>
++    <bool name="config_canInternalDisplayHostDesktops">true</bool>
++    <bool name="config_enterDesktopByDefaultOnFreeformDisplay">true</bool>
++    <bool name="config_enableLockScreenRotation">true</bool>
++    <bool name="config_allowAllRotations">true</bool>
  </resources>
 diff --git a/overlay/SettingsResOverlayTB321FU/res/values/lineage_config.xml b/overlay/SettingsResOverlayTB321FU/res/values/lineage_config.xml
 index 69159ce..90b225d 100644
@@ -5674,10 +5680,10 @@ zfUi51(ekfQ1tU;5cr*T#zxKbKDDT%D;ctA>`A>sK+~@yDLirb-a^=@m5w&9Q%TEM-
 QA4b@xJ@3lT>8AYu0EI}l82|tP
 
 diff --git a/product.prop b/product.prop
-index 1ffc8b0..a89a857 100644
+index 1ffc8b0..3e13c22 100644
 --- a/product.prop
 +++ b/product.prop
-@@ -30,10 +30,36 @@ ro.config.vc_call_vol_steps=7
+@@ -30,10 +30,48 @@ ro.config.vc_call_vol_steps=7
  ro.config.media_vol_steps=25
  bluetooth.hfp.client=1
  camera.disable_zsl_mode=1
@@ -5715,6 +5721,18 @@ index 1ffc8b0..a89a857 100644
 +ro.hwui.text_small_cache_height=1024
 +ro.hwui.text_large_cache_width=2048
 +ro.hwui.text_large_cache_height=1024
++
++# SystemSuspend backoff tuning for frequent wakeup aborts (timerfd / Wi-Fi)
++suspend.short_suspend_backoff_enabled=true
++suspend.short_suspend_threshold_millis=2000
++suspend.backoff_threshold_count=5
++
++# SurfaceFlinger multi-display frame pacing & independent refresh rate selection
++debug.sf.follower_display_backpressure=1
++debug.sf.follower_arbitrary_refresh_rate_selection=1
++
++# Pin front camera ID for Paranoid Sense to avoid boot-time HAL race
++ro.face.sense_service.camera_id=1
 diff --git a/proprietary-files.txt b/proprietary-files.txt
 index c7a1fc6..9ff948d 100644
 --- a/proprietary-files.txt
@@ -5833,22 +5851,34 @@ index f78dd38..39d6cfc 100644
 +allow init ota_metadata_file:dir create_dir_perms;
 +allow init ota_metadata_file:file create_file_perms;
 diff --git a/sepolicy/system_ext/private/property.te b/sepolicy/system_ext/private/property.te
-index b074a9d..f60ae56 100644
+index b074a9d..078fae1 100644
 --- a/sepolicy/system_ext/private/property.te
 +++ b/sepolicy/system_ext/private/property.te
-@@ -1 +1,3 @@
+@@ -1 +1,5 @@
  system_internal_prop(tb321fu_recovery_adb_prop)
 +system_internal_prop(tb321fu_game_mode_prop)
 +system_internal_prop(tb321fu_folio_prop)
++system_internal_prop(tb321fu_in_game_prop)
++system_internal_prop(tb321fu_touchpad_prop)
 diff --git a/sepolicy/system_ext/private/property_contexts b/sepolicy/system_ext/private/property_contexts
-index 57f2c9c..2b361eb 100644
+index 57f2c9c..aa9ce17 100644
 --- a/sepolicy/system_ext/private/property_contexts
 +++ b/sepolicy/system_ext/private/property_contexts
-@@ -1,2 +1,4 @@
+@@ -1,2 +1,6 @@
  ro.adb.secure.recovery u:object_r:tb321fu_recovery_adb_prop:s0 exact bool
  ro.recovery.adb.require_physical_enable u:object_r:tb321fu_recovery_adb_prop:s0 exact bool
 +sys.kirby.game_mode u:object_r:tb321fu_game_mode_prop:s0 exact int
 +persist.sys.kirby.folio_lid_enabled u:object_r:tb321fu_folio_prop:s0 exact bool
++sys.kirby.in_game u:object_r:tb321fu_in_game_prop:s0 exact bool
++sys.kirby.touchpad_active u:object_r:tb321fu_touchpad_prop:s0 exact bool
+diff --git a/sepolicy/system_ext/private/system_server.te b/sepolicy/system_ext/private/system_server.te
+index 7facb75..c73af7f 100644
+--- a/sepolicy/system_ext/private/system_server.te
++++ b/sepolicy/system_ext/private/system_server.te
+@@ -1 +1,3 @@
+ allow system_server sysfs_vibrator:file r_file_perms;
++set_prop(system_server, tb321fu_in_game_prop)
++set_prop(system_server, tb321fu_touchpad_prop)
 diff --git a/sepolicy/system_ext/private/tb321fu_hall_lid_bridge.te b/sepolicy/system_ext/private/tb321fu_hall_lid_bridge.te
 index e880aec..b5bbb1f 100644
 --- a/sepolicy/system_ext/private/tb321fu_hall_lid_bridge.te
@@ -5888,10 +5918,10 @@ index 80475ef..e314e52 100644
 +/dev/aw8697_haptic_l                            u:object_r:vendor_haptic_device:s0
 +/dev/aw8697_haptic_r                            u:object_r:vendor_haptic_device:s0
 diff --git a/sepolicy/vendor/genfs_contexts b/sepolicy/vendor/genfs_contexts
-index a85941a..53e11f4 100644
+index a85941a..1f136ac 100644
 --- a/sepolicy/vendor/genfs_contexts
 +++ b/sepolicy/vendor/genfs_contexts
-@@ -23,3 +23,14 @@ genfscon sysfs /devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a90000.spi/spi_
+@@ -23,3 +23,15 @@ genfscon sysfs /devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a90000.spi/spi_
  # policy for unrelated indicators.
  genfscon sysfs /devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a9c000.i2c/i2c-4/4-005a/leds/vibrator_r u:object_r:sysfs_vibrator:s0
  genfscon sysfs /devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a9c000.i2c/i2c-4/4-005b/leds/vibrator_l u:object_r:sysfs_vibrator:s0
@@ -5906,6 +5936,7 @@ index a85941a..53e11f4 100644
 +genfscon proc /edge_grid_zone u:object_r:vendor_tb321fu_proc_touch:s0
 +genfscon proc /gesture_control u:object_r:vendor_tb321fu_proc_touch:s0
 +genfscon proc /support_pen u:object_r:vendor_tb321fu_proc_touch:s0
++genfscon sysfs /devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel0-backlight/brightness u:object_r:vendor_tb321fu_sysfs_display:s0
 diff --git a/source_patches/lineage-23.2/070-frameworks_native.patch b/source_patches/lineage-23.2/070-frameworks_native.patch
 index 7443b42..248e934 100644
 --- a/source_patches/lineage-23.2/070-frameworks_native.patch
@@ -6025,7 +6056,7 @@ index 91f56b9..3c478d9 100644
  075|hardware/qcom-caf/common|075-hardware_qcom-caf_common.patch|1805784d14b386fce6127f2f06b5a16a3e9b94ed|generic_patch|Use stock MSM UAPI headers for QTI userspace libraries when the active source-GKI tree intentionally builds Image only.
  078|hardware/qcom-caf/sm8650/audio/graphservices|078-hardware_qcom-caf_sm8650_audio_graphservices.patch|49a735ba16fe132dbb2075590ff51603eafb68f7|generic_patch|Define the QTI AudioReach GSL exported header module consumed by the PAL build graph.
 diff --git a/vendor.prop b/vendor.prop
-index 97bc1be..c0401d3 100644
+index 97bc1be..c7c4ffa 100644
 --- a/vendor.prop
 +++ b/vendor.prop
 @@ -49,11 +49,12 @@ ro.boot.vendor.overlay.theme=
@@ -6045,7 +6076,7 @@ index 97bc1be..c0401d3 100644
  
  # Display
  debug.sf.auto_latch_unsignaled=0
-@@ -68,6 +69,31 @@ debug.sf.hw=0
+@@ -68,8 +69,33 @@ debug.sf.hw=0
  debug.sf.latch_unsignaled=1
  debug.sf.late.app.duration=13666666
  debug.sf.late.sf.duration=10500000
@@ -6075,8 +6106,11 @@ index 97bc1be..c0401d3 100644
 +debug.sf.late.app.duration.165=7100000
 +debug.sf.late.sf.duration.165=5000000
  debug.sf.always_send_client_target_buffer=1
- debug.sf.force_linear_client_target=1
+-debug.sf.force_linear_client_target=1
++debug.sf.force_linear_client_target=0
  debug.sf.enable_hwc_vds=0
+ debug.sf.predict_hwc_composition_strategy=0
+ debug.sf.treat_170m_as_sRGB=1
 @@ -85,19 +111,19 @@ ro.surface_flinger.clear_slots_with_set_layer_buffer=false
  ro.surface_flinger.display_update_imminent_timeout_ms=1000
  ro.surface_flinger.enable_frame_rate_override=false
@@ -6113,7 +6147,7 @@ index 97bc1be..c0401d3 100644
  vendor.display.enable_inline_writeback=1
  vendor.display.enable_latch_media_content=1
  vendor.display.enable_optimize_refresh=0
-@@ -135,12 +161,12 @@ vendor.display.thermal.version=1
+@@ -135,13 +161,13 @@ vendor.display.thermal.version=1
  vendor.display.timed_render_enable=1
  vendor.display.use_smooth_motion=0
  vendor.display.vds_allow_hwc=1
@@ -6124,10 +6158,12 @@ index 97bc1be..c0401d3 100644
  vendor.display.disable_idle_time_video=1
  vendor.display.enable_qsync_idle=0
 -vendor.display.hwc_disable_hdr=1
+-debug.display.tb321fu_force_client_target_split=1
 +vendor.display.hwc_disable_hdr=0
- debug.display.tb321fu_force_client_target_split=1
++debug.display.tb321fu_force_client_target_split=0
  debug.display.tb321fu_secure_video_fullscreen_only=0
  debug.display.tb321fu_secure_video_windowed_guard=1
+ debug.display.tb321fu_secure_video_overlay_guard=1
 @@ -233,3 +259,11 @@ ro.odm.lenovo.supported_csr_type=tee,widevine,strongbox
  drm.service.enabled=true
  vendor.wv.oemcrypto.debug.enable_hlos_data_path=true

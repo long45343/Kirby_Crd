@@ -194,6 +194,21 @@ index 8fb15f2..e8cae9d 100755
  	fi
  	echo 100 > /proc/sys/walt/input_boost/input_boost_ms
  
+diff --git a/proprietary/vendor/etc/init/hw/init.qcom.rc b/proprietary/vendor/etc/init/hw/init.qcom.rc
+index 4626e69..9a17156 100644
+--- a/proprietary/vendor/etc/init/hw/init.qcom.rc
++++ b/proprietary/vendor/etc/init/hw/init.qcom.rc
+@@ -859,7 +859,9 @@ service bugreport /system/bin/dumpstate -d -p -B -z -o /data/user_de/0/com.andro
+     class main
+     disabled
+     oneshot
+-    keycodes 114 115 116
++    # Disabled on kirby: KEY_POWER (116) causes init to epoll NVTCapacitiveTouchScreen (/dev/input/event3)
++    # and wake on every EV_SYN touch frame (~152s PID 1 CPU in 18-min game match).
++    # keycodes 114 115 116
+ 
+ #Set GPU Opengles version
+ on property:vendor.opengles.version=*
 diff --git a/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc b/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc
 index f7007ed..74f1e3c 100644
 --- a/proprietary/vendor/etc/init/vendor.qti.hardware.vibrator.service.rc
@@ -445,3 +460,18 @@ index 85faf09..4f1b24b 100644
  END
  
  # Note: Configuration parser would not read anything past the END marker
+diff --git a/stock-vendor.mk b/stock-vendor.mk
+index 3a395ab..fa47c7d 100644
+--- a/stock-vendor.mk
++++ b/stock-vendor.mk
+@@ -148,4 +148,9 @@ PRODUCT_COPY_FILES += \
+     vendor/lenovo/kirby/proprietary/vendor/etc/thermal-engine_sensor_0.conf:$(TARGET_COPY_OUT_VENDOR)/etc/thermal-engine_sensor_0.conf \
+     vendor/lenovo/kirby/proprietary/vendor/etc/thermal_user_case.conf:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_user_case.conf \
+     vendor/lenovo/kirby/proprietary/vendor/etc/xtwifi.conf:$(TARGET_COPY_OUT_VENDOR)/etc/xtwifi.conf \
+-    vendor/lenovo/kirby/drm/zz-tb321fu-drm-widevine-lazy-override.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/zz-tb321fu-drm-widevine-lazy-override.rc
++    vendor/lenovo/kirby/drm/zz-tb321fu-drm-widevine-lazy-override.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/zz-tb321fu-drm-widevine-lazy-override.rc \
++    vendor/lenovo/kirby/proprietary/vendor/etc/display/DPU10__.xml:$(TARGET_COPY_OUT_VENDOR)/etc/display/DPU10__.xml \
++    vendor/lenovo/kirby/proprietary/vendor/etc/display/DPU1010.xml:$(TARGET_COPY_OUT_VENDOR)/etc/display/DPU1010.xml \
++    vendor/lenovo/kirby/proprietary/vendor/etc/display/DPU1020.xml:$(TARGET_COPY_OUT_VENDOR)/etc/display/DPU1020.xml \
++    vendor/lenovo/kirby/proprietary/vendor/etc/display/DPU9__.xml:$(TARGET_COPY_OUT_VENDOR)/etc/display/DPU9__.xml \
++    vendor/lenovo/kirby/proprietary/vendor/etc/display/DPU870.xml:$(TARGET_COPY_OUT_VENDOR)/etc/display/DPU870.xml

@@ -27,6 +27,78 @@ index 786a2ae..3534df5 100644
  
      status_t setLegacyBufferDrop(bool drop) override {
          return mBase->setLegacyBufferDrop(drop);
+diff --git a/services/inputflinger/dispatcher/InputDispatcher.cpp b/services/inputflinger/dispatcher/InputDispatcher.cpp
+index 37d787e..cf90c3e 100644
+--- a/services/inputflinger/dispatcher/InputDispatcher.cpp
++++ b/services/inputflinger/dispatcher/InputDispatcher.cpp
+@@ -28,6 +28,7 @@
+ #include <ftl/enum.h>
+ #include <log/log_event_list.h>
+ #if defined(__ANDROID__)
++#include <android-base/properties.h>
+ #include <gui/SurfaceComposerClient.h>
+ #endif
+ #include <input/InputDevice.h>
+@@ -2502,6 +2503,37 @@ InputDispatcher::DispatcherTouchState::findTouchedWindowTargets(
+ 
+         std::vector<sp<WindowInfoHandle>> newTouchedWindows =
+                 findTouchedSpyWindowsAt(displayId, x, y, isStylus, entry.deviceId, mWindowInfos);
++#if defined(__ANDROID__) && defined(__BIONIC__)
++        static android::base::CachedProperty sKirbyInGameProp("sys.kirby.in_game");
++        const char* kirbyInGameVal = sKirbyInGameProp.Get();
++        const bool inKirbyGame = kirbyInGameVal != nullptr &&
++                (kirbyInGameVal[0] == '1' || kirbyInGameVal[0] == 't');
++        if (inKirbyGame && !isStylus && !isHoverAction &&
++            displayId == ui::LogicalDisplayId::DEFAULT && newTouchedWindowHandle != nullptr) {
++            const WindowInfo* fgInfo = newTouchedWindowHandle->getInfo();
++            if (fgInfo != nullptr) {
++                const Rect& frame = fgInfo->frame;
++                if (frame.isValid() && frame.getWidth() >= 1200 && frame.getHeight() >= 1200) {
++                    constexpr float kEdgeMarginPx = 180.0f;
++                    const bool inInterior = x > frame.left + kEdgeMarginPx &&
++                            x < frame.right - kEdgeMarginPx && y > frame.top + kEdgeMarginPx &&
++                            y < frame.bottom - kEdgeMarginPx;
++                    if (inInterior) {
++                        newTouchedWindows.erase(
++                                std::remove_if(newTouchedWindows.begin(), newTouchedWindows.end(),
++                                               [](const sp<WindowInfoHandle>& spy) {
++                                                   const std::string& name = spy->getName();
++                                                   return name == "[Gesture Monitor] swipe-up" ||
++                                                           name == "[Gesture Monitor] edge-swipe" ||
++                                                           name ==
++                                                           "[Gesture Monitor] ThreeFingersSwipeListener";
++                                               }),
++                                newTouchedWindows.end());
++                    }
++                }
++            }
++        }
++#endif
+         if (newTouchedWindowHandle != nullptr) {
+             // Process the foreground window first so that it is the first to receive the event.
+             newTouchedWindows.insert(newTouchedWindows.begin(), newTouchedWindowHandle);
+diff --git a/services/inputflinger/reader/mapper/TouchInputMapper.cpp b/services/inputflinger/reader/mapper/TouchInputMapper.cpp
+index a6dea4e..8168324 100644
+--- a/services/inputflinger/reader/mapper/TouchInputMapper.cpp
++++ b/services/inputflinger/reader/mapper/TouchInputMapper.cpp
+@@ -33,6 +33,7 @@
+ #include <math.h>
+ 
+ #include <android-base/logging.h>
++#include <android-base/properties.h>
+ #include <android-base/stringprintf.h>
+ #include <android/input.h>
+ #include <com_android_input_flags.h>
+@@ -1719,7 +1720,8 @@ std::list<NotifyArgs> TouchInputMapper::consumeRawTouches(nsecs_t when, nsecs_t
+         // Skip checking whether the pointer is inside the physical frame if the device is in
+         // unscaled or pointer mode.
+         if (!isPointInsidePhysicalFrame(pointer.x, pointer.y) &&
+-            mDeviceMode != DeviceMode::POINTER) {
++            mDeviceMode != DeviceMode::POINTER &&
++            !android::base::GetBoolProperty("sys.kirby.touchpad_active", false)) {
+             // If exactly one pointer went down, check for virtual key hit.
+             // Otherwise, we will drop the entire stroke.
+             if (mCurrentRawState.rawPointerData.touchingIdBits.count() == 1) {
 diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h
 index 3fd53d6..66ab631 100644
 --- a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Display.h

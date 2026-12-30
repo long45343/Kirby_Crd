@@ -1,0 +1,22 @@
+<resources>
+    <string name="kx_mode">Режим экрана</string>
+    <string name="kx_size">Разрешение</string>
+    <string name="kx_rate">Частота обновления</string>
+    <string name="kx_keep">Сохранить настройки экрана?</string>
+    <string name="kx_timeout">Отмена через %1$d с</string>
+    <string name="kx_dpi">Масштаб</string>
+    <string name="kx_rotation">Поворот</string>
+    <string name="kx_audio">Вывод звука мультимедиа</string>
+    <string name="kx_pad">Только внешний экран · чёрный тачпад</string>
+    <string name="kx_invert_y">Инвертировать прокрутку тачпада</string>
+    <string name="kx_recover">Восстановить экран планшета</string>
+    <string name="kx_hint">Если тачпад отключён, подключите мышь и клавиатуру. 1 палец: курсор/клик/перетаскивание. 2 пальца: ПКМ, прокрутка (как в Windows), масштаб. 3 пальца: касание — СКМ, вверх — обзор, вниз — рабочий стол, влево/вправо — переключение окон. 5 пальцев вниз, кабель или три нажатия питания — выход.</string>
+    <string name="kx_error">Не удалось применить настройки. Проверьте подключение.</string>
+    <string name="kx_connect">Подключите монитор к USB-C на длинной стороне.</string>
+    <string name="kx_locked">Недоступно при закреплении приложения.</string>
+    <string name="kx_reset">Сбросить</string>
+    <string-array name="kx_modes"><item>Расширить</item><item>Дублировать</item><item>Только внешний экран</item></string-array>
+    <string-array name="kx_outputs"><item>Внешний экран</item><item>Динамики планшета</item></string-array>
+    <string name="kx_scroll_speed">Чувствительность прокрутки тачпада</string>
+    <string-array name="kx_scroll_speeds"><item>Низкая</item><item>Средняя</item><item>Высокая</item><item>Очень высокая</item></string-array>
+</resources>

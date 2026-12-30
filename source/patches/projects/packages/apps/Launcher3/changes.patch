@@ -1,3 +1,16 @@
+diff --git a/AndroidManifest-common.xml b/AndroidManifest-common.xml
+index cc9cca4..39b58a6 100644
+--- a/AndroidManifest-common.xml
++++ b/AndroidManifest-common.xml
+@@ -41,6 +41,8 @@
+     <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" />
+     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+     <uses-permission android:name="android.permission.VIBRATE"/>
++    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
++    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+     <uses-permission android:name="android.permission.SUSPEND_APPS" />
+     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
+     <!-- for rotating surface by arbitrary degree -->
 diff --git a/quickstep/res/layout/overview_actions_container.xml b/quickstep/res/layout/overview_actions_container.xml
 index bef0e9d..8c45783 100644
 --- a/quickstep/res/layout/overview_actions_container.xml
@@ -51,6 +64,85 @@ index 9dc892b..93dcfa8 100644
 +    <string name="swipe_up_freeform_keep_hint">Keep swiping up for floating window</string>
 +    <string name="swipe_up_freeform_hint">Release for floating window</string>
  </resources>
+diff --git a/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java b/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java
+index d1df34f..c4d010b 100644
+--- a/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java
++++ b/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java
+@@ -455,7 +455,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
+ 
+     @Override
+     public boolean isPinnedTaskbar() {
+-        return mIsPinned;
++        return !isPrimaryDisplay() || mIsPinned;
+     }
+ 
+     @Override
+diff --git a/quickstep/src/com/android/launcher3/taskbar/TaskbarBackgroundRenderer.kt b/quickstep/src/com/android/launcher3/taskbar/TaskbarBackgroundRenderer.kt
+index 6c12159..37ea146 100644
+--- a/quickstep/src/com/android/launcher3/taskbar/TaskbarBackgroundRenderer.kt
++++ b/quickstep/src/com/android/launcher3/taskbar/TaskbarBackgroundRenderer.kt
+@@ -88,7 +88,11 @@ class TaskbarBackgroundRenderer(private val context: TaskbarActivityContext) {
+         }
+ 
+     init {
+-        paint.color = context.getColor(R.color.taskbar_background)
++        paint.color = if (!context.isPrimaryDisplay) {
++            if (Utilities.isDarkTheme(context)) 0xF21B1B1F.toInt() else 0xF2F3F3F7.toInt()
++        } else {
++            context.getColor(R.color.taskbar_background)
++        }
+         paint.flags = Paint.ANTI_ALIAS_FLAG
+         paint.style = Paint.Style.FILL
+         strokePaint.color = context.getColor(R.color.taskbar_stroke)
+diff --git a/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java b/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java
+index 0e2c8b6..df2bdce 100644
+--- a/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java
++++ b/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java
+@@ -369,14 +369,22 @@ public class TaskbarManagerImpl implements DisplayDecorationListener {
+                     }
+ 
+                     TaskbarActivityContext taskbarActivityContext = getCurrentActivityContext();
+-                    if (taskbarActivityContext != null
+-                            && !taskbarActivityContext.isInOverview()
+-                            && !taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()) {
+-                        AnimatorSet animatorSet = taskbarActivityContext.onDestroyAnimation(
+-                                TASKBAR_DESTROY_DURATION);
+-                        animatorSet.addListener(AnimatorListeners.forEndCallback(
+-                                () -> recreateTaskbarForDisplay(mPrimaryDisplayId, duration)));
+-                        animatorSet.start();
++                    if (taskbarActivityContext != null) {
++                        if (!taskbarActivityContext.isInOverview()
++                                && !taskbarActivityContext.showDesktopTaskbarForFreeformDisplay()) {
++                            AnimatorSet animatorSet = taskbarActivityContext.onDestroyAnimation(
++                                    TASKBAR_DESTROY_DURATION);
++                            animatorSet.addListener(AnimatorListeners.forEndCallback(
++                                    () -> recreateTaskbarForDisplay(mPrimaryDisplayId, duration)));
++                            animatorSet.start();
++                        } else {
++                            // Transition timing race (e.g. external display unplugging while in
++                            // desktop/overview) can skip recreation permanently; schedule a
++                            // deferred recreate so Display 0 returns to gesture handle mode.
++                            mPrimaryWindowContext.getMainThreadHandler().postDelayed(
++                                    () -> recreateTaskbarForDisplay(mPrimaryDisplayId, duration),
++                                    350);
++                        }
+                     }
+                 }
+ 
+diff --git a/quickstep/src/com/android/launcher3/taskbar/TaskbarStashController.java b/quickstep/src/com/android/launcher3/taskbar/TaskbarStashController.java
+index 781072f..19d8b14 100644
+--- a/quickstep/src/com/android/launcher3/taskbar/TaskbarStashController.java
++++ b/quickstep/src/com/android/launcher3/taskbar/TaskbarStashController.java
+@@ -596,6 +596,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
+      * @see android.view.WindowInsets.Type#systemBars()
+      */
+     public int getContentHeightToReportToApps() {
++        if (!mActivity.isPrimaryDisplay()) {
++            return mUnstashedHeight;
++        }
+         boolean isTransient = mActivity.isTransientTaskbar();
+         if (mActivity.isUserSetupComplete() && (mActivity.isPhoneGestureNavMode() || isTransient)) {
+             return getStashedHeight();
 diff --git a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java b/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
 index e5fc376..5febf4b 100644
 --- a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
@@ -1192,6 +1284,76 @@ index 6ca14f5..6a554ef 100644
  
      override fun showTaskThumbnailSplash() = hasFlag(FLAG_TASK_THUMBNAIL_SPLASH)
  
+diff --git a/quickstep/src/com/android/quickstep/recents/data/DesktopTileBackgroundDataSource.kt b/quickstep/src/com/android/quickstep/recents/data/DesktopTileBackgroundDataSource.kt
+index 41eb4c3..677ac39 100644
+--- a/quickstep/src/com/android/quickstep/recents/data/DesktopTileBackgroundDataSource.kt
++++ b/quickstep/src/com/android/quickstep/recents/data/DesktopTileBackgroundDataSource.kt
+@@ -49,18 +49,34 @@ class DesktopTileBackgroundDataSource(
+         }
+ 
+         return suspendCancellableCoroutine { continuation ->
+-            val wallpaperVisibilityListener =
++            lateinit var wallpaperVisibilityListener: IWallpaperVisibilityListener.Stub
++
++            fun finish(bitmap: Bitmap?) {
++                if (!continuation.isActive) return
++                try {
++                    windowManager.unregisterWallpaperVisibilityListener(
++                        wallpaperVisibilityListener,
++                        displayId.displayId,
++                    )
++                } catch (_: RemoteException) {
++                }
++                if (continuation.isActive) {
++                    continuation.resume(bitmap)
++                }
++            }
++
++            wallpaperVisibilityListener =
+                 object : IWallpaperVisibilityListener.Stub() {
+                     override fun onWallpaperVisibilityChanged(visible: Boolean, newDisplayId: Int) {
+                         try {
+-                            if (visible) {
++                            if (visible && continuation.isActive) {
+                                 screenshotCache = windowManager.screenshotWallpaper()
+-                                continuation.resume(screenshotCache)
++                                finish(screenshotCache)
+                             }
+                         } catch (e: RemoteException) {
+                             Log.e(TAG, "RemoteException in onWallpaperVisibilityChanged", e)
+                             screenshotCache = null
+-                            continuation.resume(null)
++                            finish(null)
+                         }
+                     }
+                 }
+@@ -74,17 +90,20 @@ class DesktopTileBackgroundDataSource(
+                 ) {
+                     Log.d(TAG, "Wallpaper initially visible. Taking screenshot.")
+                     screenshotCache = windowManager.screenshotWallpaper()
+-                    continuation.resume(screenshotCache)
++                    finish(screenshotCache)
+                 }
+             } catch (e: RemoteException) {
+-                continuation.resume(null)
++                finish(null)
+             }
+             continuation.invokeOnCancellation {
+                 Log.d(TAG, "unRegister: ")
+-                windowManager.unregisterWallpaperVisibilityListener(
+-                    wallpaperVisibilityListener,
+-                    displayId.displayId,
+-                )
++                try {
++                    windowManager.unregisterWallpaperVisibilityListener(
++                        wallpaperVisibilityListener,
++                        displayId.displayId,
++                    )
++                } catch (_: RemoteException) {
++                }
+                 screenshotCache = null
+             }
+         }
 diff --git a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java b/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
 index f4b99d4..f993965 100644
 --- a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
@@ -1214,6 +1376,20 @@ index f4b99d4..f993965 100644
              mIsAnimatingToCarousel = true;
              carouselScale.value = mCarouselTaskSize.width() / (float) mFullTaskSize.width();
          }
+diff --git a/quickstep/src/com/android/quickstep/views/MemInfoView.java b/quickstep/src/com/android/quickstep/views/MemInfoView.java
+index b53622b..e899256 100644
+--- a/quickstep/src/com/android/quickstep/views/MemInfoView.java
++++ b/quickstep/src/com/android/quickstep/views/MemInfoView.java
+@@ -156,6 +156,9 @@ public class MemInfoView extends TextView implements Insettable {
+     }
+ 
+     public void updateVerticalMargin(NavigationMode mode) {
++        if (mDp == null) {
++            return;
++        }
+         LayoutParams lp = (LayoutParams) getLayoutParams();
+         int bottomMargin = mDp.getOverviewActionsClaimedSpaceBelow();
+ 
 diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
 index f1875c1..1a5f85e 100644
 --- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
@@ -1281,7 +1457,7 @@ index f1875c1..1a5f85e 100644
  
      /**
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
-index 64906fa..ac2ab28 100644
+index 64906fa..bc4ff0a 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsView.java
 +++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
 @@ -1262,6 +1262,8 @@ public abstract class RecentsView<
@@ -1324,7 +1500,18 @@ index 64906fa..ac2ab28 100644
              return super.isSignificantMove(absoluteDelta, pageOrientedSize);
          }
  
-@@ -2405,7 +2422,7 @@ public abstract class RecentsView<
+@@ -2376,7 +2393,9 @@ public abstract class RecentsView<
+         // Fade out the actions view quickly (0.1 range)
+         float alpha = mapToRange(fullscreenProgress, 0, 0.1f, 1f, 0f, LINEAR);
+         mActionsView.getFullscreenAlpha().updateValue(alpha);
+-        mMemInfoView.setAlpha(MemInfoView.ALPHA_FS_PROGRESS, alpha);
++        if (mMemInfoView != null) {
++            mMemInfoView.setAlpha(MemInfoView.ALPHA_FS_PROGRESS, alpha);
++        }
+ 
+         if (mEnableOverlap) {
+             updatePageOffsets();
+@@ -2405,7 +2424,7 @@ public abstract class RecentsView<
          setOverviewGridEnabled(
                  getStateManager().getState().displayOverviewTasksAsGrid(dp));
          if (enableGridOnlyOverview()) {
@@ -1333,7 +1520,7 @@ index 64906fa..ac2ab28 100644
          }
          setPageSpacing(dp.getOverviewProfile().getPageSpacing());
  
-@@ -2567,7 +2584,7 @@ public abstract class RecentsView<
+@@ -2567,7 +2586,7 @@ public abstract class RecentsView<
       */
      private float getTaskAlignmentTranslationY() {
          DeviceProfile deviceProfile = mContainer.getDeviceProfile();
@@ -1342,7 +1529,7 @@ index 64906fa..ac2ab28 100644
              return deviceProfile.getOverviewProfile().getRowSpacing();
          }
          return deviceProfile.getOverviewProfile().getTaskThumbnailTopMarginPx() / 2.0f;
-@@ -2695,7 +2712,7 @@ public abstract class RecentsView<
+@@ -2695,7 +2714,7 @@ public abstract class RecentsView<
  
      @Override
      protected int getDestinationPage(int scaledScroll) {
@@ -1351,7 +1538,7 @@ index 64906fa..ac2ab28 100644
              return super.getDestinationPage(scaledScroll);
          }
          if (!isPageScrollsInitialized()) {
-@@ -5853,7 +5870,7 @@ public abstract class RecentsView<
+@@ -5853,7 +5872,7 @@ public abstract class RecentsView<
          if (mSplitHiddenTaskViewIndex == -1) {
              return;
          }
@@ -1360,7 +1547,7 @@ index 64906fa..ac2ab28 100644
              int pageToSnapTo = mCurrentPage;
              if (mSplitHiddenTaskViewIndex <= pageToSnapTo) {
                  pageToSnapTo += 1;
-@@ -7142,7 +7159,7 @@ public abstract class RecentsView<
+@@ -7142,7 +7161,7 @@ public abstract class RecentsView<
      }
  
      public void doScrollScale() {
@@ -1369,7 +1556,7 @@ index 64906fa..ac2ab28 100644
          if (!isPageScrollsInitialized()) return;
  
          int childCount = Math.min(mPageScrolls.length, getChildCount());
-@@ -7395,7 +7412,7 @@ public abstract class RecentsView<
+@@ -7395,7 +7414,7 @@ public abstract class RecentsView<
      }
  
      public float getScrollScale(RemoteTargetHandle rth) {

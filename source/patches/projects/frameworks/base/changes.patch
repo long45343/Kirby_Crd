@@ -60,6 +60,103 @@ index 02db38391..2d5989e7b 100644
          if (PlayIntegritySpoofService.isTargetProcess(data.processName)) {
              PlayIntegritySpoofService pifService = PlayIntegritySpoofService.getInstance();
              if (pifService.shouldSpoof(data.processName)) {
+diff --git a/core/java/android/window/DesktopExperienceFlags.java b/core/java/android/window/DesktopExperienceFlags.java
+index 2ff6784c5..31e8e5166 100644
+--- a/core/java/android/window/DesktopExperienceFlags.java
++++ b/core/java/android/window/DesktopExperienceFlags.java
+@@ -485,6 +485,14 @@ public enum DesktopExperienceFlags {
+      * user will reboot very soon so being inconsistent across threads is ok.
+      */
+     public boolean isTrue() {
++        // Select the native desktop experience flags required by Kirby.
++        if ((this == ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT
++                || this == ENABLE_TASKBAR_CONNECTED_DISPLAYS
++                || this == ENABLE_MULTIPLE_DESKTOPS_ACTIVATION_IN_DESKTOP_FIRST_DISPLAYS
++                || this == ENABLE_DEFAULT_DISPLAY_IN_TOPOLOGY_SWITCH)
++                && "kirby".equals(SystemProperties.get("ro.product.system.device"))) {
++            return true;
++        }
+         return isFlagTrue(mFlagFunction, mShouldOverrideByDevOption);
+     }
+ 
+diff --git a/core/java/com/android/internal/os/BatteryStatsHistory.java b/core/java/com/android/internal/os/BatteryStatsHistory.java
+index 8c3526b45..e29be0656 100644
+--- a/core/java/com/android/internal/os/BatteryStatsHistory.java
++++ b/core/java/com/android/internal/os/BatteryStatsHistory.java
+@@ -1062,6 +1062,11 @@ public class BatteryStatsHistory {
+     public void startRecordingHistory(final long elapsedRealtimeMs, final long uptimeMs,
+             boolean reset) {
+         synchronized (this) {
++            if (reset) {
++                // Finish the previous sleep interval before CMD_RESET. Otherwise the first
++                // restored event can insert a CPU-off update before the reset timestamp.
++                updateRunningHistoryLocked(elapsedRealtimeMs, uptimeMs, true);
++            }
+             mRecordingHistory = true;
+             mHistoryCur.currentTime = mClock.currentTimeMillis();
+             writeHistoryItem(elapsedRealtimeMs, uptimeMs, mHistoryCur,
+@@ -1611,31 +1616,40 @@ public class BatteryStatsHistory {
+      */
+     public void writeHistoryItem(long elapsedRealtimeMs, long uptimeMs) {
+         synchronized (this) {
+-            if (mTrackRunningHistoryElapsedRealtimeMs != 0) {
+-                final long diffElapsedMs =
+-                        elapsedRealtimeMs - mTrackRunningHistoryElapsedRealtimeMs;
+-                final long diffUptimeMs = uptimeMs - mTrackRunningHistoryUptimeMs;
+-                if (diffUptimeMs < (diffElapsedMs - 20)) {
+-                    final long wakeElapsedTimeMs =
+-                            elapsedRealtimeMs - (diffElapsedMs - diffUptimeMs);
+-                    mHistoryAddTmp.setTo(mHistoryLastWritten);
+-                    mHistoryAddTmp.wakelockTag = null;
+-                    mHistoryAddTmp.wakeReasonTag = null;
+-                    mHistoryAddTmp.powerStats = null;
+-                    mHistoryAddTmp.processStateChange = null;
+-                    mHistoryAddTmp.eventCode = HistoryItem.EVENT_NONE;
+-                    mHistoryAddTmp.states &= ~HistoryItem.STATE_CPU_RUNNING_FLAG;
+-                    mHistoryAddTmp.stepDetails = null;
+-                    writeHistoryItem(wakeElapsedTimeMs, uptimeMs, mHistoryAddTmp);
+-                }
+-            }
+-            mHistoryCur.states |= HistoryItem.STATE_CPU_RUNNING_FLAG;
+-            mTrackRunningHistoryElapsedRealtimeMs = elapsedRealtimeMs;
+-            mTrackRunningHistoryUptimeMs = uptimeMs;
++            updateRunningHistoryLocked(elapsedRealtimeMs, uptimeMs, false);
+             writeHistoryItem(elapsedRealtimeMs, uptimeMs, mHistoryCur);
+         }
+     }
+ 
++    @GuardedBy("this")
++    private void updateRunningHistoryLocked(long elapsedRealtimeMs, long uptimeMs, boolean reset) {
++        if (mTrackRunningHistoryElapsedRealtimeMs != 0 && (!reset || mRecordingHistory)) {
++            final long diffElapsedMs =
++                    elapsedRealtimeMs - mTrackRunningHistoryElapsedRealtimeMs;
++            final long diffUptimeMs = uptimeMs - mTrackRunningHistoryUptimeMs;
++            if (diffUptimeMs < (diffElapsedMs - 20)) {
++                final long wakeElapsedTimeMs =
++                        elapsedRealtimeMs - (diffElapsedMs - diffUptimeMs);
++                if (reset) {
++                    // Batching with the previous update would move the sleep boundary earlier.
++                    mHistoryBufferLastPos = -1;
++                }
++                mHistoryAddTmp.setTo(mHistoryLastWritten);
++                mHistoryAddTmp.wakelockTag = null;
++                mHistoryAddTmp.wakeReasonTag = null;
++                mHistoryAddTmp.powerStats = null;
++                mHistoryAddTmp.processStateChange = null;
++                mHistoryAddTmp.eventCode = HistoryItem.EVENT_NONE;
++                mHistoryAddTmp.states &= ~HistoryItem.STATE_CPU_RUNNING_FLAG;
++                mHistoryAddTmp.stepDetails = null;
++                writeHistoryItem(wakeElapsedTimeMs, uptimeMs, mHistoryAddTmp);
++            }
++        }
++        mHistoryCur.states |= HistoryItem.STATE_CPU_RUNNING_FLAG;
++        mTrackRunningHistoryElapsedRealtimeMs = elapsedRealtimeMs;
++        mTrackRunningHistoryUptimeMs = uptimeMs;
++    }
++
+     @GuardedBy("this")
+     private void writeHistoryItem(long elapsedRealtimeMs, long uptimeMs, HistoryItem cur) {
+         if (cur.eventCode != HistoryItem.EVENT_NONE && cur.eventTag.string == null) {
 diff --git a/core/res/res/values-ru-rRU/cr_strings.xml b/core/res/res/values-ru-rRU/cr_strings.xml
 index ad699f2a0..c61d9b962 100644
 --- a/core/res/res/values-ru-rRU/cr_strings.xml
@@ -159,6 +256,794 @@ index 45defb6ee..a5f45ccdf 100644
    <java-symbol type="bool" name="config_lockDayNightMode" />
    <java-symbol type="bool" name="config_lockUiMode" />
    <java-symbol type="bool" name="config_reverseDefaultRotation" />
+diff --git a/libs/WindowManager/Shell/AndroidManifest.xml b/libs/WindowManager/Shell/AndroidManifest.xml
+index 021d66ff1..8d0a6f440 100644
+--- a/libs/WindowManager/Shell/AndroidManifest.xml
++++ b/libs/WindowManager/Shell/AndroidManifest.xml
+@@ -31,6 +31,7 @@
+     <application>
+         <activity
+             android:name=".desktopmode.DesktopWallpaperActivity"
++            android:configChanges="keyboard|keyboardHidden|navigation"
+             android:excludeFromRecents="true"
+             android:launchMode="singleInstancePerTask"
+             android:showForAllUsers="true"
+diff --git a/libs/WindowManager/Shell/res/layout/desktop_mode_window_decor_handle_menu.xml b/libs/WindowManager/Shell/res/layout/desktop_mode_window_decor_handle_menu.xml
+index ccf1f53a4..24d747b7e 100644
+--- a/libs/WindowManager/Shell/res/layout/desktop_mode_window_decor_handle_menu.xml
++++ b/libs/WindowManager/Shell/res/layout/desktop_mode_window_decor_handle_menu.xml
+@@ -171,6 +171,13 @@
+             android:src="@drawable/desktop_mode_ic_handle_menu_change_aspect_ratio"
+             style="@style/DesktopModeHandleMenuActionButton"/>
+ 
++        <com.android.wm.shell.windowdecor.HandleMenuActionButton
++            android:id="@+id/move_to_display_button"
++            android:contentDescription="@string/kirby_move_to_external_display_text"
++            android:text="@string/kirby_move_to_external_display_text"
++            android:src="@drawable/desktop_mode_ic_handle_menu_desktop"
++            style="@style/DesktopModeHandleMenuActionButton"/>
++
+         <LinearLayout
+             android:id="@+id/handle_menu_restart_pill"
+             android:layout_width="@dimen/desktop_mode_handle_menu_width"
+diff --git a/libs/WindowManager/Shell/res/values-ru/strings.xml b/libs/WindowManager/Shell/res/values-ru/strings.xml
+index f21f5028c..adc1d269b 100644
+--- a/libs/WindowManager/Shell/res/values-ru/strings.xml
++++ b/libs/WindowManager/Shell/res/values-ru/strings.xml
+@@ -174,4 +174,6 @@
+     <string name="open_by_default_dialog_in_browser_text" msgid="8042769465958497081">"В браузере"</string>
+     <string name="open_by_default_dialog_dismiss_button_text" msgid="3487238795534582291">"ОК"</string>
+     <string name="desktop_windowing_app_to_web_education_text" msgid="1599668769538703570">"Здесь можно быстро открывать приложения в браузере"</string>
++    <string name="kirby_move_to_external_display_text">На внешний экран</string>
++    <string name="kirby_move_to_builtin_display_text">На экран планшета</string>
+ </resources>
+diff --git a/libs/WindowManager/Shell/res/values-zh-rCN/strings.xml b/libs/WindowManager/Shell/res/values-zh-rCN/strings.xml
+index 367820410..74711b67d 100644
+--- a/libs/WindowManager/Shell/res/values-zh-rCN/strings.xml
++++ b/libs/WindowManager/Shell/res/values-zh-rCN/strings.xml
+@@ -174,4 +174,6 @@
+     <string name="open_by_default_dialog_in_browser_text" msgid="8042769465958497081">"在浏览器中"</string>
+     <string name="open_by_default_dialog_dismiss_button_text" msgid="3487238795534582291">"确定"</string>
+     <string name="desktop_windowing_app_to_web_education_text" msgid="1599668769538703570">"在此处快速在浏览器中打开应用"</string>
++    <string name="kirby_move_to_external_display_text">移至外接显示器</string>
++    <string name="kirby_move_to_builtin_display_text">移回平板屏幕</string>
+ </resources>
+diff --git a/libs/WindowManager/Shell/res/values/strings.xml b/libs/WindowManager/Shell/res/values/strings.xml
+index 6526eb432..d20c8088a 100644
+--- a/libs/WindowManager/Shell/res/values/strings.xml
++++ b/libs/WindowManager/Shell/res/values/strings.xml
+@@ -399,4 +399,6 @@
+ 
+     <!-- Text for the App-to-Web education promo. -->
+     <string name="desktop_windowing_app_to_web_education_text">Quickly open apps in your browser here</string>
++    <string name="kirby_move_to_external_display_text">Move to external display</string>
++    <string name="kirby_move_to_builtin_display_text">Move to tablet screen</string>
+ </resources>
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopDisplayEventHandler.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopDisplayEventHandler.kt
+index 93de777b5..e48b9aedc 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopDisplayEventHandler.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopDisplayEventHandler.kt
+@@ -290,6 +290,10 @@ class DesktopDisplayEventHandler(
+             }
+             if (displayId != DEFAULT_DISPLAY) {
+                 desktopDisplayModeController.updateDefaultDisplayWindowingMode()
++                if (desktopDisplayModeController.getTargetWindowingModeForDefaultDisplay() !=
++                    android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM) {
++                    desktopTasksController.deactivateActiveDeskOnDisconnect(DEFAULT_DISPLAY)
++                }
+             }
+             val uniqueDisplayId = uniqueIdByDisplayId[displayId]
+             uniqueIdByDisplayId.remove(displayId)
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt
+index b6fd5fc45..4e44f7880 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopTasksController.kt
+@@ -69,6 +69,10 @@ import android.view.WindowManager.TRANSIT_TO_BACK
+ import android.view.WindowManager.TRANSIT_TO_FRONT
+ import android.view.WindowManager.transitTypeToString
+ import android.widget.Toast
++import android.widget.LinearLayout
++import android.widget.GridLayout
++import android.widget.TextView
++import android.widget.ImageView
+ import android.window.DesktopExperienceFlags
+ import android.window.DesktopExperienceFlags.DesktopExperienceFlag
+ import android.window.DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY
+@@ -341,8 +345,291 @@ class DesktopTasksController(
+         }
+     }
+ 
++    @Volatile private var kirbyOverview: android.app.AlertDialog? = null
++    private val kirbyDevice = android.os.Build.DEVICE in setOf("TB321FU", "kirby")
++    private var kirbySession = 0
++
++    private fun kirbyReady(id: Int, touch: Boolean): Boolean {
++        if (id <= DEFAULT_DISPLAY || displayController.getDisplay(id)?.type != Display.TYPE_EXTERNAL ||
++            rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(id) == null ||
++            context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != false
++        ) return false
++        val panel = android.provider.Settings.Secure.getInt(context.contentResolver, "kirby_ext_panel", 0)
++        return panel == 2 || (!touch && panel == 1)
++    }
++
++    // An organized root can inherit its top app's type and baseActivity. Only move app leaves.
++    private fun kirbyApps(id: Int): List<RunningTaskInfo> {
++        val tasks = shellTaskOrganizer.getRunningTasks(id)
++        val parents = tasks.map { it.parentTaskId }.toSet()
++        val repo = userRepositories.getProfile(shellController.currentUserId)
++        val desks = repo.getAllDeskIds()
++        return tasks.filter {
++            it.userId == shellController.currentUserId && it.taskId !in parents &&
++                it.taskId !in desks && it.activityType == ACTIVITY_TYPE_STANDARD &&
++                it.isRunning && it.baseActivity != null && it.topActivity != null &&
++                (it.windowingMode == WINDOWING_MODE_FULLSCREEN ||
++                    it.windowingMode == WINDOWING_MODE_FREEFORM) &&
++                !DesktopWallpaperActivity.isWallpaperTask(it) &&
++                !splitScreenController.isTaskInSplitScreen(it.taskId) &&
++                !repo.isClosingTask(it.taskId)
++        }
++    }
++
++    private fun kirbyMigrate(id: Int, session: Int, pending: List<Int>) {
++        if (pending.isEmpty() || session != kirbySession) return
++        transitions.runOnIdle {
++            if (session != kirbySession || !kirbyReady(id, false)) return@runOnIdle
++            val taskId = pending.first()
++            try {
++                val task = kirbyApps(DEFAULT_DISPLAY).find { it.taskId == taskId }
++                if (task != null) {
++                    android.util.Log.i("KirbyDesk", "Request move app=$taskId display=$id")
++                    moveToDisplay(task, id, enterReason = EnterReason.UNKNOWN_ENTER)
++                }
++            } catch (e: RuntimeException) {
++                android.util.Log.w("KirbyDesk", "Cannot move app=$taskId", e)
++            }
++            // Do not enqueue a second transaction inside a transition completion callback.
++            mainExecutor.executeDelayed({ kirbyMigrate(id, session, pending.drop(1)) }, 80L)
++        }
++    }
++
++    private var kirbyCycleDisplay = INVALID_DISPLAY
++    private var kirbyIndex = 0
++    private var kirbyOrder = emptyList<Int>()
++    private var kirbyHighlight: ((Int) -> Unit)? = null
++
++    private fun hideKirbyPicker() {
++        kirbyOverview?.dismiss()
++        kirbyOverview = null
++        kirbyCycleDisplay = INVALID_DISPLAY
++        kirbyOrder = emptyList()
++        kirbyHighlight = null
++    }
++
++    private fun selectKirbyApp(id: Int, taskId: Int, close: Boolean = false) {
++        hideKirbyPicker()
++        if (!kirbyReady(id, true)) return
++        val task = kirbyApps(id).find { it.taskId == taskId } ?: return
++        try {
++            if (close) {
++                val wct = WindowContainerTransaction()
++                wct.removeTask(task.token)
++                transitions.startTransition(android.view.WindowManager.TRANSIT_CLOSE, wct, null)
++            } else {
++                moveTaskToFront(task)
++            }
++        } catch (e: RuntimeException) {
++            android.util.Log.w("KirbyDesk", "Stale task $taskId", e)
++        }
++    }
++
++    private fun kirbyPreview(task: RunningTaskInfo, view: ImageView, owner: android.app.Dialog) {
++        desktopExecutor.execute {
++            if (kirbyOverview !== owner) return@execute
++            val bitmap = try {
++                val atm = ActivityTaskManager.getService()
++                // Request only recents-safe snapshots, honoring secure/themed activities.
++                val snapshot = (if (task.isVisible) atm.takeTaskSnapshot(task.taskId, true) else null)
++                    ?: atm.getTaskSnapshot(task.taskId, true)
++                snapshot?.hardwareBuffer?.use { buffer ->
++                    if (snapshot.isRealSnapshot) android.graphics.Bitmap.wrapHardwareBuffer(
++                        buffer, snapshot.colorSpace) else null
++                }
++            } catch (_: Exception) { null }
++            if (bitmap != null) mainExecutor.execute {
++                if (kirbyOverview === owner && owner.isShowing) {
++                    view.scaleType = ImageView.ScaleType.FIT_CENTER
++                    view.setImageBitmap(bitmap)
++                    view.animate().alpha(1f).setDuration(100).start()
++                }
++            }
++        }
++    }
++
++    private fun showKirbyPicker(id: Int, apps: List<RunningTaskInfo>, step: Int) {
++        val display = displayController.getDisplay(id) ?: return
++        val type = android.view.WindowManager.LayoutParams.TYPE_SYSTEM_DIALOG
++        val wc = context.createDisplayContext(display).createWindowContext(type, null)
++        val dialog = android.app.AlertDialog.Builder(wc, android.R.style.Theme_DeviceDefault_Dialog_Alert)
++            .create()
++        val ctx = dialog.context
++        val dm = wc.resources.displayMetrics
++        fun dp(v: Int) = (v * dm.density).toInt()
++        val cycling = step != 0
++        val gap = dp(6)
++        val panelWidth = (dm.widthPixels * 0.90f).toInt()
++        val columns = if (cycling) apps.size else minOf(apps.size, (panelWidth / dp(260)).coerceIn(1, 4))
++        val cardWidth = if (cycling) minOf(dp(260), panelWidth / minOf(3, apps.size))
++            else minOf(panelWidth / columns, dp(400))
++        val cardHeight = minOf(cardWidth * 2 / 3 + dp(36), dm.heightPixels / 2)
++        val grid = GridLayout(ctx).apply { columnCount = columns }
++        val strip = android.widget.HorizontalScrollView(ctx)
++        val scroll: android.widget.FrameLayout = if (cycling) strip else android.widget.ScrollView(ctx)
++        scroll.addView(grid)
++        val cards = apps.map { task ->
++            val card = LinearLayout(ctx).apply {
++                orientation = LinearLayout.VERTICAL
++                setPadding(gap, gap, gap, gap)
++                isFocusable = true
++                setOnClickListener { selectKirbyApp(id, task.taskId) }
++            }
++            val header = LinearLayout(ctx).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
++            val icon = task.topActivityInfo?.loadIcon(context.packageManager)
++            header.addView(ImageView(ctx).apply { setImageDrawable(icon) }, dp(24), dp(24))
++            header.addView(TextView(ctx).apply {
++                text = task.taskDescription?.label?.takeIf { it.isNotBlank() }
++                    ?: task.topActivityInfo?.loadLabel(context.packageManager)
++                    ?: task.baseActivity?.packageName.orEmpty()
++                setPadding(gap, 0, gap, 0)
++                setTextColor(android.graphics.Color.WHITE)
++                setSingleLine()
++                ellipsize = android.text.TextUtils.TruncateAt.END
++            }, LinearLayout.LayoutParams(0, -2, 1f))
++            if (!cycling) header.addView(TextView(ctx).apply {
++                text = "×"
++                textSize = 23f
++                gravity = android.view.Gravity.CENTER
++                contentDescription = ctx.getString(android.R.string.cancel)
++                setTextColor(android.graphics.Color.WHITE)
++                setOnClickListener { selectKirbyApp(id, task.taskId, true) }
++            }, dp(40), dp(36))
++            card.addView(header, -1, dp(36))
++            val preview = ImageView(ctx).apply {
++                setBackgroundColor(0xff12161d.toInt())
++                scaleType = ImageView.ScaleType.CENTER_INSIDE
++                setImageDrawable(icon?.constantState?.newDrawable())
++                alpha = 0.82f
++            }
++            card.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
++            grid.addView(card, GridLayout.LayoutParams().apply {
++                width = cardWidth - 2 * gap
++                height = cardHeight - 2 * gap
++                setMargins(gap, gap, gap, gap)
++            })
++            card to preview
++        }
++        val highlight: (Int) -> Unit = { index ->
++            cards.forEachIndexed { i, pair ->
++                val selected = i == index
++                pair.first.background = android.graphics.drawable.GradientDrawable().apply {
++                    cornerRadius = dp(10).toFloat()
++                    setColor(if (selected) 0xff29486a.toInt() else 0xff242a33.toInt())
++                    if (selected) setStroke(dp(2), 0xff8acbff.toInt())
++                }
++                pair.first.animate().alpha(if (index < 0 || selected) 1f else 0.76f)
++                    .setDuration(90).start()
++            }
++            if (index >= 0) strip.post {
++                strip.smoothScrollTo(index * cardWidth - (strip.width - cardWidth) / 2, 0)
++            }
++        }
++        if (cycling) {
++            kirbyCycleDisplay = id
++            kirbyOrder = apps.map { it.taskId }
++            kirbyHighlight = highlight
++            kirbyIndex = Math.floorMod(step, apps.size)
++        }
++        highlight(if (cycling) kirbyIndex else -1)
++        dialog.window?.apply {
++            setType(type)
++            addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
++            setDimAmount(if (cycling) 0.28f else 0.58f)
++        }
++        dialog.setView(scroll, 0, 0, 0, 0)
++        dialog.setCanceledOnTouchOutside(true)
++        dialog.setOnDismissListener {
++            if (kirbyOverview === dialog) {
++                kirbyOverview = null
++                kirbyHighlight = null
++                kirbyOrder = emptyList()
++                kirbyCycleDisplay = INVALID_DISPLAY
++            }
++        }
++        dialog.show()
++        kirbyOverview = dialog
++        dialog.window?.apply {
++            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
++            setLayout(minOf(panelWidth, columns * cardWidth), minOf(dm.heightPixels * 4 / 5,
++                cardHeight * ((apps.size + columns - 1) / columns)))
++        }
++        scroll.alpha = 0f
++        scroll.scaleX = 0.94f
++        scroll.scaleY = 0.94f
++        scroll.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120).start()
++        cards.forEachIndexed { i, pair -> kirbyPreview(apps[i], pair.second, dialog) }
++    }
++
++    private fun kirbyCommand(id: Int, command: String) {
++        val step = when (command) { "next" -> 1; "previous" -> -1; else -> 0 }
++        if (id == kirbyCycleDisplay && kirbyOrder.isNotEmpty()) {
++            if (command == "commit") {
++                selectKirbyApp(id, kirbyOrder[kirbyIndex])
++                return
++            }
++            if (step != 0 && kirbyReady(id, true)) {
++                kirbyIndex = Math.floorMod(kirbyIndex + step, kirbyOrder.size)
++                kirbyHighlight?.invoke(kirbyIndex)
++                return
++            }
++        }
++        val closeGrid = command == "overview" && kirbyOverview?.isShowing == true
++        hideKirbyPicker()
++        if (closeGrid || command == "cancel" || command == "commit") return
++        if (command == "dismiss") {
++            kirbySession++
++            return
++        }
++        if (!kirbyReady(id, command != "migrate")) return
++        if (command == "migrate") {
++            val repo = userRepositories.getProfile(shellController.currentUserId)
++            val candidates = kirbyApps(DEFAULT_DISPLAY)
++                .filter { it.isVisible || it.isFocused || repo.isActiveTask(it.taskId) }
++                .sortedBy { it.isFocused }
++            kirbyMigrate(id, ++kirbySession, candidates.map { it.taskId })
++            return
++        }
++        if (command == "home") {
++            val wct = WindowContainerTransaction()
++            if (getHomeTask(id) == null) addLaunchHomePendingIntent(wct, id, shellController.currentUserId)
++            else moveHomeTaskToTop(id, wct)
++            transitions.startTransition(TRANSIT_TO_FRONT, wct, null)
++            return
++        }
++        val apps = kirbyApps(id).sortedWith(
++            compareByDescending<RunningTaskInfo> { it.isFocused }.thenByDescending { it.lastActiveTime }
++        )
++        if (apps.isNotEmpty() && (command == "overview" || step != 0)) {
++            showKirbyPicker(id, apps, step)
++        }
++    }
++
++    private fun registerKirbyCommands() {
++        context.registerReceiver(
++            object : android.content.BroadcastReceiver() {
++                override fun onReceive(ctx: Context, intent: Intent) {
++                    val id = intent.getIntExtra("display", INVALID_DISPLAY)
++                    val command = intent.getStringExtra("command") ?: return
++                    mainExecutor.execute {
++                        try {
++                            kirbyCommand(id, command)
++                        } catch (e: RuntimeException) {
++                            android.util.Log.w("KirbyDesk", "Failed $command display=$id", e)
++                        }
++                    }
++                }
++            },
++            android.content.IntentFilter("com.lenovo.kirby.DESKTOP_COMMAND"),
++            android.Manifest.permission.INTERNAL_SYSTEM_WINDOW,
++            null,
++            Context.RECEIVER_NOT_EXPORTED,
++        )
++    }
++
+     private fun onInit() {
+         logD("onInit")
++        if (kirbyDevice) registerKirbyCommands()
+         shellCommandHandler.addDumpCallback(this::dump, this)
+         shellCommandHandler.addCommandCallback("desktopmode", desktopModeShellCommandHandler, this)
+         shellController.addExternalInterface(
+@@ -444,6 +731,34 @@ class DesktopTasksController(
+     fun getActiveDeskId(displayId: Int, userId: Int = shellController.currentUserId): Int? =
+         userRepositories.getProfile(userId).getActiveDeskId(displayId)
+ 
++    /**
++     * Deactivates any active desk left on [displayId] when returning to touch-first tablet mode
++     * after the last external display disconnects, preventing freeform+fullscreen superposition.
++     */
++    fun deactivateActiveDeskOnDisconnect(displayId: Int) {
++        if (!DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) return
++        val userId = shellController.currentUserId
++        val activeDeskId = userRepositories.getProfile(userId).getActiveDeskId(displayId) ?: return
++        logD("deactivateActiveDeskOnDisconnect: deskId=%d displayId=%d userId=%d",
++            activeDeskId, displayId, userId)
++        val wct = WindowContainerTransaction()
++        if (ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER.isTrue) {
++            moveWallpaperActivityToBack(wct, displayId)
++        } else {
++            removeWallpaperTask(wct, displayId)
++        }
++        val runOnTransitStart = addDeskDeactivationChanges(
++            wct = wct,
++            deskId = activeDeskId,
++            userId = userId,
++            displayId = displayId,
++            exitReason = ExitReason.DISPLAY_DISCONNECTED,
++        )
++        addLaunchHomePendingIntent(wct, displayId, userId)
++        val transition = transitions.startTransition(TRANSIT_TO_FRONT, wct, /* handler= */ null)
++        runOnTransitStart?.invoke(transition)
++    }
++
+     /**
+      * Moves focused task to desktop mode for given [displayId].
+      *
+@@ -845,8 +1160,16 @@ class DesktopTasksController(
+         //  resolved.
+         // TODO: b/391652399 - Investigate why sometimes disconnect results in a black background.
+         //  Additionally, investigate why wallpaper goes to front for inactive users.
++        // At disconnect the primary display can still report the temporary desktop mode.
++        // Preserve reconnect metadata, but return app tasks without importing the desk root.
++        val returnToTablet = kirbyDevice && destinationDisplayId == DEFAULT_DISPLAY &&
++            disconnectedDisplayId != DEFAULT_DISPLAY &&
++            rootTaskDisplayAreaOrganizer.getDisplayIds().none {
++                it != DEFAULT_DISPLAY && it != disconnectedDisplayId &&
++                    displayController.getDisplay(it)?.type == Display.TYPE_EXTERNAL
++            }
+         val desktopModeSupportedOnDisplay =
+-            desktopState.isDesktopModeSupportedOnDisplay(destinationDisplayId)
++            !returnToTablet && desktopState.isDesktopModeSupportedOnDisplay(destinationDisplayId)
+         val destDisplayLayout = displayController.getDisplayLayout(destinationDisplayId)
+         if (destDisplayLayout == null) {
+             logE(
+@@ -1084,6 +1407,11 @@ class DesktopTasksController(
+             for (taskId in taskIds) {
+                 val task = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: continue
+                 wct.reparent(task.token, tdaInfo.token, /* onTop= */ false)
++                if (kirbyDevice && destinationDisplayId == DEFAULT_DISPLAY) {
++                    wct.setWindowingMode(task.token, WINDOWING_MODE_FULLSCREEN)
++                    wct.setBounds(task.token, Rect())
++                    wct.setAppBounds(task.token, null)
++                }
+             }
+             desksOrganizer.removeDesk(wct, deskId, userId)
+             runOnTransitStartList.add { transition ->
+@@ -1299,8 +1627,22 @@ class DesktopTasksController(
+         wct: WindowContainerTransaction,
+         toTop: Boolean,
+     ): RunOnTransitStart? {
++        val otherExternalDesktopCount =
++            rootTaskDisplayAreaOrganizer.displayIds.count {
++                it != DEFAULT_DISPLAY && desktopState.isDesktopModeSupportedOnDisplay(it)
++            }
++        val keepDeskActive =
++            toTop && (destinationDisplayId != DEFAULT_DISPLAY || otherExternalDesktopCount > 1)
++        logD(
++            "updateDesksActivationOnDisconnection: desk=%d dest=%d toTop=%b otherExt=%d keep=%b",
++            disconnectedDisplayActiveDesk,
++            destinationDisplayId,
++            toTop,
++            otherExternalDesktopCount,
++            keepDeskActive,
++        )
+         val runOnTransitStart =
+-            if (toTop) {
++            if (keepDeskActive) {
+                 // The disconnected display's active desk was reparented to the top, activate it
+                 // here.
+                 addDeskActivationChanges(
+@@ -2457,6 +2799,29 @@ class DesktopTasksController(
+         moveToDisplay(task, newDisplayId, enterReason = enterReason)
+     }
+ 
++    /** Move task to another task-hosting display (default <-> external). */
++    fun moveToOtherDisplay(taskId: Int, enterReason: EnterReason = EnterReason.UNKNOWN_ENTER) {
++        val task = shellTaskOrganizer.getRunningTaskInfo(taskId)
++        if (task == null) {
++            logW("moveToOtherDisplay: taskId=%d not found", taskId)
++            return
++        }
++        val displays = rootTaskDisplayAreaOrganizer.displayIds
++        val targetDisplayId =
++            if (task.displayId == DEFAULT_DISPLAY) {
++                displays.firstOrNull { it != DEFAULT_DISPLAY }
++            } else if (displays.contains(DEFAULT_DISPLAY)) {
++                DEFAULT_DISPLAY
++            } else {
++                displays.firstOrNull { it != task.displayId }
++            }
++        if (targetDisplayId == null) {
++            logW("moveToOtherDisplay: no target display for taskId=%d", taskId)
++            return
++        }
++        moveToDisplay(task, targetDisplayId, enterReason = enterReason)
++    }
++
+     /** Move task to the next display which can host desktop tasks. */
+     fun moveToNextDesktopDisplay(taskId: Int, userId: Int, enterReason: EnterReason) =
+         moveToNextDisplay(taskId, enterReason) { displayId ->
+@@ -2611,7 +2976,7 @@ class DesktopTasksController(
+                     displayId,
+                 )
+         } else {
+-            val destinationDeskId = repository.getDefaultDeskId(displayId)
++            val destinationDeskId = getOrCreateDefaultDeskId(displayId, userId)
+             if (destinationDeskId == null) {
+                 logW("moveToDisplay: desk not found for display: $displayId")
+                 return
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/desktopfirst/DesktopDisplayModeController.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/desktopfirst/DesktopDisplayModeController.kt
+index de6679142..a581efcb8 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/desktopfirst/DesktopDisplayModeController.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/desktopfirst/DesktopDisplayModeController.kt
+@@ -23,6 +23,8 @@ import android.app.WindowConfiguration.windowingModeToString
+ import android.content.Context
+ import android.hardware.input.InputManager
+ import android.os.Handler
++import android.os.SystemClock
++import android.util.SparseArray
+ import android.os.SystemProperties
+ import android.provider.Settings
+ import android.provider.Settings.Global.DEVELOPMENT_FORCE_DESKTOP_MODE_ON_EXTERNAL_DISPLAYS
+@@ -73,6 +75,8 @@ class DesktopDisplayModeController(
+             false,
+         )
+ 
++    private val pendingWindowingModeRequests = SparseArray<Pair<Int, Long>>()
++
+     private val inputDeviceListener =
+         object : InputManager.InputDeviceListener {
+             override fun onInputDeviceAdded(deviceId: Int) {
+@@ -126,6 +130,13 @@ class DesktopDisplayModeController(
+         val currentDisplayWindowingMode = tdaInfo.configuration.windowConfiguration.windowingMode
+         if (currentDisplayWindowingMode == targetDisplayWindowingMode) {
+             // Already in the target mode.
++            pendingWindowingModeRequests.remove(displayId)
++            return
++        }
++        val now = SystemClock.uptimeMillis()
++        val pending = pendingWindowingModeRequests[displayId]
++        if (pending != null && pending.first == targetDisplayWindowingMode
++                && now - pending.second < 1000L) {
+             return
+         }
+ 
+@@ -170,6 +181,7 @@ class DesktopDisplayModeController(
+         desktopWallpaperActivityTokenProvider.getToken(displayId)?.let { token ->
+             wct.setWindowingMode(token, WINDOWING_MODE_FULLSCREEN)
+         }
++        pendingWindowingModeRequests.put(displayId, targetDisplayWindowingMode to now)
+         transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
+     }
+ 
+@@ -222,6 +234,13 @@ class DesktopDisplayModeController(
+     // [isDisplayDesktopFirst] instead.
+     @VisibleForTesting
+     fun getTargetWindowingModeForDefaultDisplay(): Int {
++        // Kirby uses the physical monitor as its desktop. Dock input hotplug must not
++        // promote the tablet to a second desktop or leave a local desk in Overview.
++        // Individual freeform tasks and the explicit developer override still work.
++        if (!FORCE_DESKTOP_FIRST_ON_DEFAULT_DISPLAY &&
++            android.os.Build.DEVICE in setOf("TB321FU", "kirby")) {
++            return TOUCH_FIRST_DISPLAY_WINDOWING_MODE
++        }
+         if (canDesktopFirstModeBeEnabledOnDefaultDisplay()) {
+             return DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
+         }
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/recents/RecentTasksController.java b/libs/WindowManager/Shell/src/com/android/wm/shell/recents/RecentTasksController.java
+index b32a427d5..7588ebdb6 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/recents/RecentTasksController.java
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/recents/RecentTasksController.java
+@@ -648,7 +648,10 @@ public class RecentTasksController implements TaskStackListenerCallback,
+         final boolean multipleDesktopsEnabled = mDesktopState.enableMultipleDesktops();
+         // When the multiple desktops feature is enabled, we include all desks even if they're
+         // empty.
+-        final boolean shouldIncludeEmptyDesktops = multipleDesktopsEnabled;
++        // Kirby keeps preallocated desk pairs even after returning to tablet mode.
++        final boolean shouldIncludeEmptyDesktops = multipleDesktopsEnabled
++                && !"TB321FU".equals(android.os.Build.DEVICE)
++                && !"kirby".equals(android.os.Build.DEVICE);
+ 
+         initializeDesksMap(multipleDesktopsEnabled);
+ 
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeWindowDecorViewModel.java b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeWindowDecorViewModel.java
+index 52aa957a7..299fa3207 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeWindowDecorViewModel.java
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeWindowDecorViewModel.java
+@@ -28,6 +28,7 @@ import static android.window.DesktopExperienceFlags.ENABLE_DISPLAY_FOCUS_IN_SHEL
+ 
+ import static com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_MODE_APP_HANDLE_MENU;
+ import static com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN;
++import static com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason;
+ import static com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod;
+ import static com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.MinimizeReason;
+ import static com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger;
+@@ -2102,6 +2103,12 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
+             mViewModel.moveToFullscreen(taskId);
+         }
+ 
++        @Override
++        public void onMoveToNextDisplay(int taskId) {
++            mDesktopTasksController.moveToOtherDisplay(
++                    taskId, EnterReason.UNKNOWN_ENTER);
++        }
++
+         @Override
+         public void onToSplitScreen(int taskId) {
+             mViewModel.moveToSplit(taskId);
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/HandleMenu.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/HandleMenu.kt
+index 1b63dc3ed..8d13bd60e 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/HandleMenu.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/HandleMenu.kt
+@@ -116,6 +116,7 @@ private constructor(
+     private val shouldShowChangeAspectRatioButton: Boolean,
+     private val shouldShowDesktopModeButton: Boolean,
+     private val shouldShowRestartButton: Boolean,
++    private val shouldShowMoveToDisplayButton: Boolean,
+     private val isBrowserApp: Boolean,
+     private val openInAppOrBrowserIntent: Intent?,
+     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
+@@ -161,7 +162,8 @@ private constructor(
+                 shouldShowNewWindowButton ||
+                 shouldShowManageWindowsButton ||
+                 shouldShowChangeAspectRatioButton ||
+-                shouldShowRestartButton
++                shouldShowRestartButton ||
++                shouldShowMoveToDisplayButton
+ 
+     private var loadAppInfoJob: Job? = null
+ 
+@@ -224,6 +226,7 @@ private constructor(
+                     shouldShowChangeAspectRatioButton = shouldShowChangeAspectRatioButton,
+                     shouldShowDesktopModeButton = shouldShowDesktopModeButton,
+                     shouldShowRestartButton = shouldShowRestartButton,
++                    shouldShowMoveToDisplayButton = shouldShowMoveToDisplayButton,
+                     isBrowserApp = isBrowserApp,
+                 )
+                 .apply {
+@@ -500,6 +503,9 @@ private constructor(
+             menuHeight -=
+                 loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_restart_button_height)
+         }
++        if (shouldShowMoveToDisplayButton) {
++            menuHeight += loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_new_window_height)
++        }
+         if (!shouldShowMoreActionsPill) {
+             menuHeight -= pillTopMargin
+         }
+@@ -546,6 +552,7 @@ private constructor(
+         private val shouldShowChangeAspectRatioButton: Boolean,
+         private val shouldShowDesktopModeButton: Boolean,
+         private val shouldShowRestartButton: Boolean,
++        private val shouldShowMoveToDisplayButton: Boolean,
+         private val isBrowserApp: Boolean,
+     ) : OnClickListener {
+         val rootView =
+@@ -633,6 +640,8 @@ private constructor(
+             moreActionsPill.requireViewById<HandleMenuActionButton>(R.id.manage_windows_button)
+         private val changeAspectRatioBtn =
+             moreActionsPill.requireViewById<HandleMenuActionButton>(R.id.change_aspect_ratio_button)
++        private val moveToDisplayBtn =
++            moreActionsPill.requireViewById<HandleMenuActionButton>(R.id.move_to_display_button)
+ 
+         // Restart Pill.
+         private val restartPill = rootView.requireViewById<View>(R.id.handle_menu_restart_pill)
+@@ -658,6 +667,7 @@ private constructor(
+                 newWindowBtn,
+                 changeAspectRatioBtn,
+                 restartBtn,
++                moveToDisplayBtn,
+                 manageWindowBtn,
+                 collapseMenuButton,
+                 openByDefaultBtn,
+@@ -794,6 +804,9 @@ private constructor(
+                 R.id.handle_menu_restart_button -> {
+                     windowDecorationActions.onRestart(taskInfo.taskId)
+                 }
++                R.id.move_to_display_button -> {
++                    windowDecorationActions.onMoveToNextDisplay(taskInfo.taskId)
++                }
+                 R.id.manage_windows_button -> {
+                     windowDecorationActions.onManageWindows(taskInfo.taskId)
+                 }
+@@ -1009,6 +1022,7 @@ private constructor(
+                     newWindowBtn to shouldShowNewWindowButton,
+                     manageWindowBtn to shouldShowManageWindowsButton,
+                     changeAspectRatioBtn to shouldShowChangeAspectRatioButton,
++                    moveToDisplayBtn to shouldShowMoveToDisplayButton,
+                     restartBtn to shouldShowRestartButton,
+                 )
+             val firstVisible = buttons.find { it.second }?.first
+@@ -1043,6 +1057,12 @@ private constructor(
+                         )
+                 }
+             }
++            val moveLabel = getString(
++                if (taskInfo.displayId == DEFAULT_DISPLAY) R.string.kirby_move_to_external_display_text
++                else R.string.kirby_move_to_builtin_display_text
++            )
++            moveToDisplayBtn.contentDescription = moveLabel
++            moveToDisplayBtn.textView.text = moveLabel
+             // The restart button is nested to show an error icon on the right. Update the
+             // visibility of the parent view properly.
+             restartPill.apply { isGone = !shouldShowRestartButton }
+@@ -1116,6 +1136,21 @@ private constructor(
+          */
+         fun shouldShowRestartButton(taskInfo: RunningTaskInfo): Boolean =
+             taskInfo.appCompatTaskInfo.isRestartMenuEnabledForDisplayMove
++
++        @JvmStatic
++        fun shouldShowMoveToDisplayButton(context: Context, taskInfo: RunningTaskInfo): Boolean {
++            val dm = context.getSystemService(android.hardware.display.DisplayManager::class.java)
++                ?: return false
++            for (d in dm.displays) {
++                if (d.displayId != taskInfo.displayId && d.isValid
++                    && d.state == Display.STATE_ON
++                    && (d.flags and Display.FLAG_PRIVATE) == 0
++                    && d.canHostTasks()) {
++                    return true
++                }
++            }
++            return false
++        }
+     }
+ 
+     /** Factory to create a new [HandleMenu]. */
+@@ -1155,6 +1190,7 @@ private constructor(
+             },
+             surfaceControlViewHostFactory: SurfaceControlViewHostFactory =
+                 object : SurfaceControlViewHostFactory {},
++            shouldShowMoveToDisplayButton: Boolean = false,
+         ): HandleMenu =
+             HandleMenu(
+                 mainDispatcher,
+@@ -1175,6 +1211,7 @@ private constructor(
+                 shouldShowChangeAspectRatioButton,
+                 shouldShowDesktopModeButton,
+                 shouldShowRestartButton,
++                shouldShowMoveToDisplayButton,
+                 isBrowserApp,
+                 openInAppOrBrowserIntent,
+                 desktopModeUiEventLogger,
+@@ -1221,6 +1258,7 @@ private constructor(
+             },
+             surfaceControlViewHostFactory: SurfaceControlViewHostFactory =
+                 object : SurfaceControlViewHostFactory {},
++            shouldShowMoveToDisplayButton: Boolean = false,
+         ): HandleMenu =
+             HandleMenu(
+                 mainDispatcher,
+@@ -1241,6 +1279,7 @@ private constructor(
+                 shouldShowChangeAspectRatioButton,
+                 shouldShowDesktopModeButton,
+                 shouldShowRestartButton,
++                shouldShowMoveToDisplayButton,
+                 isBrowserApp,
+                 openInAppOrBrowserIntent,
+                 desktopModeUiEventLogger,
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/WindowDecorationActions.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/WindowDecorationActions.kt
+index 3bd88d41b..ee1cbf087 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/WindowDecorationActions.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/WindowDecorationActions.kt
+@@ -51,6 +51,9 @@ interface WindowDecorationActions {
+     /** Moves task to fullscreen. */
+     fun onToFullscreen(taskId: Int)
+ 
++    /** Moves task to another display (external <-> tablet). */
++    fun onMoveToNextDisplay(taskId: Int) {}
++
+     /** Moves task to split screen. */
+     fun onToSplitScreen(taskId: Int)
+ 
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/caption/AppHeaderController.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/caption/AppHeaderController.kt
+index 71d7b8e45..cb5ebcc45 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/caption/AppHeaderController.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/caption/AppHeaderController.kt
+@@ -542,6 +542,7 @@ class AppHeaderController(
+                     shouldShowDesktopModeButton =
+                         desktopState.isDesktopModeSupportedOnDisplay(display),
+                     shouldShowRestartButton = shouldShowRestartButton,
++                    shouldShowMoveToDisplayButton = HandleMenu.shouldShowMoveToDisplayButton(context, taskInfo),
+                     isBrowserApp = isBrowserApp,
+                     openInAppOrBrowserIntent = openInAppOrBrowserIntent,
+                     desktopModeUiEventLogger = desktopModeUiEventLogger,
 diff --git a/packages/SystemUI/res/values-sw600dp-land/dimens.xml b/packages/SystemUI/res/values-sw600dp-land/dimens.xml
 index 055c3a641..1306294e7 100644
 --- a/packages/SystemUI/res/values-sw600dp-land/dimens.xml
@@ -172,6 +1057,26 @@ index 055c3a641..1306294e7 100644
      <!-- Media transition distance = qs delay + qs distance   -->
      <dimen name="lockscreen_shade_media_transition_distance">129.28dp</dimen>
      <dimen name="lockscreen_shade_scrim_transition_distance">80dp</dimen>
+diff --git a/packages/SystemUI/src/com/android/systemui/classifier/ProximityClassifier.java b/packages/SystemUI/src/com/android/systemui/classifier/ProximityClassifier.java
+index 645a9f1f9..1af6cc5be 100644
+--- a/packages/SystemUI/src/com/android/systemui/classifier/ProximityClassifier.java
++++ b/packages/SystemUI/src/com/android/systemui/classifier/ProximityClassifier.java
+@@ -125,14 +125,7 @@ class ProximityClassifier extends FalsingClassifier {
+             return Result.passed(0);
+         }
+ 
+-        if (mPercentNear > mPercentCoveredThreshold) {
+-            Result longSwipeResult = mDistanceClassifier.isLongSwipe();
+-            return longSwipeResult.isFalse()
+-                    ? falsed(
+-                            0.5, getReason(longSwipeResult, mPercentNear, mPercentCoveredThreshold))
+-                    : Result.passed(0.5);
+-        }
+-
++        // Kirby tablet: proximity sensor frequently reads covered in landscape grip / flat on desk.
+         return Result.passed(0.5);
+     }
+ 
 diff --git a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt b/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt
 index 966c2a112..a6a17a5a2 100644
 --- a/packages/SystemUI/src/com/android/systemui/haptics/slider/SliderHapticFeedbackConfig.kt
@@ -287,6 +1192,404 @@ index bc32fb18d..b0d683fe7 100644
              return;
          }
          if (mContentCaptureInternal != null
+diff --git a/services/core/java/com/android/server/display/DisplayManagerService.java b/services/core/java/com/android/server/display/DisplayManagerService.java
+index 17bb23332..2719fad6d 100644
+--- a/services/core/java/com/android/server/display/DisplayManagerService.java
++++ b/services/core/java/com/android/server/display/DisplayManagerService.java
+@@ -268,6 +268,7 @@ import java.util.function.Predicate;
+  */
+ @SuppressWarnings("MissingPermission")
+ public final class DisplayManagerService extends SystemService {
++    private static volatile DisplayManagerService sKirbyInstance;
+     private static final String TAG = "DisplayManagerService";
+ 
+     // To enable these logs, run:
+@@ -580,6 +581,7 @@ public final class DisplayManagerService extends SystemService {
+     // Whether default display should be included in the display topology. Note that this should
+     // only be used for the devices in projected mode.
+     private boolean mIncludeDefaultDisplayInTopology;
++    private volatile boolean mKirbyExcludeDefaultFromTopology;
+ 
+     private LMOFreeformDisplayAdapter mFreeformDisplayAdapter;
+ 
+@@ -673,6 +675,7 @@ public final class DisplayManagerService extends SystemService {
+         Looper displayThreadLooper = DisplayThread.get().getLooper();
+         mInjector = injector;
+         mContext = context;
++        sKirbyInstance = this;
+         mFlags = injector.getFlags();
+         mHandler = new DisplayManagerHandler(displayThreadLooper);
+         mHandlerExecutor = new HandlerExecutor(mHandler);
+@@ -2539,6 +2542,9 @@ public final class DisplayManagerService extends SystemService {
+     }
+ 
+     boolean shouldIncludeDefaultDisplayInTopology() {
++        if (mKirbyExcludeDefaultFromTopology) {
++            return false;
++        }
+         return mInjector.isDesktopModeSupportedOnInternalDisplay(mContext)
+                 || mIncludeDefaultDisplayInTopology;
+     }
+@@ -4060,6 +4066,57 @@ public final class DisplayManagerService extends SystemService {
+         }
+     }
+ 
++    static void setKirbyDefaultDisplayInTopology(boolean include) {
++        final DisplayManagerService dms = sKirbyInstance;
++        if (dms == null) {
++            return;
++        }
++        synchronized (dms.mSyncRoot) {
++            final boolean exclude = !include;
++            if (dms.mKirbyExcludeDefaultFromTopology == exclude) {
++                return;
++            }
++            dms.mKirbyExcludeDefaultFromTopology = exclude;
++            if (dms.mDisplayTopologyCoordinator == null || dms.shouldMirrorBuiltInDisplay()) {
++                return;
++            }
++            if (include) {
++                final LogicalDisplay def =
++                        dms.mLogicalDisplayMapper.getDisplayLocked(Display.DEFAULT_DISPLAY);
++                if (def != null) {
++                    dms.mDisplayTopologyCoordinator.onDisplayAdded(def.getDisplayInfoLocked());
++                }
++            } else {
++                if (dms.mDisplayTopologyCoordinator.getTopology().hasMultipleDisplays()) {
++                    dms.mDisplayTopologyCoordinator.onDisplayRemoved(Display.DEFAULT_DISPLAY);
++                }
++            }
++        }
++    }
++
++    static void refreshKirbyDefaultDisplay() {
++        final DisplayManagerService dms = sKirbyInstance;
++        if (dms == null) {
++            return;
++        }
++        final Runnable runnable;
++        synchronized (dms.mSyncRoot) {
++            final LogicalDisplay display =
++                    dms.mLogicalDisplayMapper.getDisplayLocked(Display.DEFAULT_DISPLAY);
++            if (display == null) {
++                return;
++            }
++            final DisplayDevice device = display.getPrimaryDisplayDeviceLocked();
++            if (device == null) {
++                return;
++            }
++            runnable = dms.updateDisplayStateLocked(device);
++        }
++        if (runnable != null) {
++            runnable.run();
++        }
++    }
++
+     void overrideMaxImportanceForRRCallbacks(int importance) {
+         mMaxImportanceForRRCallbacks = importance;
+     }
+diff --git a/services/core/java/com/android/server/display/LocalDisplayAdapter.java b/services/core/java/com/android/server/display/LocalDisplayAdapter.java
+index 3da7874f6..6988d5f22 100644
+--- a/services/core/java/com/android/server/display/LocalDisplayAdapter.java
++++ b/services/core/java/com/android/server/display/LocalDisplayAdapter.java
+@@ -217,6 +217,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+         private boolean mHavePendingChanges;
+         private int mState = Display.STATE_UNKNOWN;
+         private int mCommittedState = Display.STATE_UNKNOWN;
++        private int mKirbyPanelState = 0;
+ 
+         // This is only set in the runnable returned from requestDisplayStateLocked.
+         private float mBrightnessState = PowerManager.BRIGHTNESS_INVALID_FLOAT;
+@@ -875,14 +876,25 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+             // Assume that the brightness is off if the display is being turned off.
+             assert state != Display.STATE_OFF
+                     || brightnessState == PowerManager.BRIGHTNESS_OFF_FLOAT;
++            final int targetKirbyPanel = (mIsFirstDisplay && state == Display.STATE_ON)
++                    ? KirbyExternalDisplayController.panel : 0;
++            final int oldKirbyPanel = mKirbyPanelState;
++            final boolean kirbyChanged = (oldKirbyPanel != targetKirbyPanel);
++            final int hwState = (targetKirbyPanel == 1) ? Display.STATE_OFF : state;
++            final int oldHwState = (oldKirbyPanel == 1 && mState == Display.STATE_ON)
++                    ? Display.STATE_OFF : mState;
++            final float hwBrightness = (targetKirbyPanel != 0)
++                    ? PowerManager.BRIGHTNESS_OFF_FLOAT : brightnessState;
++            final float hwSdrBrightness = (targetKirbyPanel != 0)
++                    ? PowerManager.BRIGHTNESS_OFF_FLOAT : sdrBrightnessState;
+             final boolean stateChanged = (mState != state);
+-            final boolean brightnessChanged = mBrightnessState != brightnessState
+-                    || mSdrBrightnessState != sdrBrightnessState;
+-            if (stateChanged || brightnessChanged) {
++            final boolean brightnessChanged = mBrightnessState != hwBrightness
++                    || mSdrBrightnessState != hwSdrBrightness;
++            if (stateChanged || brightnessChanged || kirbyChanged) {
+                 final long physicalDisplayId = mPhysicalDisplayId;
+                 final IBinder token = getDisplayTokenLocked();
+-                final int oldState = mState;
+ 
++                mKirbyPanelState = targetKirbyPanel;
+                 if (stateChanged) {
+                     mState = state;
+                     updateDeviceInfoLocked();
+@@ -895,46 +907,50 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+                     @Override
+                     public void run() {
+                         // Exit a suspended state before making any changes.
+-                        int currentState = oldState;
+-                        if (Display.isSuspendedState(oldState)
+-                                || oldState == Display.STATE_UNKNOWN) {
+-                            if (!Display.isSuspendedState(state)) {
+-                                setDisplayState(state);
+-                                currentState = state;
+-                            } else if (state == Display.STATE_DOZE_SUSPEND
+-                                    || oldState == Display.STATE_DOZE_SUSPEND) {
+-                                setDisplayState(Display.STATE_DOZE);
++                        int currentState = oldHwState;
++                        if (Display.isSuspendedState(oldHwState)
++                                || oldHwState == Display.STATE_UNKNOWN) {
++                            if (!Display.isSuspendedState(hwState)) {
++                                setDisplayState(hwState, state);
++                                currentState = hwState;
++                            } else if (hwState == Display.STATE_DOZE_SUSPEND
++                                    || oldHwState == Display.STATE_DOZE_SUSPEND) {
++                                setDisplayState(Display.STATE_DOZE, Display.STATE_DOZE);
+                                 currentState = Display.STATE_DOZE;
+-                            } else if (state == Display.STATE_ON_SUSPEND
+-                                    || oldState == Display.STATE_ON_SUSPEND) {
+-                                setDisplayState(Display.STATE_ON);
++                            } else if (hwState == Display.STATE_ON_SUSPEND
++                                    || oldHwState == Display.STATE_ON_SUSPEND) {
++                                setDisplayState(Display.STATE_ON, Display.STATE_ON);
+                                 currentState = Display.STATE_ON;
+ 
+                             // If UNKNOWN, we still want to set the initial display state,
+                             // otherwise, return early.
+-                            } else if (oldState != Display.STATE_UNKNOWN) {
++                            } else if (oldHwState != Display.STATE_UNKNOWN) {
++                                if (stateChanged) {
++                                    setCommittedState(state);
++                                }
+                                 return; // old state and new state is off
+                             }
+                         }
+ 
+                         // Apply brightness changes given that we are in a non-suspended state.
+                         if (brightnessChanged) {
+-                            setDisplayBrightness(brightnessState, sdrBrightnessState);
+-                            mBrightnessState = brightnessState;
+-                            mSdrBrightnessState = sdrBrightnessState;
++                            setDisplayBrightness(hwBrightness, hwSdrBrightness);
++                            mBrightnessState = hwBrightness;
++                            mSdrBrightnessState = hwSdrBrightness;
+                         }
+ 
+                         // Enter the final desired state, possibly suspended.
+-                        if (state != currentState) {
+-                            setDisplayState(state);
++                        if (hwState != currentState) {
++                            setDisplayState(hwState, state);
+                         }
+                     }
+ 
+-                    private void setDisplayState(int state) {
++                    private void setDisplayState(int targetHwState, int committedLogicalState) {
+                         if (DEBUG) {
+                             Slog.d(TAG, "setDisplayState("
+                                     + "id=" + physicalDisplayId
+-                                    + ", state=" + Display.stateToString(state) + ")");
++                                    + ", hwState=" + Display.stateToString(targetHwState)
++                                    + ", logicalState=" + Display.stateToString(committedLogicalState) + ")");
+                         }
+ 
+                         boolean isDisplayOffloadEnabled =
+@@ -944,7 +960,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+                         // before we can change its power mode, so do that first.
+                         if (isDisplayOffloadEnabled) {
+                             if (displayOffloadSession != null
+-                                    && !DisplayOffloadSession.isSupportedOffloadState(state)) {
++                                    && !DisplayOffloadSession.isSupportedOffloadState(targetHwState)) {
+                                 displayOffloadSession.stopOffload();
+                             }
+                         } else {
+@@ -960,10 +976,10 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+                             }
+                         }
+ 
+-                        final int mode = getPowerModeForState(state);
++                        final int mode = getPowerModeForState(targetHwState);
+                         Trace.traceBegin(Trace.TRACE_TAG_POWER, "setDisplayState("
+                                 + "id=" + physicalDisplayId
+-                                + ", state=" + Display.stateToString(state) + ")");
++                                + ", state=" + Display.stateToString(targetHwState) + ")");
+                         try {
+                             final long start = SystemClock.uptimeMillis();
+                             mSurfaceControlProxy.setDisplayPowerMode(token, mode);
+@@ -973,23 +989,24 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+                         } finally {
+                             Trace.traceEnd(Trace.TRACE_TAG_POWER);
+                         }
+-                        setCommittedState(state);
++                        setCommittedState(committedLogicalState);
+ 
+                         // If we're entering a suspended (but not OFF) power state and we
+                         // have a sidekick/displayoffload available, tell it now that it can take
+                         // control.
+                         if (isDisplayOffloadEnabled) {
+                             if (displayOffloadSession != null
+-                                    && DisplayOffloadSession.isSupportedOffloadState(state)) {
++                                    && DisplayOffloadSession.isSupportedOffloadState(targetHwState)) {
+                                 displayOffloadSession.startOffload();
+                             }
+                         } else {
+-                            if (Display.isSuspendedState(state) && state != Display.STATE_OFF
++                            if (Display.isSuspendedState(targetHwState)
++                                    && targetHwState != Display.STATE_OFF
+                                     && mSidekickInternal != null && !mSidekickActive) {
+                                 Trace.traceBegin(Trace.TRACE_TAG_POWER,
+                                         "SidekickInternal#startDisplayControl");
+                                 try {
+-                                    mSidekickActive = mSidekickInternal.startDisplayControl(state);
++                                    mSidekickActive = mSidekickInternal.startDisplayControl(targetHwState);
+                                 } finally {
+                                     Trace.traceEnd(Trace.TRACE_TAG_POWER);
+                                 }
+@@ -1130,6 +1147,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+         @Override
+         public void setUserPreferredDisplayModeLocked(Display.Mode mode) {
+             final int oldModeId = getPreferredModeId();
++            final int oldUserPreferredModeId = mUserPreferredModeId;
+             mUserPreferredMode = mode;
+             // When clearing the user preferred mode we need to also reset the default mode. This is
+             // used by DisplayModeDirector to determine the default resolution, so if we don't clear
+@@ -1149,7 +1167,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
+ 
+             mUserPreferredModeId = findUserPreferredModeIdLocked(mUserPreferredMode);
+ 
+-            if (oldModeId == getPreferredModeId()) {
++            if (oldModeId == getPreferredModeId() && oldUserPreferredModeId == mUserPreferredModeId) {
+                 return;
+             }
+             updateDeviceInfoLocked();
+diff --git a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+index 81341609b..dbc6b85c2 100644
+--- a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
++++ b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+@@ -398,10 +398,11 @@ public class DisplayModeDirector {
+             // SurfaceFlinger will not enable these display modes unless it is configured to allow
+             // render rate at least at this frame rate.
+             if (isExternalDisplayLocked(displayId)) {
+-                primarySummary.maxRenderFrameRate = Math.max(baseMode.getRefreshRate(),
+-                        primarySummary.maxRenderFrameRate);
+-                appRequestSummary.maxRenderFrameRate = Math.max(baseMode.getRefreshRate(),
+-                        appRequestSummary.maxRenderFrameRate);
++                float fps = baseMode.getRefreshRate();
++                primarySummary.disableModeSwitching(fps);
++                primarySummary.disableRenderRateSwitching(fps);
++                appRequestSummary.disableModeSwitching(fps);
++                appRequestSummary.disableRenderRateSwitching(fps);
+             }
+ 
+             return new DesiredDisplayModeSpecs(baseMode.getModeId(),
+@@ -1595,15 +1596,22 @@ public class DisplayModeDirector {
+             }
+ 
+             if (info.type == Display.TYPE_EXTERNAL && !isRefreshRateSynchronizationEnabled()) {
+-                mVotesStorage.updateVote(info.displayId,
+-                        Vote.PRIORITY_USER_SETTING_DISPLAY_PREFERRED_SIZE,
+-                        Vote.forSizeAndPhysicalRefreshRatesRange(
++                final Vote preferredVote = (preferredMode.getFlags() & FLAG_SIZE_OVERRIDE) != 0
++                        ? Vote.forPhysicalRefreshRates(
++                                /* minRefreshRate */ preferredMode.getRefreshRate(),
++                                /* maxRefreshRate */ preferredMode.getRefreshRate())
++                        : Vote.forSizeAndPhysicalRefreshRatesRange(
+                                 /* minWidth */ preferredMode.getPhysicalWidth(),
+                                 /* minHeight */ preferredMode.getPhysicalHeight(),
+                                 /* width */ preferredMode.getPhysicalWidth(),
+                                 /* height */ preferredMode.getPhysicalHeight(),
+                                 /* minRefreshRate */ preferredMode.getRefreshRate(),
+-                                /* maxRefreshRate */ preferredMode.getRefreshRate()));
++                                /* maxRefreshRate */ preferredMode.getRefreshRate());
++                mVotesStorage.updateVote(info.displayId,
++                        Vote.PRIORITY_USER_SETTING_DISPLAY_PREFERRED_SIZE,
++                        preferredVote);
++            } else if ((preferredMode.getFlags() & FLAG_SIZE_OVERRIDE) != 0) {
++                removeUserSettingDisplayPreferredSize(info.displayId);
+             } else {
+                 mVotesStorage.updateVote(info.displayId,
+                         Vote.PRIORITY_USER_SETTING_DISPLAY_PREFERRED_SIZE,
+@@ -1619,7 +1627,8 @@ public class DisplayModeDirector {
+             }
+             for (var mode : info.supportedModes) {
+                 if (mode.getModeId() == info.userPreferredModeId) {
+-                    if ((mode.getFlags() & FLAG_SIZE_OVERRIDE) != 0) {
++                    if ((mode.getFlags() & FLAG_SIZE_OVERRIDE) != 0
++                            && info.type != Display.TYPE_EXTERNAL) {
+                         return null;
+                     } else {
+                         return mode;
+diff --git a/services/core/java/com/android/server/input/InputManagerService.java b/services/core/java/com/android/server/input/InputManagerService.java
+index 841cb6160..ef13566df 100644
+--- a/services/core/java/com/android/server/input/InputManagerService.java
++++ b/services/core/java/com/android/server/input/InputManagerService.java
+@@ -121,6 +121,7 @@ import android.view.IInputMonitorHost;
+ import android.view.InputApplicationHandle;
+ import android.view.InputChannel;
+ import android.view.InputDevice;
++import android.view.MotionEvent;
+ import android.view.InputEvent;
+ import android.view.InputMonitor;
+ import android.view.KeyCharacterMap;
+@@ -280,6 +281,17 @@ public class InputManagerService extends IInputManager.Stub
+     final Object mInputFilterLock = new Object();
+     @GuardedBy("mInputFilterLock")
+     IInputFilter mInputFilter;
++    private static volatile InputManagerService sKirbyInput;
++    private volatile java.util.function.Consumer<MotionEvent> mKirbyTouch;
++
++    public static void setKirbyTouch(java.util.function.Consumer<MotionEvent> listener) {
++        InputManagerService service = sKirbyInput;
++        if (service == null) throw new IllegalStateException("Input service unavailable");
++        synchronized (service.mInputFilterLock) {
++            service.mKirbyTouch = listener;
++            service.mNative.setInputFilterEnabled(listener != null || service.mInputFilter != null);
++        }
++    }
+     @GuardedBy("mInputFilterLock")
+     InputFilterHost mInputFilterHost;
+ 
+@@ -552,6 +564,7 @@ public class InputManagerService extends IInputManager.Stub
+         mContext = injector.getContext();
+         mHandler = new InputManagerHandler(injector.getLooper());
+         mNative = injector.getNativeService(this);
++        sKirbyInput = this;
+         mSettingsObserver = new InputSettingsObserver(mContext, mHandler, this, mNative);
+         mKeyboardLayoutManager = new KeyboardLayoutManager(mContext, mNative, mDataStore,
+                 injector.getLooper());
+@@ -976,7 +989,7 @@ public class InputManagerService extends IInputManager.Stub
+                 }
+             }
+ 
+-            mNative.setInputFilterEnabled(filter != null);
++            mNative.setInputFilterEnabled(filter != null || mKirbyTouch != null);
+         }
+     }
+ 
+@@ -2646,6 +2659,16 @@ public class InputManagerService extends IInputManager.Stub
+     // Native callback.
+     @SuppressWarnings("unused")
+     final boolean filterInputEvent(InputEvent event, int policyFlags) {
++        final var listener = mKirbyTouch;
++        if (listener != null && event instanceof MotionEvent motion
++                && motion.getDisplayId() == 0 && motion.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)) {
++            final InputDevice device = motion.getDevice();
++            if (device != null && !device.isExternal() && !device.isVirtual()) {
++                listener.accept(motion);
++                event.recycle();
++                return false;
++            }
++        }
+         synchronized (mInputFilterLock) {
+             if (mInputFilter != null) {
+                 try {
 diff --git a/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java b/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java
 index 1b850b32d..68f0d247c 100644
 --- a/services/core/java/com/android/server/locksettings/LockSettingsStrongAuth.java
@@ -304,7 +1607,7 @@ index 1b850b32d..68f0d247c 100644
      private final RemoteCallbackList<IStrongAuthTracker> mTrackers = new RemoteCallbackList<>();
      @VisibleForTesting
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index e6314397d..8b96c4570 100644
+index e6314397d..3f1bdd69e 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
 @@ -636,6 +636,83 @@ public class PhoneWindowManager implements WindowManagerPolicy {
@@ -415,7 +1718,17 @@ index e6314397d..8b96c4570 100644
              updateSettings();
          }
  
-@@ -2376,6 +2470,199 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1266,6 +1360,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+ 
+     private void interceptPowerKeyDown(KeyEvent event, boolean interactive,
+             boolean isKeyGestureTriggered) {
++        if (event.getRepeatCount() == 0) {
++            com.android.server.display.KirbyExternalDisplayController.powerDown(event.getEventTime());
++        }
+         // Hold a wake lock until the power key is released.
+         if (!mPowerKeyWakeLock.isHeld()) {
+             mPowerKeyWakeLock.acquire();
+@@ -2376,6 +2473,199 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          mInputManager.injectInputEvent(upEvent, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
      }
  
@@ -615,7 +1928,7 @@ index e6314397d..8b96c4570 100644
      private void performKeyAction(Action action, KeyEvent event) {
          // By default, pass INVOCATION_TYPE_UNKNOWN to launch assistant.
          performKeyAction(action, event, AssistUtils.INVOCATION_TYPE_UNKNOWN);
-@@ -3677,6 +3964,20 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -3677,6 +3967,20 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              mStylusButtonsEnabled = Settings.Secure.getIntForUser(resolver,
                      Secure.STYLUS_BUTTONS_ENABLED, 1, UserHandle.USER_CURRENT) == 1;
              mInputManagerInternal.setStylusButtonMotionEventsEnabled(mStylusButtonsEnabled);
@@ -636,7 +1949,24 @@ index e6314397d..8b96c4570 100644
              mGlobalActionsOnLockEnable = Settings.System.getIntForUser(resolver,
                      Settings.System.LOCKSCREEN_ENABLE_POWER_MENU, 1,
                      UserHandle.USER_CURRENT) != 0;
-@@ -5863,6 +6164,48 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -5346,6 +5650,16 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         final boolean isDefaultDisplayOn = Display.isOnState(mDefaultDisplay.getState());
+         final boolean isDefaultDisplayAwake = mDefaultDisplayPolicy.isAwake();
+         final boolean interactiveAndAwake = interactive && isDefaultDisplayAwake;
++        if (keyCode == KeyEvent.KEYCODE_POWER
++                && com.android.server.display.KirbyExternalDisplayController.shouldInterceptPowerKey()) {
++            if (down && event.getRepeatCount() == 0) {
++                com.android.server.display.KirbyExternalDisplayController.powerDown(
++                        event.getEventTime());
++            }
++            mSingleKeyGestureDetector.reset();
++            mPowerKeyHandled = true;
++            return 0;
++        }
+         if (isKeyGestureTriggered) {
+             // If key gesture is triggered outside policy, reset gesture handlers here
+             mSingleKeyGestureDetector.reset();
+@@ -5863,6 +6177,48 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              case KeyEvent.KEYCODE_F20:
              case KeyEvent.KEYCODE_F21:
              case KeyEvent.KEYCODE_F22:
@@ -686,10 +2016,70 @@ index e6314397d..8b96c4570 100644
              case KeyEvent.KEYCODE_F24:
                  if (!enableNew25q2Keycodes()) {
 diff --git a/services/core/java/com/android/server/wm/DisplayContent.java b/services/core/java/com/android/server/wm/DisplayContent.java
-index 535bdf6fd..6b97ad36e 100644
+index 535bdf6fd..a92b579ff 100644
 --- a/services/core/java/com/android/server/wm/DisplayContent.java
 +++ b/services/core/java/com/android/server/wm/DisplayContent.java
-@@ -4370,6 +4370,33 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+@@ -3293,6 +3293,59 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+         mWmService.mDisplayWindowSettings.setForcedScalingMode(this, mode);
+     }
+ 
++    /**
++     * Updates forced size and density together without triggering reconfigureDisplayLocked(), so
++     * callers can batch windowing mode, size, density, and rotation in one transition.
++     */
++    void applyKirbyMetricsLocked(
++            int width, int height, boolean forceSize, int density, boolean forceDensity) {
++        final int targetW;
++        final int targetH;
++        final float targetXDpi;
++        final float targetYDpi;
++        if (forceSize) {
++            mIsSizeForced = mInitialDisplayWidth != width || mInitialDisplayHeight != height;
++            if (mIsSizeForced) {
++                int w = width;
++                int h = height;
++                if (mMaxUiWidth > 0 && w > mMaxUiWidth) {
++                    final float ratio = mMaxUiWidth / (float) w;
++                    h = (int) (h * ratio);
++                    w = mMaxUiWidth;
++                }
++                final Point size = getValidForcedSize(w, h);
++                targetW = size.x;
++                targetH = size.y;
++            } else {
++                targetW = mInitialDisplayWidth;
++                targetH = mInitialDisplayHeight;
++            }
++            targetXDpi = mBaseDisplayPhysicalXDpi;
++            targetYDpi = mBaseDisplayPhysicalYDpi;
++        } else {
++            mIsSizeForced = false;
++            targetW = mInitialDisplayWidth;
++            targetH = mInitialDisplayHeight;
++            targetXDpi = mInitialPhysicalXDpi;
++            targetYDpi = mInitialPhysicalYDpi;
++        }
++
++        final int initDensity = getInitialDisplayDensity();
++        final int targetDensity = forceDensity ? density : initDensity;
++        mIsDensityForced = targetDensity != initDensity;
++        mBaseDisplayDensity = targetDensity;
++
++        Slog.i(TAG_WM, "applyKirbyMetricsLocked: " + targetW + "x" + targetH
++                + " @" + targetDensity + "dpi forcedSize=" + mIsSizeForced
++                + " forcedDensity=" + mIsDensityForced);
++        updateBaseDisplayMetrics(targetW, targetH, targetDensity, targetXDpi, targetYDpi);
++
++        mWmService.mDisplayWindowSettings.setForcedSize(
++                this, mIsSizeForced ? targetW : 0, mIsSizeForced ? targetH : 0);
++        mWmService.mDisplayWindowSettings.setForcedDensity(
++                getDisplayInfo(), mIsDensityForced ? targetDensity : 0, 0);
++    }
++
+     /** If the given width and height equal to initial size, the setting will be cleared. */
+     void setForcedSize(int width, int height) {
+         setForcedSize(width, height, INVALID_DPI, INVALID_DPI);
+@@ -4370,6 +4423,33 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
          return mImeInputTarget;
      }
  
@@ -723,7 +2113,7 @@ index 535bdf6fd..6b97ad36e 100644
      /** Returns the target which controls the visibility and animation of the IME window. */
      @Nullable
      InsetsControlTarget getImeControlTarget() {
-@@ -4525,11 +4552,16 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+@@ -4525,11 +4605,16 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                          targetWin.isVisible() /* visible */, false /* removed */, mDisplayId);
              }
          } else if (mImeControlTarget != null && mImeControlTarget == mRemoteInsetsControlTarget) {
@@ -745,8 +2135,64 @@ index 535bdf6fd..6b97ad36e 100644
          }
          if (refreshImeSecureFlag(getPendingTransaction())) {
              mWmService.requestTraversal();
+@@ -6396,6 +6481,24 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+         return changes != 0;
+     }
+ 
++    // Dock HID enumeration can update both displays without changing either screen's
++    // geometry. Do not open an independent display sync group for this input-only delta.
++    private boolean isKirbyDockInputOnly(int changes) {
++        final int inputMask = ActivityInfo.CONFIG_KEYBOARD | ActivityInfo.CONFIG_KEYBOARD_HIDDEN
++                | ActivityInfo.CONFIG_NAVIGATION;
++        if (changes == 0 || (changes & ~inputMask) != 0
++                || !("TB321FU".equals(android.os.Build.DEVICE)
++                        || "kirby".equals(android.os.Build.DEVICE))) return false;
++        if (mDisplayInfo.type == Display.TYPE_EXTERNAL) return true;
++        if (mDisplayId != DEFAULT_DISPLAY || mRootWindowContainer == null) return false;
++        for (int i = mRootWindowContainer.getChildCount() - 1; i >= 0; --i) {
++            if (mRootWindowContainer.getChildAt(i).getDisplayInfo().type == Display.TYPE_EXTERNAL) {
++                return true;
++            }
++        }
++        return false;
++    }
++
+     int performDisplayOverrideConfigUpdate(Configuration values) {
+         mTempConfig.setTo(getRequestedOverrideConfiguration());
+         final int changes = mTempConfig.updateFrom(values);
+@@ -6406,8 +6509,11 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+             if (isReady() && mTransitionController.isShellTransitionsEnabled() && mLastHasContent) {
+                 if (chain.isCollecting()) {
+                     collectDisplayChange(chain.getTransition());
+-                } else {
++                } else if (!isKirbyDockInputOnly(changes)) {
+                     requestChangeTransition(changes, null /* displayChange */, chain);
++                } else {
++                    Slog.d(TAG, "Kirby dock input-only config display=" + mDisplayId
++                            + " changes=0x" + Integer.toHexString(changes));
+                 }
+             }
+             onRequestedOverrideConfigurationChanged(mTempConfig);
+diff --git a/services/core/java/com/android/server/wm/DisplayPolicy.java b/services/core/java/com/android/server/wm/DisplayPolicy.java
+index a82b36133..7f97a1ba6 100644
+--- a/services/core/java/com/android/server/wm/DisplayPolicy.java
++++ b/services/core/java/com/android/server/wm/DisplayPolicy.java
+@@ -736,6 +736,13 @@ public class DisplayPolicy {
+         mRefreshRatePolicy = new RefreshRatePolicy(mService,
+                 mDisplayContent.getDisplayInfo(),
+                 mService.mHighRefreshRateDenylist);
++        // The dispatcher belongs to this display and clears listeners on dispose.
++        if (displayContent.getDisplay().getType() == android.view.Display.TYPE_EXTERNAL
++                && ("TB321FU".equals(android.os.Build.DEVICE)
++                        || "kirby".equals(android.os.Build.DEVICE))) {
++            displayContent.registerPointerEventListener(event ->
++                    mRefreshRatePolicy.noteKirbyPointer(event.getEventTime(), mHandler));
++        }
+ 
+         mGestureNavigationSettingsObserver = new GestureNavigationSettingsObserver(mHandler,
+                 BackgroundThread.getHandler(),
 diff --git a/services/core/java/com/android/server/wm/GameStateDispatcher.java b/services/core/java/com/android/server/wm/GameStateDispatcher.java
-index 967ceb084..36b82e947 100644
+index 967ceb084..6394a538c 100644
 --- a/services/core/java/com/android/server/wm/GameStateDispatcher.java
 +++ b/services/core/java/com/android/server/wm/GameStateDispatcher.java
 @@ -20,14 +20,13 @@ import android.app.IActivityManager;
@@ -784,16 +2230,22 @@ index 967ceb084..36b82e947 100644
      GameStateDispatcher(Context context) {
          mContext = context;
          mActivityManager = ActivityManager.getService();
-@@ -60,7 +53,7 @@ class GameStateDispatcher {
+@@ -59,8 +52,13 @@ class GameStateDispatcher {
+     void dispatchGameState(boolean active, String packageName) {
          Settings.Secure.putIntForUser(mContext.getContentResolver(), KEY_GAMING_MODE_ACTIVE,
                  active ? 1 : 0, UserHandle.USER_CURRENT);
++        try {
++            SystemProperties.set("sys.kirby.in_game", active ? "1" : "0");
++        } catch (RuntimeException e) {
++            Slog.w(TAG, "Failed to set sys.kirby.in_game", e);
++        }
          updateGameSession(active, packageName);
 -        updateBypassCharge(active);
 +        KirbyChargingController.notifyGameStateChanged(active, packageName);
      }
  
      void boostGame(boolean enable) {
-@@ -110,72 +103,4 @@ class GameStateDispatcher {
+@@ -110,72 +108,4 @@ class GameStateDispatcher {
              Slog.w(TAG, "Failed to stop GameSpace session", e);
          }
      }
@@ -896,24 +2348,91 @@ index 3ecc4aa63..88d2cf6ba 100644
              }
              ImeTracker.forLogging().onProgress(finalStatsToken,
                      ImeTracker.PHASE_WM_POSTING_CHANGED_IME_VISIBILITY);
-diff --git a/services/core/java/com/android/server/wm/RootWindowContainer.java b/services/core/java/com/android/server/wm/RootWindowContainer.java
-index 930e1d173..073de5b05 100644
---- a/services/core/java/com/android/server/wm/RootWindowContainer.java
-+++ b/services/core/java/com/android/server/wm/RootWindowContainer.java
-@@ -1334,6 +1334,12 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
-                     : getDefaultTaskDisplayArea();
+diff --git a/services/core/java/com/android/server/wm/RefreshRatePolicy.java b/services/core/java/com/android/server/wm/RefreshRatePolicy.java
+index 5ce8a32aa..6948453dd 100644
+--- a/services/core/java/com/android/server/wm/RefreshRatePolicy.java
++++ b/services/core/java/com/android/server/wm/RefreshRatePolicy.java
+@@ -57,6 +57,34 @@ class RefreshRatePolicy {
+         }
+     }
+ 
++    // Only the external display registers this listener. Coalesce pointer streams
++    // so the window manager traverses on boost start and expiry, not on every move.
++    private static final long KIRBY_INTERACTION_MS = 750;
++    private volatile long mKirbyLastPointer = -KIRBY_INTERACTION_MS;
++    private boolean mKirbyInteracting;
++
++    void noteKirbyPointer(long eventTime, android.os.Handler handler) {
++        final long previous = mKirbyLastPointer;
++        if (eventTime <= previous) return;
++        mKirbyLastPointer = eventTime;
++        if (eventTime - previous >= KIRBY_INTERACTION_MS) {
++            handler.post(() -> updateKirbyInteraction(handler));
++        }
++    }
++
++    private void updateKirbyInteraction(android.os.Handler handler) {
++        synchronized (mWmService.mGlobalLock) {
++            final long remaining = mKirbyLastPointer + KIRBY_INTERACTION_MS
++                    - android.os.SystemClock.uptimeMillis();
++            final boolean active = remaining > 0;
++            if (active != mKirbyInteracting) {
++                mKirbyInteracting = active;
++                mWmService.requestTraversal();
++            }
++            if (active) handler.postDelayed(() -> updateKirbyInteraction(handler), remaining);
++        }
++    }
++
+     private final DisplayInfo mDisplayInfo;
+     private final Mode mLowRefreshRateMode;
+     private final PackageRefreshRate mNonHighRefreshRatePackages = new PackageRefreshRate();
+@@ -261,6 +289,15 @@ class RefreshRatePolicy {
+                     SurfaceControl.FRAME_RATE_SELECTION_STRATEGY_OVERRIDE_CHILDREN);
          }
  
-+        if (shouldDelaySetupWizardUntilUserUnlocked(userId, taskDisplayArea)) {
-+            Slog.d(TAG, "Deferring primary home until user " + userId
-+                    + " is unlocked during initial setup");
-+            return false;
++        // Prefer the active physical mode, never a hard-coded maximum or the
++        // UID-specific rate overridden by SurfaceFlinger. Leave other apps alone.
++        if (mKirbyInteracting && mDisplayInfo.type == Display.TYPE_EXTERNAL
++                && "com.android.launcher3".equals(w.getOwningPackage()) && w.isVisible()) {
++            return w.mFrameRateVote.update(mDisplayInfo.getMode().getRefreshRate(),
++                    Surface.FRAME_RATE_COMPATIBILITY_EXACT,
++                    SurfaceControl.FRAME_RATE_SELECTION_STRATEGY_OVERRIDE_CHILDREN);
 +        }
 +
-         // When display content mode management flag is enabled, the task display area is marked as
-         // removed when switching from extended display to mirroring display. We need to restart the
-         // task display area before starting the home.
-@@ -1386,6 +1392,21 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
+         // If the app didn't set a preferred mode id or refresh rate, but it is part of the deny
+         // list, we return the low refresh rate as the preferred one.
+         if (refreshRateSwitchingType != SWITCHING_TYPE_RENDER_FRAME_RATE_ONLY) {
+diff --git a/services/core/java/com/android/server/wm/RootWindowContainer.java b/services/core/java/com/android/server/wm/RootWindowContainer.java
+index 930e1d173..7f4086dd9 100644
+--- a/services/core/java/com/android/server/wm/RootWindowContainer.java
++++ b/services/core/java/com/android/server/wm/RootWindowContainer.java
+@@ -1348,7 +1348,23 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
+                 || mWmService.shouldPlacePrimaryHomeOnDisplay(
+                         taskDisplayArea.getDisplayId(), userId)) {
+             homeIntent = mService.getHomeIntent();
+-            aInfo = resolveHomeActivity(userId, homeIntent);
++            if (shouldDelaySetupWizardUntilUserUnlocked(userId, taskDisplayArea)) {
++                final Intent fallbackIntent = new Intent(homeIntent).setComponent(
++                        new ComponentName("com.android.settings",
++                                "com.android.settings.FallbackHome"));
++                aInfo = resolveHomeActivity(userId, fallbackIntent);
++                if (aInfo != null) {
++                    homeIntent = fallbackIntent;
++                    Slog.d(TAG, "Using FallbackHome until user " + userId
++                            + " is unlocked during initial setup");
++                } else {
++                    Slog.w(TAG, "FallbackHome unavailable while user " + userId
++                            + " is locked during initial setup; falling back to default home");
++                    aInfo = resolveHomeActivity(userId, homeIntent);
++                }
++            } else {
++                aInfo = resolveHomeActivity(userId, homeIntent);
++            }
+         } else if (shouldPlaceSecondaryHomeOnDisplayArea(taskDisplayArea)) {
+             Pair<ActivityInfo, Intent> info = resolveSecondaryHomeActivity(userId, taskDisplayArea);
+             aInfo = info.first;
+@@ -1386,6 +1402,21 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
          return true;
      }
  
@@ -935,50 +2454,8 @@ index 930e1d173..073de5b05 100644
      /**
       * This resolves the home activity info.
       *
-diff --git a/services/core/java/com/android/server/wm/WindowManagerService.java b/services/core/java/com/android/server/wm/WindowManagerService.java
-index b6393802a..79e6cfb4c 100644
---- a/services/core/java/com/android/server/wm/WindowManagerService.java
-+++ b/services/core/java/com/android/server/wm/WindowManagerService.java
-@@ -8452,16 +8452,35 @@ public class WindowManagerService extends IWindowManager.Stub
-                     if (imeInputTargetWindow != null) {
-                         final InsetsControlTarget fallback = imeInputTarget.getDisplayContent()
-                                 .getImeHost(imeInputTargetWindow);
-+                        final int currentDisplayId = imeInputTarget.getDisplayContent()
-+                                .getDisplayId();
-                         if (imeInputTargetWindow != fallback) {
-                             // fallback should be the RemoteInsetsControlTarget of the
-                             // default display
--                            final int currentDisplayId = imeInputTarget.getDisplayContent()
--                                    .getDisplayId();
-                             mRoot.forAllDisplays(display -> {
-                                 if (display.getDisplayId() != currentDisplayId) {
-                                     display.setImeInputTarget(null /* target */);
-                                 }
-                             });
-+                        } else {
-+                            // Focus moved back to a local-IME display; clear any stale input
-+                            // target on secondary displays sharing this display's remote target.
-+                            final InsetsControlTarget localRemoteTarget =
-+                                    imeInputTarget.getDisplayContent().mRemoteInsetsControlTarget;
-+                            if (localRemoteTarget != null) {
-+                                mRoot.forAllDisplays(display -> {
-+                                    if (display.getDisplayId() == currentDisplayId) {
-+                                        return;
-+                                    }
-+                                    final InputTarget other = display.getImeInputTarget();
-+                                    final WindowState otherWin =
-+                                            other != null ? other.getWindowState() : null;
-+                                    if (otherWin != null
-+                                            && display.getImeHost(otherWin) == localRemoteTarget) {
-+                                        display.setImeInputTarget(null /* target */);
-+                                    }
-+                                });
-+                            }
-                         }
-                     }
-                 }
 diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
-index 5350a112a..549367330 100644
+index 5350a112a..552b02709 100644
 --- a/services/java/com/android/server/SystemServer.java
 +++ b/services/java/com/android/server/SystemServer.java
 @@ -243,6 +243,7 @@ import com.android.server.policy.AppOpsPolicy;
@@ -989,12 +2466,16 @@ index 5350a112a..549367330 100644
  import com.android.server.power.PowerManagerService;
  import com.android.server.power.ShutdownThread;
  import com.android.server.power.hint.HintManagerService;
-@@ -1492,6 +1493,10 @@ public final class SystemServer implements Dumpable {
+@@ -1492,6 +1493,14 @@ public final class SystemServer implements Dumpable {
          mSystemServiceManager.startService(BatteryService.class);
          t.traceEnd();
  
 +        t.traceBegin("StartKirbyChargingController");
 +        mSystemServiceManager.startService(KirbyChargingController.class);
++        if ("kirby".equals(android.os.SystemProperties.get("ro.product.system.device"))) {
++            mSystemServiceManager.startService(
++                    com.android.server.display.KirbyExternalDisplayController.class);
++        }
 +        t.traceEnd();
 +
          // Tracks application usage stats.
@@ -1026,6 +2507,76 @@ index 7c02370ef..eca426380 100644
  
      // Test coverage system runs on different devices. Need to
      // compile for all architecture.
+diff --git a/services/tests/powerstatstests/src/com/android/server/power/stats/BatteryStatsHistoryTest.java b/services/tests/powerstatstests/src/com/android/server/power/stats/BatteryStatsHistoryTest.java
+index 22769391f..fb9646deb 100644
+--- a/services/tests/powerstatstests/src/com/android/server/power/stats/BatteryStatsHistoryTest.java
++++ b/services/tests/powerstatstests/src/com/android/server/power/stats/BatteryStatsHistoryTest.java
+@@ -145,6 +145,65 @@ public class BatteryStatsHistoryTest {
+         mHistoryPrinter = new BatteryStats.HistoryPrinter(TimeZone.getTimeZone("GMT"), 0);
+     }
+ 
++    @Test
++    public void testResetAfterSuspendPreservesBothSleepIntervals() {
++        mHistory.writeHistoryItem(1000, 1000);
++        // 200 ms awake, then 2384 ms asleep before unplug.
++        mHistory.startRecordingHistory(3584, 1200, true);
++        mHistory.recordEvent(3584, 1200, HistoryItem.EVENT_JOB_START, "active", 10001);
++        // 1200 ms awake, then a second 500 ms sleep in the new session.
++        mHistory.writeHistoryItem(5284, 2400);
++
++        List<Long> sleepStarts = new ArrayList<>();
++        List<Long> wakeTimes = new ArrayList<>();
++        boolean asleep = false;
++        long previousTime = 0;
++        int resets = 0;
++        BatteryStatsHistoryIterator iterator = mHistory.iterate(0, MonotonicClock.UNDEFINED);
++        while (iterator.hasNext()) {
++            HistoryItem item = iterator.next();
++            assertThat(item.time).isAtLeast(previousTime);
++            previousTime = item.time;
++            if (item.cmd == HistoryItem.CMD_RESET) {
++                assertThat(item.time).isEqualTo(3584L);
++                resets++;
++            }
++            if (item.cmd != HistoryItem.CMD_UPDATE && item.cmd != HistoryItem.CMD_RESET) {
++                continue;
++            }
++            boolean running = (item.states & HistoryItem.STATE_CPU_RUNNING_FLAG) != 0;
++            if (running && asleep) {
++                wakeTimes.add(item.time);
++            } else if (!running && !asleep) {
++                sleepStarts.add(item.time);
++            }
++            asleep = !running;
++        }
++        assertThat(resets).isEqualTo(1);
++        assertThat(sleepStarts).containsExactly(1200L, 4784L).inOrder();
++        assertThat(wakeTimes).containsExactly(3584L, 5284L).inOrder();
++    }
++
++    @Test
++    public void testConsecutiveResetsWhileAwakeDoNotInsertSleep() {
++        mHistory.writeHistoryItem(1000, 1000);
++        mHistory.startRecordingHistory(2000, 2000, true);
++        mHistory.startRecordingHistory(3000, 3000, true);
++        mHistory.writeHistoryItem(3000, 3000);
++
++        List<Long> resets = new ArrayList<>();
++        BatteryStatsHistoryIterator iterator = mHistory.iterate(0, MonotonicClock.UNDEFINED);
++        while (iterator.hasNext()) {
++            HistoryItem item = iterator.next();
++            if (item.cmd == HistoryItem.CMD_RESET) {
++                resets.add(item.time);
++            } else if (item.cmd == HistoryItem.CMD_UPDATE) {
++                assertThat(item.states & HistoryItem.STATE_CPU_RUNNING_FLAG).isNotEqualTo(0);
++            }
++        }
++        assertThat(resets).containsExactly(2000L, 3000L).inOrder();
++    }
++
+     @Test
+     public void testAtraceBinaryState1() {
+         InOrder inOrder = Mockito.inOrder(mTracer);
 diff --git a/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java b/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java
 index 2ee9305b9..d0e215357 100644
 --- a/services/tests/wmtests/src/com/android/server/wm/RootWindowContainerTests.java

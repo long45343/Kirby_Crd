@@ -1,0 +1,12 @@
+diff --git a/suspend/1.0/default/SystemSuspend.cpp b/suspend/1.0/default/SystemSuspend.cpp
+index f0c7eec..d8ace52 100644
+--- a/suspend/1.0/default/SystemSuspend.cpp
++++ b/suspend/1.0/default/SystemSuspend.cpp
+@@ -394,6 +394,7 @@ void SystemSuspend::initAutosuspendLocked() {
+ 
+                 if (!WriteStringToFd(wakeupCount, mWakeupCountFd)) {
+                     PLOG(VERBOSE) << "error writing to /sys/power/wakeup_count";
++                    shouldSleep = true;
+                     continue;
+                 }
+                 success = WriteStringToFd(kSleepState, mStateFd);

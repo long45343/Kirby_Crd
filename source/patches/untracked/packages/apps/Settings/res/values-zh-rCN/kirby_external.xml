@@ -1,0 +1,22 @@
+<resources>
+    <string name="kx_mode">显示模式</string>
+    <string name="kx_size">分辨率</string>
+    <string name="kx_rate">刷新率</string>
+    <string name="kx_keep">保留当前显示设置？</string>
+    <string name="kx_timeout">%1$d 秒后自动还原</string>
+    <string name="kx_dpi">显示大小</string>
+    <string name="kx_rotation">屏幕旋转</string>
+    <string name="kx_audio">媒体音频输出</string>
+    <string name="kx_pad">仅外接时使用黑屏触控板</string>
+    <string name="kx_invert_y">反转触控板滚动方向</string>
+    <string name="kx_recover">恢复平板显示</string>
+    <string name="kx_hint">关闭触控板时请先接好键鼠。单指：移动/左键/拖拽；双指：右键/滚动（默认对齐 Windows）/捏合缩放；三指：轻点中键/上滑多任务/下滑回桌面/左右切窗口。五指下滑、拔线或连按三次电源键可恢复。</string>
+    <string name="kx_error">显示或音频设置未生效，请检查连接。</string>
+    <string name="kx_connect">请将显示器连接到长边 USB-C 接口。</string>
+    <string name="kx_locked">固定屏幕时不可用。</string>
+    <string name="kx_reset">重置默认</string>
+    <string-array name="kx_modes"><item>扩展模式</item><item>镜像模式</item><item>仅外接显示器</item></string-array>
+    <string-array name="kx_outputs"><item>跟随外接显示器</item><item>强制使用平板扬声器</item></string-array>
+    <string name="kx_scroll_speed">触控板滚动灵敏度</string>
+    <string-array name="kx_scroll_speeds"><item>低</item><item>中（默认）</item><item>高</item><item>极高</item></string-array>
+</resources>

@@ -116,6 +116,79 @@ index 5b91630..2091f04 100644
      public static class DevRunningServicesActivity extends SettingsActivity { /* empty */ }
  
      public static class SmartPixelsActivity extends SettingsActivity {}
+diff --git a/src/com/android/settings/connecteddevice/display/ExternalDisplayPreferenceFragment.java b/src/com/android/settings/connecteddevice/display/ExternalDisplayPreferenceFragment.java
+index ffc2465..d600c0f 100644
+--- a/src/com/android/settings/connecteddevice/display/ExternalDisplayPreferenceFragment.java
++++ b/src/com/android/settings/connecteddevice/display/ExternalDisplayPreferenceFragment.java
+@@ -172,6 +172,7 @@ public class ExternalDisplayPreferenceFragment extends SettingsPreferenceFragmen
+             new LockTaskModeChangedListener();
+ 
+     private boolean mStarted;
++    private KirbyDisplayPanel mKirbyPanel;
+     private int mLockTaskMode;
+     @Nullable
+     private Preference mDisplayTopologyPreference;
+@@ -245,6 +246,10 @@ public class ExternalDisplayPreferenceFragment extends SettingsPreferenceFragmen
+     @Override
+     public void onStartCallback() {
+         mStarted = true;
++        if (KirbyDisplayPanel.supported()) {
++            mKirbyPanel = new KirbyDisplayPanel(this);
++            mKirbyPanel.start();
++        }
+         mLockTaskMode =
+                 requireContext().getSystemService(ActivityManager.class).getLockTaskModeState();
+         mActivityTaskManager.registerTaskStackListener(mLockTaskModeChangedListener);
+@@ -254,6 +259,10 @@ public class ExternalDisplayPreferenceFragment extends SettingsPreferenceFragmen
+ 
+     @Override
+     public void onStopCallback() {
++        if (mKirbyPanel != null) {
++            mKirbyPanel.stop();
++            mKirbyPanel = null;
++        }
+         mStarted = false;
+         mInjector.unregisterDisplayListener(mListener);
+         ExternalDisplaySettingsLoggerStore.removeAllLoggers();
+@@ -478,6 +487,14 @@ public class ExternalDisplayPreferenceFragment extends SettingsPreferenceFragmen
+         if (screen == null || getContext() == null) {
+             return;
+         }
++        if (mKirbyPanel != null && (mInjector.getDisplays().stream().noneMatch(
++                DisplayDevice::isConnectedDisplay) || mInjector.getDisplays().stream().anyMatch(
++                d -> d.isConnectedDisplay() && d.isEnabled() == DisplayIsEnabled.YES))) {
++            mKirbyPanel.render(screen);
++            return;
++        }
++        // Keep Android's connection consent and enable control for disabled displays.
++        if (mKirbyPanel != null) mKirbyPanel.invalidate();
+         try (var cleanableScreen = new PrefRefresh(screen)) {
+             updateScreen(cleanableScreen);
+         }
+diff --git a/src/com/android/settings/connecteddevice/display/ExternalDisplayUpdater.java b/src/com/android/settings/connecteddevice/display/ExternalDisplayUpdater.java
+index 905aa40..f149300 100644
+--- a/src/com/android/settings/connecteddevice/display/ExternalDisplayUpdater.java
++++ b/src/com/android/settings/connecteddevice/display/ExternalDisplayUpdater.java
+@@ -82,7 +82,7 @@ public class ExternalDisplayUpdater {
+         mPreference.setDisabledByAdmin(checkIfUsbDataSignalingIsDisabled(context));
+         mPreference.setOnPreferenceClickListener((Preference p) -> {
+             mMetricsFeatureProvider.logClickedPreference(p, mMetricsCategory);
+-            if (showTabbedConnectedDisplaySetting()) {
++            if (!KirbyDisplayPanel.supported() && showTabbedConnectedDisplaySetting()) {
+                 new SubSettingLauncher(context)
+                         .setDestination(TabbedDisplayPreferenceFragment.class.getName())
+                         .setTitleRes(R.string.external_display_settings_title)
+@@ -147,6 +147,10 @@ public class ExternalDisplayUpdater {
+                 return context.getString(R.string.external_display_on);
+             }
+         }
++        if (KirbyDisplayPanel.supported()) {
++            return context.getString(allDisplays.isEmpty()
++                    ? R.string.kx_connect : R.string.external_display_off);
++        }
+         if (mInjector.getFlags().displayTopologyPaneInDisplayList()) {
+             // In the new DisplayTopology settings, connected display settings should be hidden
+             // when there's no enabled connected displays
 diff --git a/src/com/android/settings/core/gateway/SettingsGateway.java b/src/com/android/settings/core/gateway/SettingsGateway.java
 index 38d56a2..8947e1a 100644
 --- a/src/com/android/settings/core/gateway/SettingsGateway.java

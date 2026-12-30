@@ -585,6 +585,32 @@ index 6131f4b..41a1c81 100644
      ],
      cflags: [
          "-Wno-missing-field-initializers",
+diff --git a/sdm/include/core/layer_stack.h b/sdm/include/core/layer_stack.h
+index 8dceda5..a813b84 100755
+--- a/sdm/include/core/layer_stack.h
++++ b/sdm/include/core/layer_stack.h
+@@ -571,7 +571,7 @@ struct LayerStack {
+   bool needs_validate = false;         //!< Change in mode/colospace/fps etc
+   bool solid_fill_enabled = false;
+   bool tonemapper_active  = false;
+-  std::shared_ptr<CwbConfig> cwb_config = nullptr;
++  CwbConfig *cwb_config = nullptr;
+                                        //!< Struct that contains the original CWB configuration
+                                        //!< provided by CWB client.
+   int32_t cwb_id = -1;                 //!< Populate writeback connector ID allocated for CWB.
+diff --git a/sdm/include/private/hw_info_types.h b/sdm/include/private/hw_info_types.h
+index 31d5a85..96180a3 100644
+--- a/sdm/include/private/hw_info_types.h
++++ b/sdm/include/private/hw_info_types.h
+@@ -967,7 +967,7 @@ struct HWLayersInfo {
+                                        //!< rendered for virtual displays.
+                                        //!< NOTE: This field applies to a virtual display only.
+   uint32_t output_fb_id = 0;           //!< FB ID of the output buffer of virtual display
+-  std::shared_ptr<CwbConfig> hw_cwb_config = nullptr;
++  CwbConfig *hw_cwb_config = nullptr;
+                                        //!< Struct that contains CWB configuration passed to
+                                        //!< driver by SDM.
+   int32_t cwb_id = -1;                 //!< Populate writeback connector ID allocated for CWB.
 diff --git a/sdm/libs/core/Android.bp b/sdm/libs/core/Android.bp
 index 38f4e5a..8b11f64 100644
 --- a/sdm/libs/core/Android.bp
@@ -599,6 +625,76 @@ index 38f4e5a..8b11f64 100644
      ],
      cflags: [
          "-fno-operator-names",
+diff --git a/sdm/libs/core/color_manager.cpp b/sdm/libs/core/color_manager.cpp
+index aa0ea10..fd25f3f 100644
+--- a/sdm/libs/core/color_manager.cpp
++++ b/sdm/libs/core/color_manager.cpp
+@@ -783,12 +783,12 @@ DisplayError ColorManagerProxy::ColorMgrSetLtmPccConfig(void* pcc_input, size_t
+   return kErrorNone;
+ }
+ 
+-DisplayError ColorManagerProxy::ConfigureCWBDither(std::shared_ptr<CwbConfig> cwb_cfg,
++DisplayError ColorManagerProxy::ConfigureCWBDither(CwbConfig *cwb_cfg,
+                                                    bool free_data) {
+   DisplayError error = kErrorNone;
+ 
+   if (!stc_intf_ || (!cwb_cfg && !free_data)) {
+-    DLOGE("Invalid stc_intf_ %pK, cwb_cfg %pK", stc_intf_, cwb_cfg.get());
++    DLOGE("Invalid stc_intf_ %pK, cwb_cfg %pK", stc_intf_, cwb_cfg);
+     return kErrorParameters;
+   }
+ 
+diff --git a/sdm/libs/core/color_manager.h b/sdm/libs/core/color_manager.h
+index 98acbf2..52e6595 100644
+--- a/sdm/libs/core/color_manager.h
++++ b/sdm/libs/core/color_manager.h
+@@ -159,7 +159,7 @@ class ColorManagerProxy {
+    * if free_data is false to get dither setting needs to be applied.
+    * if free_data is true to release the dither setting that has been applied.
+    */
+-  DisplayError ConfigureCWBDither(std::shared_ptr<CwbConfig> cwb_cfg, bool free_data);
++  DisplayError ConfigureCWBDither(CwbConfig *cwb_cfg, bool free_data);
+   DisplayError NotifyDisplayCalibrationMode(bool in_calibration);
+   DisplayError ColorMgrSetLtmPccConfig(void* pcc_input, size_t size);
+   DisplayError ColorMgrSetSprIntf(std::shared_ptr<SPRIntf> spr_intf);
+diff --git a/sdm/libs/core/display_base.cpp b/sdm/libs/core/display_base.cpp
+index 066eb8e..6246a8f 100644
+--- a/sdm/libs/core/display_base.cpp
++++ b/sdm/libs/core/display_base.cpp
+@@ -2651,7 +2651,7 @@ bool DisplayBase::IsValidCwbRoi(const LayerRect &roi, const LayerRect &full_fram
+   return is_valid;
+ }
+ 
+-DisplayError DisplayBase::ValidateCwbConfigInfo(std::shared_ptr<CwbConfig> cwb_config,
++DisplayError DisplayBase::ValidateCwbConfigInfo(CwbConfig *cwb_config,
+                                                 const LayerBufferFormat &format) {
+   CwbTapPoint &tap_point = cwb_config->tap_point;
+   if (tap_point < CwbTapPoint::kLmTapPoint || tap_point > CwbTapPoint::kDemuraTapPoint) {
+@@ -4499,10 +4499,7 @@ DisplayError DisplayBase::CaptureCwb(const LayerBuffer &output_buffer, const Cwb
+     cwb_config.cwb_roi = cwb_config.cwb_full_rect;
+   }
+ 
+-  auto cwb_config_shared = std::make_shared<CwbConfig>(cwb_config);
+-  error = ValidateCwbConfigInfo(cwb_config_shared, output_buffer.format);
+-  cwb_config = *cwb_config_shared;
+-  cwb_config_shared.reset();
++  error = ValidateCwbConfigInfo(&cwb_config, output_buffer.format);
+   if (error != kErrorNone) {
+     DLOGE("CWB_config validation failed.");
+     return error;
+diff --git a/sdm/libs/core/display_base.h b/sdm/libs/core/display_base.h
+index 6045940..ebbe3c5 100644
+--- a/sdm/libs/core/display_base.h
++++ b/sdm/libs/core/display_base.h
+@@ -463,7 +463,7 @@ class DisplayBase : public DisplayInterface, public CompManagerEventHandler {
+   bool StartDisplayPowerReset();
+   void EndDisplayPowerReset();
+   DisplayError PrepareRC(LayerStack *layer_stack);
+-  DisplayError ValidateCwbConfigInfo(std::shared_ptr<CwbConfig> cwb_config,
++  DisplayError ValidateCwbConfigInfo(CwbConfig *cwb_config,
+                                      const LayerBufferFormat &format);
+   bool IsValidCwbRoi(const LayerRect &cwb_roi, const LayerRect &full_frame);
+   DisplayError GetNoisePluginParams(LayerStack *layer_stack);
 diff --git a/sdm/libs/dal/Android.bp b/sdm/libs/dal/Android.bp
 index 24b6577..0569e10 100644
 --- a/sdm/libs/dal/Android.bp
@@ -612,7 +708,7 @@ index 24b6577..0569e10 100644
          integer_overflow: true,
      },
 diff --git a/sdm/libs/dal/hw_device_drm.cpp b/sdm/libs/dal/hw_device_drm.cpp
-index ff69403..7e635f4 100644
+index ff69403..13a31be 100644
 --- a/sdm/libs/dal/hw_device_drm.cpp
 +++ b/sdm/libs/dal/hw_device_drm.cpp
 @@ -37,6 +37,7 @@
@@ -793,7 +889,7 @@ index ff69403..7e635f4 100644
  
    if (hw_panel_info_.partial_update && update_config) {
      if (IsFullFrameUpdate(*hw_layers_info)) {
-@@ -1512,6 +1602,51 @@ void HWDeviceDRM::SetupAtomic(Fence::ScopedRef &scoped_ref, HWLayersInfo *hw_lay
+@@ -1512,6 +1602,68 @@ void HWDeviceDRM::SetupAtomic(Fence::ScopedRef &scoped_ref, HWLayersInfo *hw_lay
      cached_brightness_level_ = -1;
    }
  
@@ -817,9 +913,26 @@ index ff69403..7e635f4 100644
 +
 +    if (target_index >= 0) {
 +      HWLayerConfig &target_config = hw_layers_info->config[target_index];
++      bool already_split = target_config.left_pipe.valid && target_config.right_pipe.valid;
++      bool planes_in_use = false;
++      for (uint32_t i = 0; i < hw_layer_count; i++) {
++        if (INT32(i) == target_index) {
++          continue;
++        }
++        const HWLayerConfig &other = hw_layers_info->config[i];
++        if ((other.left_pipe.valid &&
++             (other.left_pipe.pipe_id == kTb321fuLeftPlaneId ||
++              other.left_pipe.pipe_id == kTb321fuRightPlaneId)) ||
++            (other.right_pipe.valid &&
++             (other.right_pipe.pipe_id == kTb321fuLeftPlaneId ||
++              other.right_pipe.pipe_id == kTb321fuRightPlaneId))) {
++          planes_in_use = true;
++          break;
++        }
++      }
 +      HWPipeInfo source_pipe = target_config.left_pipe.valid ? target_config.left_pipe :
 +                                                            target_config.right_pipe;
-+      if (source_pipe.valid) {
++      if (!already_split && !planes_in_use && source_pipe.valid) {
 +        target_config.left_pipe = source_pipe;
 +        target_config.right_pipe = source_pipe;
 +        target_config.left_pipe.valid = true;
@@ -845,7 +958,7 @@ index ff69403..7e635f4 100644
    for (uint32_t i = 0; i < hw_layer_count; i++) {
      Layer &layer = hw_layers_info->hw_layers.at(i);
      LayerBuffer *input_buffer = &layer.input_buffer;
-@@ -1520,6 +1655,13 @@ void HWDeviceDRM::SetupAtomic(Fence::ScopedRef &scoped_ref, HWLayersInfo *hw_lay
+@@ -1520,6 +1672,13 @@ void HWDeviceDRM::SetupAtomic(Fence::ScopedRef &scoped_ref, HWLayersInfo *hw_lay
      HWLayerConfig &layer_config = hw_layers_info->config[i];
      HWRotatorSession *hw_rotator_session = &layer_config.hw_rotator_session;
  
@@ -859,7 +972,7 @@ index ff69403..7e635f4 100644
      if (hw_layers_info->config[i].use_solidfill_stage) {
        hw_layers_info->config[i].hw_solidfill_stage.solid_fill_info = layer.solid_fill_info;
        AddSolidfillStage(hw_layers_info->config[i].hw_solidfill_stage, layer.plane_alpha);
-@@ -1938,16 +2080,104 @@ void HWDeviceDRM::ClearSolidfillStages() {
+@@ -1938,16 +2097,104 @@ void HWDeviceDRM::ClearSolidfillStages() {
    SetSolidfillStages();
  }
  
@@ -966,7 +1079,7 @@ index ff69403..7e635f4 100644
  
    ret = drm_atomic_intf_->Validate();
    if (ret) {
-@@ -1968,12 +2198,132 @@ DisplayError HWDeviceDRM::Commit(HWLayersInfo *hw_layers_info) {
+@@ -1968,12 +2215,132 @@ DisplayError HWDeviceDRM::Commit(HWLayersInfo *hw_layers_info) {
    DTRACE_SCOPED();
  
    DisplayError err = kErrorNone;
@@ -1101,7 +1214,7 @@ index ff69403..7e635f4 100644
    }
  
    return err;
-@@ -2026,17 +2376,24 @@ DisplayError HWDeviceDRM::DefaultCommit(HWLayersInfo *hw_layers_info) {
+@@ -2026,17 +2393,24 @@ DisplayError HWDeviceDRM::DefaultCommit(HWLayersInfo *hw_layers_info) {
    return kErrorNone;
  }
  
@@ -1128,7 +1241,7 @@ index ff69403..7e635f4 100644
  
    bool sync_commit = synchronous_commit_ || first_cycle_ ||
                       (update_mode_ && !seamless_mode_switch_ && hw_panel_info_.is_pluggable);
-@@ -2066,10 +2423,12 @@ DisplayError HWDeviceDRM::AtomicCommit(HWLayersInfo *hw_layers_info) {
+@@ -2066,10 +2440,12 @@ DisplayError HWDeviceDRM::AtomicCommit(HWLayersInfo *hw_layers_info) {
    }
  
    int ret = drm_atomic_intf_->Commit(sync_commit, false /* retain_planes*/);
@@ -1142,7 +1255,7 @@ index ff69403..7e635f4 100644
      DumpHWLayers(hw_layers_info);
      vrefresh_ = 0;
      panel_mode_changed_ = 0;
-@@ -2079,6 +2438,18 @@ DisplayError HWDeviceDRM::AtomicCommit(HWLayersInfo *hw_layers_info) {
+@@ -2079,6 +2455,18 @@ DisplayError HWDeviceDRM::AtomicCommit(HWLayersInfo *hw_layers_info) {
      return kErrorHardware;
    }
  
@@ -1161,7 +1274,7 @@ index ff69403..7e635f4 100644
    DLOGD_IF(kTagDriverConfig, "RELEASE fence: fd: %s", Fence::GetStr(release_fence).c_str());
    DLOGD_IF(kTagDriverConfig, "RETIRE fence: fd: %s", Fence::GetStr(retire_fence).c_str());
  
-@@ -2178,6 +2549,9 @@ DisplayError HWDeviceDRM::Flush(HWLayersInfo *hw_layers_info) {
+@@ -2178,6 +2566,9 @@ DisplayError HWDeviceDRM::Flush(HWLayersInfo *hw_layers_info) {
      return kErrorHardware;
    }
  
@@ -1171,6 +1284,19 @@ index ff69403..7e635f4 100644
    if (cwb_config_.enabled) {
      FlushConcurrentWriteback();
    }
+@@ -3361,7 +3752,11 @@ DisplayError HWDeviceDRM::SetupConcurrentWritebackModes(int32_t writeback_id) {
+ }
+ 
+ void HWDeviceDRM::ConfigureConcurrentWriteback(const HWLayersInfo &hw_layer_info) {
+-  std::shared_ptr<CwbConfig> cwb_config = hw_layer_info.hw_cwb_config;
++  CwbConfig *cwb_config = hw_layer_info.hw_cwb_config;
++  if (!cwb_config) {
++    DLOGE("Invalid hw_cwb_config");
++    return;
++  }
+   std::shared_ptr<LayerBuffer> output_buffer = hw_layer_info.output_buffer;
+   bool fb_modified = false;
+   registry_.MapOutputBufferToFbId(output_buffer, &fb_modified);
 diff --git a/sdm/libs/dal/hw_device_drm.h b/sdm/libs/dal/hw_device_drm.h
 index 16f05f5..c8bdc02 100644
 --- a/sdm/libs/dal/hw_device_drm.h

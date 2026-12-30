@@ -1,6 +1,6 @@
-# Lenovo Legion Y700 2025 · crDroid 12.14 R13
+# Lenovo Legion Y700 2025 · crDroid 12.14 R14.1
 
-**TB321FU / kirby** · Android 16 · R13_20261226 · Unofficial
+**TB321FU / kirby** · Android 16 · R14.1_20261230 · Unofficial
 
 [简体中文](#zh) · [English](#en) · [Русский](#ru)　|　[CHANGELOG.md](CHANGELOG.md)
 
@@ -32,8 +32,8 @@
 完整解压至新的短英文路径，建议在 NTFS 卷预留 30 GB 可用空间。不要混入旧版本镜像或复用已合并的 super.img。
 
 - **Fastboot** 仅适用于允许写入所需分区的设备。先用 `fastboot devices` 确认连接，再运行 flash_fastboot.bat 并按菜单选择版本。脚本合并 super、写入启动与系统分区并激活 A 槽。它不会替你建立 PCR_184 固件环境。失败时不要继续切槽或强制重启。
-- **9008** 用于具备对应驱动、兼容底包和恢复条件的维护场景。此路径会改写分区表、固件与数据分区，有清空数据和无法启动的风险。确认已备份、机型匹配且只有目标设备连接后，再运行 flash_9008.bat，选择版本并核对设备管理器中的 9008 COM 端口。握手或写入失败时保留完整输出，停止重试。
-- 提示 1 对应无 Root 版，2 对应 SukiSU 版。写入期间不要断开数据线。不要单独替换另一版本的 init_boot 或 vbmeta。
+- **9008** 用于具备对应驱动、兼容底包和恢复条件的维护场景。此路径会改写分区表、底层固件、写入空 `metadata` 并擦除 `userdata`（首次开机自动按真实闪存全容量格式化，全部用户数据将被清空）。确认已备份、机型匹配且只有目标设备连接后，再运行 `flash_9008.bat`（支持中/英/俄三语菜单），选择语言与版本并核对设备管理器中的 9008 COM 端口。握手或写入失败时保留完整输出，停止重试。
+- 脚本启动时先选择语言（`[1] 简体中文 / [2] English / [3] Русский`，回车默认系统语言），再选版本（`1` 无 Root，`2` SukiSU）。写入期间不要断开数据线。不要单独替换另一版本的 init_boot 或 vbmeta。
 
 本次校验采用离线检查，未在每种设备状态下执行实际刷写。遇到问题请注明机型、原版本、安装方式、报错步骤和使用的 USB 接口，分享日志前请遮盖设备标识和个人信息。
 
@@ -65,8 +65,8 @@ Compare your download with `SHA256SUMS.txt` from a trusted release channel. In P
 Extract the entire `9008_fastboot` archive to a new folder with a short ASCII path. Allow 30 GB of free space on an NTFS volume. Do not mix files from older builds or reuse a merged `super.img`.
 
 - **Fastboot** requires permission to write all target partitions. Check the connection with `fastboot devices`, then run `flash_fastboot.bat` and select a variant. The script merges the parts of `super`, writes the boot and system partitions and activates slot A. It does not install the PCR_184 firmware base for you. If a step fails, do not switch slots or force a reboot.
-- **9008** requires compatible drivers, firmware and a way to recover the device. It rewrites the partition table, firmware and data partitions. **You can lose all data and the tablet may fail to boot.** Confirm your backup and model, and connect only the target tablet. Run `flash_9008.bat`, select a variant and check the 9008 COM port in Windows Device Manager. If the handshake or a write fails, save the full output and stop.
-- Choose **1** for no root or **2** for SukiSU. Keep the cable connected while writing. Never mix `init_boot` and `vbmeta` from different variants.
+- **9008** requires compatible drivers, firmware and a way to recover the device. It rewrites the partition table and firmware, writes empty `metadata`, and erases `userdata` (first boot auto-formats `/data` to full storage capacity; **all user data will be erased**). Confirm your backup and model, and connect only the target tablet. Run `flash_9008.bat` (trilingual CN/EN/RU menu), select language and variant, and check the 9008 COM port in Windows Device Manager. If the handshake or a write fails, save the full output and stop.
+- Choose a language first (`[1] 简体中文 / [2] English / [3] Русский`, Enter uses OS default), then choose **1** for no root or **2** for SukiSU. Keep the cable connected while writing. Never mix `init_boot` and `vbmeta` from different variants.
 
 The packages were verified offline. Flashing was not tested in every device state. When reporting a problem, include your model, previous build, installation method, failing step and USB port. Remove device identifiers and personal information from logs before sharing.
 
@@ -98,7 +98,7 @@ The packages were verified offline. Flashing was not tested in every device stat
 Распакуйте весь архив `9008_fastboot` в новую папку с коротким путём из латинских букв без пробелов. Рекомендуется иметь 30 ГБ свободного места на томе NTFS. Не добавляйте файлы от предыдущих сборок и не используйте ранее собранный `super.img`.
 
 - **Fastboot** подходит только для устройств, на которых разрешена запись во все нужные разделы. Проверьте подключение командой `fastboot devices`, запустите `flash_fastboot.bat` и выберите вариант. Скрипт объединит части `super`, запишет загрузочные и системные разделы и активирует слот A. Базовую прошивку PCR_184 он не устанавливает. При ошибке не переключайте слот и не выполняйте принудительную перезагрузку.
-- **9008** требует подходящих драйверов, совместимой базовой прошивки и возможности восстановить устройство. Скрипт перезаписывает таблицу разделов, прошивку и разделы данных. **Возможны полная потеря данных и отказ загрузки планшета.** Проверьте резервную копию и модель. Подключите только нужный планшет, запустите `flash_9008.bat`, выберите вариант и сверьте номер COM-порта 9008 в диспетчере устройств Windows. Если не удалось установить связь или записать данные, сохраните весь вывод и прекратите попытки.
-- Выберите **1** для версии без root или **2** для SukiSU. Не отключайте кабель во время записи. Не смешивайте `init_boot` и `vbmeta` от разных вариантов.
+- **9008** требует подходящих драйверов, совместимой базовой прошивки и возможности восстановить устройство. Скрипт перезаписывает таблицу разделов и прошивку, записывает пустой `metadata` и очищает `userdata` (при первой загрузке `/data` автоматически форматируется на весь реальный объём памяти; **все данные будут удалены**). Проверьте резервную копию и модель. Подключите только нужный планшет, запустите `flash_9008.bat` (меню на CN/EN/RU), выберите язык и вариант и сверьте номер COM-порта 9008 в диспетчере устройств Windows. Если не удалось установить связь или записать данные, сохраните весь вывод и прекратите попытки.
+- Сначала выберите язык (`[1] 简体中文 / [2] English / [3] Русский`, Enter — язык системы), затем выберите **1** для версии без root или **2** для SukiSU. Не отключайте кабель во время записи. Не смешивайте `init_boot` и `vbmeta` от разных вариантов.
 
 Целостность пакетов проверена без установки на планшет. Прошивка на устройстве тестировалась не во всех конфигурациях. При сообщении об ошибке укажите модель, предыдущую сборку, способ установки, этап сбоя и использованный USB-порт. Перед отправкой журналов удалите идентификаторы устройства и личные данные.

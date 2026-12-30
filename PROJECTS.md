@@ -1,4 +1,4 @@
-# R13 project bases
+# R14.1 project bases
 
 See [all pinned projects](sources.tsv) and [additional files](source/SHA256SUMS.txt).
 
@@ -34,6 +34,7 @@ Project | Base commit | Changes
 [packages/modules/Wifi](https://github.com/crdroidandroid/android_packages_modules_Wifi) | [3eb640039d32](https://github.com/crdroidandroid/android_packages_modules_Wifi/commit/3eb640039d32327bf0f8693f17442e0571155026) | [patch](source/patches/projects/packages/modules/Wifi/changes.patch)
 [packages/modules/common](https://github.com/LineageOS/android_packages_modules_common) | [987c0721db72](https://github.com/LineageOS/android_packages_modules_common/commit/987c0721db72b408414bcdd491c8d921ffdfcc5e) | [patch](source/patches/projects/packages/modules/common/changes.patch)
 [system/core](https://github.com/crdroidandroid/android_system_core) | [ca82a2798f06](https://github.com/crdroidandroid/android_system_core/commit/ca82a2798f065db4e9aff4c8f8973a436401f5d2) | [patch](source/patches/projects/system/core/changes.patch)
+[system/hardware/interfaces](https://android.googlesource.com/platform/system/hardware/interfaces) | [8266ce79ba80](https://android.googlesource.com/platform/system/hardware/interfaces/+/8266ce79ba801eb1cb71f123651ab083ad1c1044) | [patch](source/patches/projects/system/hardware/interfaces/changes.patch)
 [system/sepolicy](https://github.com/crdroidandroid/android_system_sepolicy) | [f2ea82107dc0](https://github.com/crdroidandroid/android_system_sepolicy/commit/f2ea82107dc0915ce709c76d9cbd31e65d253a2b) | [patch](source/patches/projects/system/sepolicy/changes.patch)
 [system/tools/aidl](https://android.googlesource.com/platform/system/tools/aidl) | [3747384b8764](https://android.googlesource.com/platform/system/tools/aidl/+/3747384b876442e7ea0c355fe5adc75b29362833) | [patch](source/patches/projects/system/tools/aidl/changes.patch)
 [system/tools/hidl](https://android.googlesource.com/platform/system/tools/hidl) | [9ea202c0fba5](https://android.googlesource.com/platform/system/tools/hidl/+/9ea202c0fba585c2884a6bb2b1ba2dab46e98a8f) | [patch](source/patches/projects/system/tools/hidl/changes.patch)

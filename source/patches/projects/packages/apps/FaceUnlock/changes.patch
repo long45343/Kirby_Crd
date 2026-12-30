@@ -1,8 +1,39 @@
 diff --git a/src/co/aospa/sense/SenseService.kt b/src/co/aospa/sense/SenseService.kt
-index 075905e..59ba0c7 100644
+index 075905e..aeb54c2 100644
 --- a/src/co/aospa/sense/SenseService.kt
 +++ b/src/co/aospa/sense/SenseService.kt
-@@ -637,8 +637,7 @@ class SenseService : Service() {
+@@ -53,7 +53,7 @@ class SenseService : Service() {
+     private var mOnIdleTimer = false
+     private var mOnLockoutTimer = false
+     private var mUserUnlocked = false
+-    private var mIsAuthenticated = false
++    @Volatile private var mIsAuthenticated = false
+ 
+     private val mLockoutLock = Any()
+     private val mAuthErrorLock = Any()
+@@ -85,7 +85,10 @@ class SenseService : Service() {
+         object : CameraManager.AvailabilityCallback() {
+             override fun onCameraAvailable(cameraId: String) {
+                 super.onCameraAvailable(cameraId)
+-                if (mCameraId == cameraId.toInt() && mIsAuthenticated) {
++                if (mCameraId < 0) {
++                    mCameraId = CameraUtil.getCameraId(this@SenseService)
++                }
++                if (mCameraId >= 0 && mCameraId == cameraId.toInt() && mIsAuthenticated) {
+                     mCameraManager!!.unregisterAvailabilityCallback(this)
+                     mIsAuthenticated = false
+                     onAuthenticated()
+@@ -487,6 +490,9 @@ class SenseService : Service() {
+         }
+ 
+         override fun authenticate(operationId: Long) {
++            if (mCameraId < 0) {
++                mCameraId = CameraUtil.getCameraId(this@SenseService)
++            }
+             mCameraManager!!.registerAvailabilityCallback(mCameraAvailabilityCallback, mWorkHandler)
+             if (Util.IS_DEBUG_LOGGING) Log.d(TAG, "authenticate")
+             if (!Util.isFaceUnlockAvailable(this@SenseService) ||
+@@ -637,8 +643,7 @@ class SenseService : Service() {
          private const val TAG = "SenseService"
          private const val ALARM_FAIL_TIMEOUT_LOCKOUT = "co.aospa.sense.ACTION_LOCKOUT_RESET"
          private const val ALARM_TIMEOUT_FREEZED = "co.aospa.sense.freezedtimeout"

@@ -522,6 +522,26 @@ index 0148a5a..cb2d7a1 100644
          if (!fs_mgr_update_logical_partition(&(*begin))) {
              return false;
          }
+diff --git a/init/keychords.cpp b/init/keychords.cpp
+index adec383..bd1bcf3 100644
+--- a/init/keychords.cpp
++++ b/init/keychords.cpp
+@@ -140,6 +140,15 @@ bool Keychords::GeteventEnable(int fd) {
+     int version;
+     if (::ioctl(fd, EVIOCGVERSION, &version)) return false;
+ 
++#if defined(EVIOCGPROP) && defined(INPUT_PROP_DIRECT)
++    // Never monitor direct touchscreen devices from PID 1 init: Linux evdev always
++    // delivers EV_SYN even when EV_ABS is masked, waking init at the touch report rate.
++    unsigned long props = 0;
++    if (::ioctl(fd, EVIOCGPROP(sizeof(props)), &props) >= 0 && (props & (1UL << INPUT_PROP_DIRECT))) {
++        return false;
++    }
++#endif
++
+ #ifdef EVIOCSMASK
+     static auto EviocsmaskSupported = true;
+     if (EviocsmaskSupported) {
 diff --git a/init/mount_namespace.cpp b/init/mount_namespace.cpp
 index 36c0fd7..f390583 100644
 --- a/init/mount_namespace.cpp

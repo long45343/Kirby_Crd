@@ -26,6 +26,7 @@ packages/modules/UprobeStats	patches/projects/packages/modules/UprobeStats/chang
 packages/modules/Wifi	patches/projects/packages/modules/Wifi/changes.patch
 packages/modules/common	patches/projects/packages/modules/common/changes.patch
 system/core	patches/projects/system/core/changes.patch
+system/hardware/interfaces	patches/projects/system/hardware/interfaces/changes.patch
 system/sepolicy	patches/projects/system/sepolicy/changes.patch
 system/tools/aidl	patches/projects/system/tools/aidl/changes.patch
 system/tools/hidl	patches/projects/system/tools/hidl/changes.patch

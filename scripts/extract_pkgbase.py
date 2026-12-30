@@ -8,7 +8,7 @@ import re
 import sys
 import zipfile
 
-ROOT_FILES = ("flash_9008.bat", "flash_fastboot.bat")
+ROOT_FILES = ("flash_9008.bat", "flash_9008.ps1", "flash_fastboot.bat", "flash_fastboot.ps1", "verify_super.ps1")
 REQUIRED_MEMBERS = ROOT_FILES + (
     "image/rawprogram0_kirby.xml",
     "image/rawprogram4_kirby.xml",
@@ -16,7 +16,7 @@ REQUIRED_MEMBERS = ROOT_FILES + (
 )
 REPLACED_IMAGES = {
     "boot.img", "dtbo.img", "init_boot.img", "init_boot_sukisu.img", "vbmeta_sukisu.img", "pvmfw.img", "recovery.img",
-    "vbmeta.img", "vbmeta_system.img", "vendor_boot.img", "SHA256SUMS.txt",
+    "vbmeta.img", "vbmeta_system.img", "vendor_boot.img", "SHA256SUMS.txt", "super.img.sha256",
 }
 SUPER_RE = re.compile(r"super(?:_p[0-9]+)?\.img$")
 

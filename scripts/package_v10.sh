@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package no_ksu and/or sukisu variants from one R13 build and an extracted pkgbase.
+# Package no_ksu and/or sukisu variants from one R14.1 build and an extracted pkgbase.
 set -euo pipefail
 
 DRY_RUN=0
@@ -78,14 +78,14 @@ case "$FORMAT_MODE" in
 esac
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-BUNDLE="$REPO_ROOT/.local/srcbundle_R13_20261226"
+BUNDLE="$REPO_ROOT/.local/srcbundle_R14.1_20261230"
 SPLICE_PY="$REPO_ROOT/scripts/splice_ota_variant.py"
 MARK_BUNDLED_PY="$REPO_ROOT/scripts/mark_ksu_bundled.py"
 AUDIT_JS="$REPO_ROOT/scripts/avb-audit.js"
 TOP=${1:-$HOME/crdroid12}
 PKGBASE=${2:-$REPO_ROOT/.local/fastboot_9008_template}
 OUTDIR=${3:-}
-VERSION=${4:-R13_$(date +%Y%m%d)}
+VERSION=${4:-R14.1_$(date +%Y%m%d)}
 WORK=${KIRBY_PACKAGE_WORK:-}
 FLOOR=1770249600
 EXPECT_PUBKEY_TOP="2597c218aae470a130f61162feaae70afd97f011"
@@ -144,8 +144,8 @@ fi
 
 TOP=$(cd "$TOP" && pwd) || fail "invalid source tree"
 WORKROOT="$TOP/_work"
-OUTDIR=${OUTDIR:-$WORKROOT/out_R13_packaged}
-WORK=${WORK:-$WORKROOT/package_R13_work}
+OUTDIR=${OUTDIR:-$WORKROOT/out_R14.1_packaged}
+WORK=${WORK:-$WORKROOT/package_R14.1_work}
 OUT="$TOP/out/target/product/kirby"
 TF="$OUT/obj/PACKAGING/target_files_intermediates/lineage_kirby-target_files"
 IMG="$TF/IMAGES"
@@ -524,7 +524,7 @@ build_common_9008_base() {
   done
 
   local LPMAKE_ARGS=(
-    -d 13958643712 -m 65536 -s 3 --virtual-ab --super-name supe
+    -d 13958643712 -m 65536 -s 3 --virtual-ab --super-name super
     --alignment 1048576 --block-size 4096
     -g qti_dynamic_partitions_a:13954449408
     -g qti_dynamic_partitions_b:13954449408
@@ -540,6 +540,27 @@ build_common_9008_base() {
 
   "$BIN/lpmake" "${LPMAKE_ARGS[@]}" -o "$WORK/super.img"
   [[ "$(stat -c %s "$WORK/super.img")" == 13958643712 ]] || fail "unexpected super.img size"
+  python3 - "$WORK/super.img" <<'PY'
+import struct, sys
+p = sys.argv[1]
+with open(p, 'rb') as f:
+    f.seek(12288)
+    hdr = f.read(256)
+    magic, _maj, _min, hdr_sz = struct.unpack_from('<IHHI', hdr, 0)
+    if magic != 0x414c5030:
+        raise SystemExit(f'package_v10: bad LP metadata magic in super.img: {hex(magic)}')
+    bd_off, bd_num, bd_ent = struct.unpack_from('<III', hdr, 116)
+    if bd_num < 1:
+        raise SystemExit('package_v10: super.img LP metadata has no block devices')
+    f.seek(12288 + hdr_sz + bd_off)
+    bd = f.read(bd_ent)
+    _first_sec, _align, _align_off, bd_size = struct.unpack_from('<QIIQ', bd, 0)
+    bd_name = bd[24:60].split(b'\x00', 1)[0].decode('ascii', 'replace')
+    if bd_name != 'super' or bd_size != 13958643712:
+        raise SystemExit(f'package_v10: invalid super LP block_device: name={bd_name!r}, size={bd_size}')
+PY
+  # Hash the complete raw image before splitting, independent of the four part hashes.
+  sha256sum < "$WORK/super.img" | cut -d ' ' -f1 > "$WORK/super.img.sha256"
   split -b 3489660928 -d --numeric-suffixes=1 -a 1 --additional-suffix=.img \
     "$WORK/super.img" "$WORK/super_p"
   rm -f "$WORK/super.img"
@@ -548,6 +569,8 @@ build_common_9008_base() {
   done
 
   wait "$cp_base_pid" || fail "failed preparing pkgbase template"
+
+  mv -f "$WORK/super.img.sha256" "$COMMON_STAGE/image/super.img.sha256"
 
   for name in boot dtbo vendor_boot recovery; do
     cp --remove-destination -f "$IMG/$name.img" "$COMMON_STAGE/image/$name.img"
@@ -561,9 +584,7 @@ build_common_9008_base() {
   local COMMON_SUM_FILES=(
     boot.img dtbo.img lenovocust.img lenovoraw.img
     metadata_1.img metadata_2.img metadata_3.img metadata_4.img metadata_5.img metadata_6.img metadata_7.img
-    pvmfw.img recovery.img super_p1.img super_p2.img super_p3.img super_p4.img
-    userdata_1.img userdata_2.img userdata_3.img userdata_4.img userdata_5.img
-    userdata_6.img userdata_7.img userdata_8.img userdata_9.img userdata_10.img
+    pvmfw.img recovery.img super.img.sha256 super_p1.img super_p2.img super_p3.img super_p4.img
     vbmeta_system.img vendor_boot.img
   )
   (cd "$COMMON_STAGE/image" && sha256sum "${COMMON_SUM_FILES[@]}" > "$WORK/common_sums.txt")

@@ -1,0 +1,22 @@
+<resources>
+    <string name="kx_mode">Display mode</string>
+    <string name="kx_size">Resolution</string>
+    <string name="kx_rate">Refresh rate</string>
+    <string name="kx_keep">Keep this display mode?</string>
+    <string name="kx_timeout">Reverting in %1$d s</string>
+    <string name="kx_dpi">Display size</string>
+    <string name="kx_rotation">Rotation</string>
+    <string name="kx_audio">Media audio output</string>
+    <string name="kx_pad">External only · use tablet as a black touchpad</string>
+    <string name="kx_invert_y">Invert touchpad scroll direction</string>
+    <string name="kx_recover">Restore tablet display</string>
+    <string name="kx_hint">Connect a mouse and keyboard if the touchpad is off. 1-finger: move/click/drag. 2-finger: right-click, scroll (Windows default), pinch zoom. 3-finger: tap=middle click, up=overview, down=desktop, left/right=switch apps. 5-finger swipe down, unplug, or press Power three times to recover.</string>
+    <string name="kx_error">Could not apply display or audio settings. Check the connection.</string>
+    <string name="kx_connect">Connect a display to the USB-C port on the long edge.</string>
+    <string name="kx_locked">Unavailable while the screen is pinned.</string>
+    <string name="kx_reset">Reset</string>
+    <string-array name="kx_modes"><item>Extend</item><item>Mirror</item><item>External display only</item></string-array>
+    <string-array name="kx_outputs"><item>External display</item><item>Tablet speakers</item></string-array>
+    <string name="kx_scroll_speed">Touchpad scroll sensitivity</string>
+    <string-array name="kx_scroll_speeds"><item>Low</item><item>Medium (default)</item><item>High</item><item>Very high</item></string-array>
+</resources>
